@@ -1,380 +1,390 @@
 {
   "lessons": {
     "1": {
-      "summary": "Covers where developers write code and how they collaborate: Cloud Shell, Cloud Code, Cloud Workstations, multi-cluster kubectl access and branching strategy. Exam items describe a constraint, such as no local code, a specific IDE or VPC security controls, and ask which environment fits.",
+      "summary": "Covers where developers work: Cloud Shell and its editor, Cloud Code in desktop IDEs, Cloud Workstations, Gemini Cloud Assist in the console, and the gcloud CLI for VM copies and GKE cluster access. Exam items give a constraint, such as no local code, a named IDE or private networks, and ask which environment fits.",
       "objectives": [
         "Choose between Cloud Shell, Cloud Code and Cloud Workstations from a scenario's constraints",
-        "Configure developer access to multiple GKE clusters with kubeconfig contexts",
-        "Explain why trunk-based development reduces merge conflicts in rapid release cycles",
-        "Pick an efficient data structure for per-key aggregation tasks"
+        "Use Gemini Cloud Assist for product questions inside the console",
+        "Configure developer access to several GKE clusters with gcloud container clusters get-credentials",
+        "Copy files to a Compute Engine VM with gcloud compute scp"
       ],
       "takeaways": [
-        "No source code allowed on the local machine: Cloud Shell and its editor.",
-        "VS Code or IntelliJ plus GKE: Cloud Code.",
-        "Secure VPC dev environments with custom tools: Cloud Workstations with centrally managed images rebuilt weekly.",
-        "Rapid releases with minimal merge conflicts: trunk-based development.",
-        "Summing values per account number: a hash table."
+        "No source code on the local machine, or laptop unavailable: Cloud Shell and the Cloud Shell Editor.",
+        "VS Code or IntelliJ with GKE or Cloud Run: Cloud Code.",
+        "Secure, consistent dev environments that reach private resources: private Cloud Workstations with central images rebuilt on Google's weekly base images.",
+        "Multiple GKE clusters: each developer runs get-credentials locally with their own identity.",
+        "Directory to a VM: gcloud compute scp --recurse."
       ]
     },
     "2": {
-      "summary": "Shows how to test against Google Cloud services locally with emulators, the Functions Framework and Minikube with Skaffold. It also covers the limits of emulators, most importantly that they say nothing about performance.",
+      "summary": "Introduces the AI tooling named in the exam guide: Gemini Code Assist in the IDE, Gemini CLI in the terminal, MCP servers that give AI agents tools, and how to use an assistant to write unit tests safely.",
       "objectives": [
-        "Run the Pub/Sub emulator and point an application at it with PUBSUB_EMULATOR_HOST",
-        "Design safe local integration tests with predefined, non-production test messages",
-        "Test event-driven Cloud Functions locally with the Functions Framework",
-        "Set up a local Kubernetes loop with Minikube and Skaffold that mirrors production",
-        "Connect a local development server to Cloud SQL securely with the Cloud SQL Auth Proxy"
+        "Tell Gemini Code Assist, Gemini CLI and Gemini Cloud Assist apart",
+        "Explain what an MCP server is and how an IDE assistant uses one",
+        "Generate unit tests with an AI assistant and review them before committing"
       ],
       "takeaways": [
-        "Pub/Sub emulator is reached via the PUBSUB_EMULATOR_HOST environment variable, not an endpoint override.",
-        "Local app to Cloud SQL with encrypted, IAM-authenticated traffic: run the Cloud SQL Auth Proxy locally and connect to localhost.",
-        "Pub/Sub ordering unit tests: use the emulator rather than mocks or per-tester topics.",
-        "Never replay production messages, especially sensitive data, into tests.",
-        "Minikube + Skaffold for automated local build and deploy that mirrors GKE.",
-        "Emulators are for functional tests, not performance benchmarks."
+        "AI completion, chat and unit test generation in the IDE: Gemini Code Assist.",
+        "AI help in the console: Gemini Cloud Assist.",
+        "MCP servers expose tools and data to AI clients; grant them least-privilege access.",
+        "Generated tests must be reviewed, then run in Cloud Build like any other tests."
       ]
     },
     "3": {
-      "summary": "Covers the ways to produce container images: Buildpacks, gcloud run deploy --source, Jib for Java and custom Cloud Build builders. It also covers which levers actually speed up an image build.",
+      "summary": "Covers the branching model Google recommends, trunk-based development, and where to host repositories when IAM must control access.",
       "objectives": [
-        "Build container images without a Dockerfile using Buildpacks or --source deploys",
-        "Containerize a Java application with Jib and push it to Artifact Registry",
-        "Speed up Cloud Build image builds with machine type and layer caching",
-        "Provide missing build tools through a custom cloud builder image"
+        "Describe trunk-based development and why it supports frequent releases",
+        "Choose Secure Source Manager when repository access must be governed by IAM"
       ],
       "takeaways": [
-        "No Dockerfile on Cloud Run: pack build or gcloud run deploy --source.",
-        "Java to container without a Dockerfile or daemon: Jib.",
-        "Build and push with Cloud Build: cloudbuild.yaml with docker build and push steps, run with gcloud builds submit.",
-        "Faster builds: higher-CPU Cloud Build machine type plus --cache-from.",
-        "Missing tool in Cloud Build: create a custom builder image.",
-        "Switching from alpine to ubuntu:latest makes images bigger, not builds faster."
+        "Small batches, short-lived branches, merge to main at least daily after automated checks.",
+        "Change advisory boards and long-lived feature branches are distractors.",
+        "IAM-controlled primary repository: Secure Source Manager. Cloud Source Repositories is closed to new customers."
       ]
     },
     "4": {
-      "summary": "Explains how to structure Cloud Build CI pipelines: commit triggers, separate test steps, gated automatic deploys, shared /workspace and cleanup of test resources after failures. It also covers centralized registries and ephemeral test infrastructure for concurrent builds.",
+      "summary": "Shows how to test against Google Cloud services locally with the gcloud emulators, the Functions Framework, Cloud Code's Cloud Run emulator and Minikube with Skaffold, and where emulators stop being useful.",
       "objectives": [
-        "Design a Cloud Build config with distinct test steps and automatic deploy on success",
-        "Guarantee cleanup of test resources even when a test step fails",
-        "Grant Cloud Build service accounts access to a central registry in another project",
-        "Choose isolated, ephemeral infrastructure for concurrent per-commit tests"
+        "Start the Pub/Sub emulator and point a client at it with PUBSUB_EMULATOR_HOST",
+        "Test Pub/Sub message ordering and integrations locally with synthetic data",
+        "Run event-driven functions locally with the Functions Framework",
+        "Reproduce a Kubernetes deployment loop on a laptop with Minikube and Skaffold"
       ],
       "takeaways": [
-        "Build and test on every commit with minimal ops: a Cloud Build trigger.",
-        "Separate build steps make the failing test stage visible in build history.",
-        "Pass a file between build steps by writing it to /workspace, not Cloud Storage or an external server.",
-        "Cleanup after a failure: write results to a file, exit 0, delete resources, then check the file in a final step.",
-        "Central registry: dedicated ops project plus IAM for each team's Cloud Build service account, with no keys in the repo.",
-        "Concurrent Spanner performance tests: create and delete a Spanner instance per build."
+        "Emulators are reached through *_EMULATOR_HOST variables, not endpoint overrides.",
+        "Ordering tests: publisher and subscriber against the emulator with ordering enabled and one ordering key.",
+        "Use predefined synthetic messages; never replay production data.",
+        "Keep test traffic out of production: run the app and Pub/Sub locally.",
+        "Emulators test function, not performance."
       ]
     },
     "5": {
-      "summary": "Covers how to find vulnerabilities in container images and running web applications with managed Google Cloud services. Separates real scanners from look-alikes such as Cloud Armor and Binary Authorization.",
+      "summary": "Covers building images with Cloud Build and storing them in Artifact Registry: cloudbuild.yaml, gcloud builds submit, buildpacks, custom builders, the shared /workspace, step ordering, cross-project publishing and choosing stable image references.",
       "objectives": [
-        "Enable automatic CVE scanning of images in Artifact Registry",
-        "Distinguish image scanning from web application scanning",
-        "Explain why Cloud Armor and Binary Authorization are not vulnerability scanners"
+        "Write a cloudbuild.yaml that builds and pushes an image to Artifact Registry",
+        "Build without a Dockerfile using buildpacks and a chosen destination repository",
+        "Share files between build steps through /workspace",
+        "Publish from many projects to one central repository with IAM",
+        "Pin deployments to a digest or a unique release tag"
       ],
       "takeaways": [
-        "Image CVEs with managed services: Artifact Registry plus the Container Scanning API.",
-        "XSS or vulnerable libraries in a deployed app: Web Security Scanner.",
-        "Cloud Armor is a WAF; Binary Authorization enforces attestations; neither scans.",
-        "Scanning source code on check-in misses vulnerabilities in image dependencies."
+        "Build and push: docker build and push steps, then gcloud builds submit.",
+        "No Dockerfile, central repo: pack build or a Cloud Build buildpacks job with the destination set.",
+        "Missing tool: a custom builder image.",
+        "Grant the build's service account write access on the central repo; never commit keys.",
+        "Exact image everywhere: digest. Reliable rollbacks: unique version tags, never latest."
       ]
     },
     "6": {
-      "summary": "Covers load and performance testing practice on Google Cloud: distributed Locust or JMeter generators on GKE, Cloud Trace to find bottlenecks, and where to store and visualize results.",
+      "summary": "Covers the levers that actually shorten Cloud Build pipelines, mainly more vCPUs and Docker layer caching with --cache-from, and the tempting options that don't help.",
       "objectives": [
-        "Design a scalable distributed load test on GKE",
-        "Use Cloud Trace to locate bottlenecks under load",
-        "Route load test results to BigQuery and Data Studio for analysis"
+        "Speed up builds with a higher-vCPU machine type and --cache-from",
+        "Order Dockerfile instructions to keep dependency layers cached",
+        "Spot redundant steps without removing the push a deploy depends on"
       ],
       "takeaways": [
-        "Google pattern: Locust or JMeter in GKE pods, scaled by adding pods.",
-        "Bottlenecks across microservices under load: Cloud Trace.",
-        "cURL on instance groups or containers in Cloud Shell are distractors.",
-        "JMeter results: log sink to BigQuery, then Data Studio."
+        "More vCPUs plus --cache-from is the usual pair.",
+        "Pull the previous image before using it as a cache source.",
+        "Keep the push step: Cloud Run deploys from Artifact Registry.",
+        "Private pools, Cloud Storage and self-run registries don't make builds faster."
       ]
     },
     "7": {
-      "summary": "Covers how applications get logs and errors into Cloud Logging and Error Reporting, especially on Cloud Run where stdout and stderr are captured automatically. It also covers the legacy Debugger logpoints and snapshots that older questions still mention.",
+      "summary": "Covers Cloud Build triggers: branch and tag push triggers, Pub/Sub and webhook triggers, and why a managed trigger beats Jenkins or home-made CI.",
       "objectives": [
-        "Send Cloud Run application logs to Cloud Logging with minimal code",
-        "Make application errors appear in Error Reporting",
-        "Distinguish logpoints from snapshots in legacy Debugger questions"
+        "Pick the right trigger type for a scenario",
+        "Use tag triggers to release selected commits",
+        "Separate CI in Cloud Build from CD tools such as Spinnaker and Cloud Deploy"
       ],
       "takeaways": [
-        "Cloud Run: log to stdout and stderr with the language logger; no files, no library needed.",
-        "GKE structured logs: write single-line JSON to stdout instead of calling the Logging API.",
-        "Errors missing from Error Reporting on Cloud Run: make sure they go to stderr.",
-        "Raise the log level to DEBUG or INFO when reproducing issues locally.",
-        "Logpoints add logs without redeploying, but Cloud Debugger is retired."
+        "Build on every push with minimal ops: a Cloud Build trigger and cloudbuild.yaml.",
+        "Release selected commits: a tag-pattern trigger.",
+        "Cloud Run's built-in continuous deployment doesn't connect Cloud Source Repositories; use a Cloud Build trigger.",
+        "Webhooks, Pub/Sub chains and cron jobs are extra plumbing when a repository trigger exists."
       ]
     },
     "8": {
-      "summary": "Covers distributed tracing with OpenTelemetry and Cloud Trace: instrumenting microservices, forcing a request to be sampled, and collecting traces across clouds.",
+      "summary": "Covers the software supply chain: automatic vulnerability scanning in Artifact Registry, push notifications, SLSA build provenance from Cloud Build, Binary Authorization attestations on GKE and Cloud Run, and private pools with VPC Service Controls.",
       "objectives": [
-        "Instrument microservices with OpenTelemetry and export spans to Cloud Trace",
-        "Force tracing of a specific request with the X-Cloud-Trace-Context header",
-        "Choose tracing over metrics, logs or packet capture for request latency analysis"
+        "Enable Artifact Analysis scanning for pushed images",
+        "Start pipelines from Artifact Registry push notifications",
+        "Generate and require SLSA Level 3 build provenance",
+        "Gate deployments with Binary Authorization attestors and attestations",
+        "Prevent exfiltration from the build pipeline"
       ],
       "takeaways": [
-        "Slow URLs across microservices: OpenTelemetry to Cloud Trace with analysis reports.",
-        "App with no telemetry and intermittent slowness to third-party APIs: add the OpenTelemetry library to the code.",
-        "Guarantee a request is traced: send X-Cloud-Trace-Context with the right parameters.",
-        "Cross-cloud latency: Zipkin collector plus Trace.",
-        "Trace measures request latency, not per-function CPU or memory."
+        "CVEs in images: Artifact Analysis scans on push.",
+        "Every push, including manual ones: AR Pub/Sub notification and a Cloud Build Pub/Sub trigger.",
+        "Tested images only: attestor, policy, and an attest step after the tests pass.",
+        "Provenance shows how an image was built; Binary Authorization enforces it.",
+        "No exfiltration: private pool without public egress plus VPC Service Controls."
       ]
     },
     "9": {
-      "summary": "Covers Cloud Profiler, the continuous low-overhead profiler that shows CPU and memory use per function as flame graphs. The lesson contrasts it with Trace, Debugger and logging so you pick the right tool from the wording of a question.",
+      "summary": "Covers running unit, integration, system and performance tests inside Cloud Build: gating deploys on tests, separate steps, cleanup after failure, Terraform-built test environments and ephemeral Spanner instances.",
       "objectives": [
-        "Enable Cloud Profiler in an application with minimal code changes",
-        "Read flame graphs to find CPU-heavy and memory-heavy functions",
-        "Choose between Profiler, Trace and logging from the wording of a scenario"
+        "Gate a deploy on unit tests in one build that runs as the deploy service account",
+        "Structure steps so failures are easy to identify",
+        "Guarantee cleanup after a failed test while still failing the build",
+        "Provision isolated test environments with Terraform",
+        "Run concurrent performance tests against real, ephemeral resources"
       ],
       "takeaways": [
-        "Which function uses the most CPU or memory: Cloud Profiler flame graph.",
-        "Slower after deployment than locally: start with Profiler.",
-        "SSH + top, dashboards and log timestamp scripts are distractors.",
-        "Request-level latency points to Trace; function-level resource use points to Profiler."
+        "Tests first, then deploy, in the same build, as the authorized service account.",
+        "Separate steps for compile, unit tests and integration tests.",
+        "Cleanup on failure: result file in /workspace, exit 0, clean up, final check.",
+        "Environment variables don't cross steps; files in /workspace do.",
+        "Isolated system tests: Terraform creates a separate project. Spanner perf tests: an instance per build."
+      ]
+    },
+    "10": {
+      "summary": "Covers tests that go beyond correctness: load tests with Locust or JMeter, chaos experiments for resilience, and testing with real traffic through A/B splits, automated canary analysis and feature flags.",
+      "objectives": [
+        "Design a scalable load test and find bottlenecks with Cloud Trace",
+        "Analyze JMeter results with a log sink to BigQuery and Data Studio",
+        "Use chaos engineering to measure resilience and recovery",
+        "Choose between A/B splits, automated canaries and feature flags"
+      ],
+      "takeaways": [
+        "Load at scale: Locust or JMeter on autoscaling GKE, then Cloud Trace.",
+        "Dependency failure and recovery time: a controlled chaos experiment.",
+        "Randomized A/B at a ratio: weighted traffic split on the load balancer or Cloud Service Mesh.",
+        "Validate before users see it: automated canary analysis.",
+        "Deploy now, release later, kill switch: feature flag."
+      ]
+    },
+    "11": {
+      "summary": "Collects the auth, data and event design questions that the bank files under this domain: IAP, the OAuth authorization code flow, service-account JWTs for API Gateway, Spanner key design, Pub/Sub-triggered functions and Datastream to BigQuery.",
+      "objectives": [
+        "Protect an internal web app with a load balancer and IAP",
+        "Implement the OAuth 2.0 authorization code flow for user-delegated access",
+        "Authenticate service-to-service calls with attached service accounts",
+        "Recall the Spanner, Pub/Sub and Datastream patterns these questions test"
+      ],
+      "takeaways": [
+        "Workspace users from anywhere: HTTPS load balancer plus IAP.",
+        "On behalf of a user: authorization code, exchanged for a token on the backend.",
+        "Per-caller identity: each service's own service account and short-lived JWTs.",
+        "Spanner: random UUID first in the key. Reporting off OLTP: Datastream to BigQuery."
       ]
     }
   },
   "glossary": [
     {
-      "term": "Artifact Registry",
-      "definition": "Google Cloud's managed repository for container images and language packages, the successor to Container Registry.",
-      "exam_context": "The correct place to store images, both for central governance and for automatic vulnerability scanning.",
-      "lesson": 5
+      "term": "A/B test",
+      "definition": "A randomized split of real users between two versions at a set ratio, with results compared statistically.",
+      "exam_context": "Weighted traffic splitting on a load balancer or Cloud Service Mesh, not header routing or mirroring.",
+      "lesson": 10
     },
     {
-      "term": "Binary Authorization",
-      "definition": "A deploy-time policy control that only admits container images carrying the required attestations.",
-      "exam_context": "Appears as a distractor when the question asks for a vulnerability scanner, because it consumes scan results rather than producing them.",
-      "lesson": 5
-    },
-    {
-      "term": "Buildpacks",
-      "definition": "Cloud Native Buildpacks inspect source code, detect the language and framework, and build a container image without a Dockerfile.",
-      "exam_context": "The answer for building Cloud Run images with no Dockerfile, via pack build or gcloud run deploy --source.",
-      "lesson": 3
-    },
-    {
-      "term": "--cache-from",
-      "definition": "A Docker build option that reuses layers from a previously built image as cache.",
-      "exam_context": "One of the two keyed ways to speed up Cloud Build image builds, alongside a higher-CPU machine type.",
-      "lesson": 3
-    },
-    {
-      "term": "Cloud Build",
-      "definition": "Google Cloud's serverless CI service that runs build steps as containers and can be started by source repository triggers.",
-      "exam_context": "The default managed answer for building and testing on every commit, preferred over Jenkins or self-managed CI.",
-      "lesson": 4
-    },
-    {
-      "term": "Cloud Build trigger",
-      "definition": "A rule that starts a Cloud Build run automatically on repository events such as commits or tags.",
-      "exam_context": "Chosen when a scenario asks to build and test on each commit with minimal operational overhead.",
-      "lesson": 4
-    },
-    {
-      "term": "Cloud Code",
-      "definition": "IDE extensions for VS Code and IntelliJ that add Kubernetes and Cloud Run authoring, debugging and deployment features.",
-      "exam_context": "The answer when the stem names VS Code or IntelliJ and GKE developer productivity.",
-      "lesson": 1
-    },
-    {
-      "term": "Cloud Debugger",
-      "definition": "A retired Google Cloud service, formerly Stackdriver Debugger, that captured snapshots and injected logpoints into running code.",
-      "exam_context": "Older questions key logpoints for diagnosing code without redeploying; treat these answers as legacy.",
-      "lesson": 7
-    },
-    {
-      "term": "Cloud Profiler",
-      "definition": "A continuous, low-overhead statistical profiler that reports CPU and memory use per function as flame graphs.",
-      "exam_context": "The answer whenever a question asks which functions or methods consume the most CPU or memory.",
-      "lesson": 9
-    },
-    {
-      "term": "Cloud Shell",
-      "definition": "A browser-based shell with a built-in code editor, Git and gcloud preconfigured for your project.",
-      "exam_context": "The answer for emergency development from a computer where source code must not be stored locally.",
-      "lesson": 1
-    },
-    {
-      "term": "Cloud SQL Auth Proxy",
-      "definition": "A small client that opens IAM-authenticated, encrypted connections to a Cloud SQL instance and exposes them on a local port.",
-      "exam_context": "Run it on a developer workstation so a local app connects to localhost while traffic stays encrypted and IAM-authenticated.",
-      "lesson": 2
-    },
-    {
-      "term": "Cloud Trace",
-      "definition": "Google Cloud's distributed tracing service that records request latency as spans across services.",
-      "exam_context": "Used to find slow requests and bottlenecks across microservices, including during load tests.",
+      "term": "Artifact Analysis",
+      "definition": "The Google Cloud service (formerly Container Analysis) that scans artifacts in Artifact Registry for known vulnerabilities and stores metadata about them.",
+      "exam_context": "Turn on automatic scanning for the repositories where teams push images.",
       "lesson": 8
     },
     {
+      "term": "Artifact Registry",
+      "definition": "Google Cloud's managed repository for container images and language packages. It replaces Container Registry.",
+      "exam_context": "Central registry: a repo in an ops project with write access granted to each team's build service account.",
+      "lesson": 5
+    },
+    {
+      "term": "Attestation",
+      "definition": "A signed statement that an image passed a check, such as tests or a build by a trusted pipeline, tied to the image digest.",
+      "exam_context": "Create it in a Cloud Build step after the gate the stem names.",
+      "lesson": 8
+    },
+    {
+      "term": "Attestor",
+      "definition": "The Binary Authorization resource that verifies attestations with a public key.",
+      "exam_context": "Create an attestor and a policy that requires its attestations.",
+      "lesson": 8
+    },
+    {
+      "term": "Binary Authorization",
+      "definition": "A deploy-time policy service for GKE and Cloud Run that admits only images with the required attestations.",
+      "exam_context": "Answers 'only images built or tested by our pipeline may run'.",
+      "lesson": 8
+    },
+    {
+      "term": "Buildpacks",
+      "definition": "Tools that detect an app's language and build a container image from source without a Dockerfile.",
+      "exam_context": "No Dockerfile: pack build or a Cloud Build buildpacks job, with the destination repository set.",
+      "lesson": 5
+    },
+    {
+      "term": "--cache-from",
+      "definition": "A docker build flag that reuses layers from a previously built image when their inputs are unchanged.",
+      "exam_context": "Pull the previous image, then build with --cache-from. Keep the push step.",
+      "lesson": 6
+    },
+    {
+      "term": "Chaos engineering",
+      "definition": "Running controlled failure experiments, such as taking a dependency away, to measure behavior and recovery.",
+      "exam_context": "Answers 'do critical requests still succeed, and how fast do we recover?'.",
+      "lesson": 10
+    },
+    {
+      "term": "Cloud Build",
+      "definition": "Google Cloud's managed CI service. Each build step runs in a container defined in cloudbuild.yaml.",
+      "exam_context": "Managed CI with minimal ops, over Jenkins or a CI server on a VM.",
+      "lesson": 5
+    },
+    {
+      "term": "Cloud Build trigger",
+      "definition": "A rule that starts a build on a source event: branch push, tag push, pull request, Pub/Sub message, webhook or manual.",
+      "exam_context": "Branch triggers for every push, tag triggers for selected releases.",
+      "lesson": 7
+    },
+    {
+      "term": "Cloud Code",
+      "definition": "The Google Cloud extension for VS Code and JetBrains IDEs, with tools for building, running and debugging GKE and Cloud Run apps, including a local Cloud Run emulator.",
+      "exam_context": "Named desktop IDE plus GKE or Cloud Run.",
+      "lesson": 1
+    },
+    {
+      "term": "Cloud Shell",
+      "definition": "A free browser terminal on a Google-managed VM with gcloud, kubectl and Git preinstalled, plus the Cloud Shell Editor.",
+      "exam_context": "No local source code, or a quick fix from a personal computer.",
+      "lesson": 1
+    },
+    {
       "term": "Cloud Workstations",
-      "definition": "Managed, VPC-connected development environments built from base or custom container images.",
-      "exam_context": "Chosen when a scenario needs consistent security controls, VPC access and custom tools, with images rebuilt regularly.",
+      "definition": "Managed development environments in your project and VPC, built from centrally managed configurations and container images.",
+      "exam_context": "Consistent security controls, private network access and custom tools; rebuild custom images on the weekly base-image updates.",
       "lesson": 1
     },
     {
       "term": "cloudbuild.yaml",
-      "definition": "The Cloud Build configuration file listing the build steps, each run as a container image with arguments.",
-      "exam_context": "A docker build step plus a docker push step, submitted with gcloud builds submit, builds and pushes an image.",
-      "lesson": 3
-    },
-    {
-      "term": "Container Registry",
-      "definition": "Google's older container image registry, now deprecated in favor of Artifact Registry.",
-      "exam_context": "Appears in older keys for scanning and central registries; prefer Artifact Registry when both are offered.",
+      "definition": "The build configuration file that lists Cloud Build steps, images and options.",
+      "exam_context": "Docker build and push steps, run with gcloud builds submit.",
       "lesson": 5
     },
     {
-      "term": "Container Scanning API",
-      "definition": "The Artifact Analysis feature that automatically scans images pushed to Artifact Registry for known OS-package CVEs.",
-      "exam_context": "The managed way to add vulnerability scanning to a pipeline without disrupting developers.",
+      "term": "Custom builder",
+      "definition": "A container image you build with an extra tool, used as a Cloud Build step.",
+      "exam_context": "The answer when a build needs a tool no builder image has.",
       "lesson": 5
     },
     {
-      "term": "Custom cloud builder",
-      "definition": "A container image you create that packages extra tools, used as a step in a Cloud Build config.",
-      "exam_context": "The answer when the build needs a tool that Cloud Build does not provide.",
-      "lesson": 3
+      "term": "Datastream",
+      "definition": "A serverless change data capture and replication service, for example from Cloud SQL into BigQuery.",
+      "exam_context": "Keeps an up-to-date analytics copy so reports leave the production database.",
+      "lesson": 11
     },
     {
-      "term": "Error Reporting",
-      "definition": "A service that groups and counts application errors found in Cloud Logging.",
-      "exam_context": "On Cloud Run, errors must be written to stderr to show up here.",
-      "lesson": 7
-    },
-    {
-      "term": "Flame graph",
-      "definition": "A visualization of sampled stack traces in which wider frames mean more resource consumption.",
-      "exam_context": "The Profiler view used to pinpoint CPU-heavy or memory-heavy functions.",
-      "lesson": 9
+      "term": "Feature flag",
+      "definition": "A runtime switch that turns a feature on or off for some or all users without redeploying.",
+      "exam_context": "Deploy now with the flag off, enable for a small cohort later, disable quickly.",
+      "lesson": 10
     },
     {
       "term": "Functions Framework",
-      "definition": "An open-source library that runs Cloud Functions code locally as a server you can call.",
-      "exam_context": "The recommended way to develop and test Cloud Functions locally, including event-triggered ones.",
-      "lesson": 2
+      "definition": "An open-source library that runs a Cloud Run function locally so you can send it test requests or events.",
+      "exam_context": "Shorten the edit-test loop for an event-triggered function with curl and mock events.",
+      "lesson": 4
     },
     {
       "term": "gcloud builds submit",
-      "definition": "The gcloud command that uploads the current source directory to Cloud Build and runs a build from a config file or a --tag.",
-      "exam_context": "Paired with a cloudbuild.yaml to build and push a container image for a GKE migration.",
-      "lesson": 3
+      "definition": "The command that uploads a source directory to Cloud Build and runs its build config.",
+      "exam_context": "Run it from the source directory after saving cloudbuild.yaml.",
+      "lesson": 5
     },
     {
-      "term": "Hash table",
-      "definition": "A key-value data structure with near-constant-time lookups and inserts.",
-      "exam_context": "The best structure for summing transaction amounts per account while parsing logs.",
+      "term": "gcloud container clusters get-credentials",
+      "definition": "The command that writes a GKE cluster's context into the local kubeconfig and makes it current.",
+      "exam_context": "Each developer runs it locally with their own identity for each cluster.",
       "lesson": 1
     },
     {
-      "term": "Jib",
-      "definition": "A Google tool that builds Docker or OCI images for Java apps from Maven or Gradle without a Dockerfile or Docker daemon.",
-      "exam_context": "The answer for containerizing a standalone Java application instead of migrating the VM.",
-      "lesson": 3
-    },
-    {
-      "term": "JMeter",
-      "definition": "An open-source load-testing tool that generates configurable request traffic.",
-      "exam_context": "Appears in distributed load tests on GKE, or on Compute Engine with results sunk to BigQuery.",
-      "lesson": 6
-    },
-    {
-      "term": "kubeconfig context",
-      "definition": "A named combination of cluster, user and namespace in a kubeconfig file, selected with kubectl config.",
-      "exam_context": "Used to let developers switch between multiple GKE clusters.",
+      "term": "Gemini Cloud Assist",
+      "definition": "The AI assistant in the Google Cloud console that answers product questions and helps design, operate and troubleshoot resources.",
+      "exam_context": "Quick product comparison with follow-up questions while in the console.",
       "lesson": 1
     },
     {
-      "term": "Locust",
-      "definition": "An open-source, Python-based distributed load-testing framework.",
-      "exam_context": "Run in GKE pods as Google's reference distributed load-testing pattern.",
-      "lesson": 6
-    },
-    {
-      "term": "Logpoint",
-      "definition": "A Debugger feature that injects a log statement into running code without redeploying.",
-      "exam_context": "Keyed in an older question for continuous code diagnosis on App Engine; the product is now retired.",
-      "lesson": 7
-    },
-    {
-      "term": "Minikube",
-      "definition": "A tool that runs a lightweight single-node Kubernetes cluster on a local machine.",
-      "exam_context": "Paired with Skaffold for low-resource local testing that mirrors GKE.",
+      "term": "Gemini Code Assist",
+      "definition": "Google's AI coding assistant for IDEs, with completion, chat, smart actions such as unit test generation, and an agent mode that can use MCP servers.",
+      "exam_context": "AI help writing code and unit tests in the IDE.",
       "lesson": 2
     },
     {
-      "term": "OpenTelemetry",
-      "definition": "The open-source standard for generating and exporting traces, metrics and logs, which absorbed OpenCensus.",
-      "exam_context": "The instrumentation layer that sends microservice traces to Cloud Trace.",
+      "term": "Image digest",
+      "definition": "The SHA-256 hash that identifies an exact image manifest, used as IMAGE@sha256:DIGEST.",
+      "exam_context": "Promote the exact built image through every environment; tags can move.",
+      "lesson": 5
+    },
+    {
+      "term": "Locust",
+      "definition": "An open-source, distributed load-testing tool written in Python.",
+      "exam_context": "Run distributed workers on GKE and find bottlenecks with Cloud Trace.",
+      "lesson": 10
+    },
+    {
+      "term": "MCP server",
+      "definition": "A server that exposes tools and data to AI assistants through the Model Context Protocol, an open standard.",
+      "exam_context": "Connect an AI assistant to Google Cloud resources with least-privilege access.",
+      "lesson": 2
+    },
+    {
+      "term": "Minikube",
+      "definition": "A tool that runs a single-node Kubernetes cluster on a laptop.",
+      "exam_context": "With Skaffold, reproduces the GKE deployment loop locally with little overhead.",
+      "lesson": 4
+    },
+    {
+      "term": "Private pool",
+      "definition": "A Cloud Build worker pool that runs in a Google-managed network peered to your VPC, optionally without public egress.",
+      "exam_context": "With VPC Service Controls, keeps source and artifacts inside your environment.",
       "lesson": 8
     },
     {
       "term": "Pub/Sub emulator",
-      "definition": "A local emulation of the Pub/Sub service, installed and started with gcloud.",
-      "exam_context": "The answer for cheap, isolated Pub/Sub unit and integration tests, reached through PUBSUB_EMULATOR_HOST.",
-      "lesson": 2
-    },
-    {
-      "term": "PUBSUB_EMULATOR_HOST",
-      "definition": "An environment variable that makes Pub/Sub client libraries connect to the local emulator.",
-      "exam_context": "The correct configuration step; endpoint override commands are fake distractors.",
-      "lesson": 2
-    },
-    {
-      "term": "Skaffold",
-      "definition": "A command-line tool that automates the build, push and deploy loop for Kubernetes and rebuilds on code changes.",
-      "exam_context": "Chosen with Minikube for automated local testing that mirrors the production deployment.",
-      "lesson": 2
-    },
-    {
-      "term": "Spanner emulator",
-      "definition": "A local emulator for Cloud Spanner suitable for functional testing.",
-      "exam_context": "A distractor for performance tests, because it doesn't reproduce real performance; use an ephemeral instance instead.",
-      "lesson": 2
-    },
-    {
-      "term": "Structured logging",
-      "definition": "Logs written as JSON objects so Cloud Logging stores them as jsonPayload with queryable fields and severity.",
-      "exam_context": "On GKE, single-line JSON on stdout is the recommended way to standardize logs without Logging API code.",
-      "lesson": 7
-    },
-    {
-      "term": "Trunk-based development",
-      "definition": "A branching model where developers integrate small changes into the main branch frequently.",
-      "exam_context": "The answer for rapid release cycles with minimal merge conflicts.",
-      "lesson": 1
-    },
-    {
-      "term": "Web Security Scanner",
-      "definition": "A Security Command Center service, formerly Cloud Security Scanner, that crawls deployed web apps for vulnerabilities such as XSS.",
-      "exam_context": "The answer for checking App Engine or GKE web apps for XSS or vulnerable libraries.",
-      "lesson": 5
-    },
-    {
-      "term": "/workspace",
-      "definition": "The directory shared by all steps of a Cloud Build run, holding the checked-out source.",
-      "exam_context": "Custom steps that inspect or modify source files work on /workspace, not on a Cloud Storage bucket.",
+      "definition": "A local Pub/Sub server started with the gcloud CLI for development and tests. It supports message ordering.",
+      "exam_context": "Local publishing and ordering tests with no cloud charges.",
       "lesson": 4
     },
     {
-      "term": "X-Cloud-Trace-Context",
-      "definition": "An HTTP header that carries trace ID, span ID and sampling options for Cloud Trace.",
-      "exam_context": "Sending it with the right options forces a specific request to be traced despite sampling.",
+      "term": "PUBSUB_EMULATOR_HOST",
+      "definition": "The environment variable that points Pub/Sub client libraries at the emulator's host and port.",
+      "exam_context": "Export it, or use $(gcloud beta emulators pubsub env-init) to set it.",
+      "lesson": 4
+    },
+    {
+      "term": "Secure Source Manager",
+      "definition": "Google Cloud's managed Git service, with repository access controlled by IAM.",
+      "exam_context": "Primary repository when the security team must govern access with IAM.",
+      "lesson": 3
+    },
+    {
+      "term": "Skaffold",
+      "definition": "A tool that automates the build, test and deploy loop for Kubernetes apps and watches files for changes.",
+      "exam_context": "skaffold dev with Minikube for a local loop that matches GKE.",
+      "lesson": 4
+    },
+    {
+      "term": "SLSA provenance",
+      "definition": "Verifiable metadata about how an artifact was built: builder, source and output digest. Cloud Build can produce SLSA Build Level 3 provenance.",
+      "exam_context": "Set requestedVerifyOption to VERIFIED, then enforce with Binary Authorization.",
       "lesson": 8
     },
     {
-      "term": "Zipkin",
-      "definition": "An open-source distributed tracing system whose collector can gather spans from heterogeneous backends.",
-      "exam_context": "Paired with Trace for analyzing API network latency across multiple cloud providers.",
+      "term": "Trunk-based development",
+      "definition": "A branching model where developers merge small changes from short-lived branches into main at least daily.",
+      "exam_context": "Frequent, reliable delivery with fewer merge conflicts.",
+      "lesson": 3
+    },
+    {
+      "term": "VPC Service Controls",
+      "definition": "Service perimeters that stop data from leaving a set of projects through Google APIs.",
+      "exam_context": "Anti-exfiltration for the CI/CD services, with a private pool for builds.",
       "lesson": 8
+    },
+    {
+      "term": "/workspace",
+      "definition": "The volume shared by all steps in a Cloud Build run, holding the checked-out source.",
+      "exam_context": "Pass files between steps, and save test results for a final check step.",
+      "lesson": 5
     }
   ]
 }

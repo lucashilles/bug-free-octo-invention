@@ -5,7 +5,7 @@ Study materials and a static study site for Google Cloud certifications, built f
 | Code | Certification | Questions |
 |---|---|---|
 | GPCDOE | Professional Cloud DevOps Engineer | 305 from 5 practice exams |
-| GPCDE | Professional Cloud Developer | 315 from 6 practice exams |
+| GPCDE | Professional Cloud Developer | 405 from 6 practice exams |
 | GCDL | Cloud Digital Leader | 300 from 6 practice exams |
 | GPCA | Professional Cloud Architect | 338 from 5 practice exams |
 

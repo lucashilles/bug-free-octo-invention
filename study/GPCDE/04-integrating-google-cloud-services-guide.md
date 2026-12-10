@@ -1,347 +1,509 @@
 # Domain 4 Study Guide — Integrating Applications with Google Cloud Services
 
-> Condensed from the 78-question bank in [`04-integrating-google-cloud-services.md`](04-integrating-google-cloud-services.md). Citations look like (Exam N · QM). Several scenarios repeat across exams (Private Google Access, Drive OAuth, Workload Identity, stock-price Pub/Sub), so look for paired citations. Items marked "see ⚠️" have a shaky key or explanation, discussed at the end.
+> Condensed from the domain 4 question bank in [`04-integrating-google-cloud-services.md`](04-integrating-google-cloud-services.md), organized by the 2026 exam guide: 4.1 data, storage and messaging (lessons 1-5), 4.2 consuming Google Cloud APIs (lessons 6-8), 4.3 troubleshooting and observability (lessons 9-16). Citations look like (Exam N · QM). Many scenarios repeat across exams with new wording (stdout JSON on GKE, Pub/Sub email, Cloud Profiler, OpenTelemetry tracing), so look for paired citations. Items marked "see ⚠️" have a doubtful key or a legacy product, discussed at the end.
 
 ---
 
-## 1. Service identity, Application Default Credentials and the metadata server
+## 1. Connecting to Cloud SQL, AlloyDB and other private datastores
 
 ### Key facts
-- **Code runs as a service account, not as you.** When a function's write to another project's bucket fails with 403, the fix is to grant a narrow role (`roles/storage.objectCreator`) **on the bucket** to the function's **runtime service account**, the identity the code runs as. That is not the Cloud Functions service agent (`service-…@gcf-admin-robot.iam.gserviceaccount.com`), which Google uses to manage the function. Granting the role to your user account, or giving yourself `iam.serviceAccountUser`, doesn't change what the function can do. Enabling the API in project B doesn't fix a permissions error (Exam 1 · Q13).
-- **Cross-project access = home-project service account + role on the remote resource.** A Compute Engine app in project A that publishes to a topic in project B runs with a **service account from project A**, which is granted publisher **directly on the topic** in project B (Exam 1 · Q47).
-  - Same pattern for a Cloud Function in project A writing to a bucket in project B: **create a dedicated service account in project A**, deploy the function with it, and grant **`roles/storage.objectCreator` on the bucket** in project B. A service account created in project B hands B control over A's function, and the **default App Engine service account** (`PROJECT_ID@appspot.gserviceaccount.com`) is far broader than needed (Exam 5 · Q40).
-- **403 vs 401 vs 404 from Cloud Storage:** **403 Permission Denied** means the identity authenticated but lacks permission, for example because the permissions behind its role were changed. A rotated key that the server never picked up fails **authentication (401)**, a changed folder/object path gives **404**, and an Interconnect outage shows up as timeouts or connection errors (Exam 5 · Q22).
-- **Application Default Credentials (ADC)** pick up the service account attached to the VM, so no key file has to be distributed. Google manages rotation of those credentials (Exam 2 · Q49), (Exam 1 · Q47).
-- **Metadata server:** `http://metadata.google.internal/` with the header `Metadata-Flavor: Google`. It is reachable only from inside the instance and returns live values, such as `computeMetadata/v1/project/project-id` (Exam 2 · Q46).
-- **No client library for your language?** Get a short-lived **access token from the metadata server** and send it in the `Authorization` header of your REST calls (Exam 4 · Q32).
-- **BigQuery from a script or CLI:** querying needs **BigQuery Data Viewer** (read tables) **plus BigQuery Job User** (create query jobs). Data Editor adds write access you don't need (Exam 3 · Q41).
+- **Three separate layers** control a database connection: the **network path** (can packets reach the instance?), **IAM** (may this identity connect?) and **database login** (user/password or IAM database auth). Fix the layer the error points at.
+- **Private IP** gives VMs in the VPC a path to Cloud SQL without maintaining an allowlist of VM addresses. Project membership, a "Cloud SQL role for external connections" or a VPN between two projects don't replace it (Exam 1 · Q7).
+- **Cloud SQL Auth Proxy** (and the **language connectors** for Java, Python, Go and Node.js) encrypt the connection with TLS and authorize it through IAM. The identity needs **Cloud SQL Client** (`roles/cloudsql.client`, which contains `cloudsql.instances.connect`). Editor, Owner and Cloud SQL Editor are far broader (Exam 2 · Q29).
+- **Python API doing CRUD with minimal effort:** the **Cloud SQL Python Connector** with a compatible driver, plus a role that includes `cloudsql.instances.connect`. The Cloud SQL Admin API manages instances, it doesn't run SQL; `cloudsql.instances.login` is for IAM database login, not the connection; there is no Cloud SQL emulator for production (Exam 5 · Q58).
+- **Local development against the real instance:** run the **Auth Proxy on your workstation** and point the app at `localhost`. It gives encryption, IAM authorization, and the app still logs in to PostgreSQL normally (Exam 5 · Q32).
+- **Workstation with no route into the VPC, instance has no public IP:** run the Auth Proxy on an **internal VM** in the VPC and reach it with **SSH over IAP TCP forwarding**. Authorized networks need a public IP, and exporting the database gives stale data (Exam 6 · Q27).
+- **Proxy connects over public IP but policy demands private:** restart it with **`--private-ip`**. The proxy uses the public IP by default when both exist (Exam 6 · Q36).
+- **Cloud Run and private IP:** Cloud Run has no VPC address of its own. Give it a path with a **Serverless VPC Access connector** (or **Direct VPC egress**, the newer option). The Auth Proxy and the Java Connector secure the connection but don't create a route (Exam 4 · Q37).
+- **Cloud Run → Cloud SQL in another project, database VPC must stay isolated:** a **Private Service Connect endpoint** in the application VPC, Cloud Run attached to that VPC through Serverless VPC Access, and a language connector. VPC Peering would join the networks, and private services access in the app VPC doesn't reach another project's instance (Exam 6 · Q32).
+- **Cross-project Cloud SQL "API not enabled" error:** the **Cloud SQL Admin API must be enabled in both projects**, the Cloud Run project and the instance project. The Cloud SQL Client role is granted in the instance project. More quota or another role doesn't fix an enablement error (Exam 6 · Q22).
+- **More than 100 connections from one Cloud Run instance:** the **built-in Cloud SQL connection caps each instance at 100 connections per database**. Run the **Auth Proxy as a sidecar** instead. `max_connections`, Enterprise Plus and Admin API quota are other layers (Exam 6 · Q39).
+- **AlloyDB in a different project and VPC:** attach both projects to a **Shared VPC** host and use private services access there. Opening port 5433 or giving the Auth Proxy a JSON key doesn't create a network path (Exam 5 · Q46, see ⚠️).
+- **Serverless VPC Access connector rules:** it must be in the **same region** as the App Engine app or Cloud Run service (Exam 2 · Q48). If the VPC denies connector egress by default, a removed **firewall allow rule** for the Redis IP and port makes connections time out, even though the connector itself is fine (Exam 6 · Q88).
+- **On-premises databases over Cloud VPN hitting the tunnel's throughput limit:** add **more active VPN tunnels with equal-cost (ECMP) routing**. Caching PII in the cloud violates the residency rule, and lowering the MTU or adding a mesh doesn't add bandwidth (Exam 3 · Q37).
 
-### Credential options compared
+### Connection selector
 
-| Option | Verdict | Why | Source |
-|---|---|---|---|
-| Attached service account + ADC | ✅ Best | No keys to distribute, Google rotates credentials | (Exam 2 · Q49) |
-| Metadata-server token in `Authorization` header | ✅ For raw REST | Short-lived, refreshed by the platform | (Exam 4 · Q32) |
-| JSON key in source repo / CI package | ❌ | Exposed if the repo leaks | (Exam 2 · Q49) |
-| P12 file copied to host | ❌ | Manual transfer, leak risk | (Exam 2 · Q49) |
-| API key in the code or in `GOOGLE_APPLICATION_CREDENTIALS` | ❌ | An API key isn't a service-account identity | (Exam 4 · Q32) |
-| `gcloud auth application-default print-access-token` at startup, saved to a file | ❌ | The token expires, and you would have to manage refresh yourself | (Exam 4 · Q32) |
-| Signed URLs "for authentication" | ❌ | They grant access to objects, not general API auth | (Exam 2 · Q49) |
-
-### Decision rules
-- 403 from code calling an API: find the **runtime identity**, then grant the **least-privileged role on the target resource** (Exam 1 · Q13), (Exam 1 · Q47), (Exam 5 · Q40). Suspect a **change in that identity's permissions** before network or path problems (Exam 5 · Q22).
-- "Securely distribute credentials to VMs": the answer is **don't**. Use the attached service account with ADC (Exam 2 · Q49).
-- Need project ID or region at runtime on Cloud Run: query the **metadata server** (`project/project-id`, `instance/region`), not console-copied environment variables or the Cloud Asset Inventory API (Exam 2 · Q46).
-- BigQuery permission error when running queries: **Data Viewer + Job User** (Exam 3 · Q41).
-
-### Traps
-- Options that use a service account **from the other project** (project B's account used on project A's VMs or function) create a reverse dependency (Exam 1 · Q47), (Exam 5 · Q40).
-- Default service accounts (App Engine default, Compute Engine default) are never the least-privilege answer (Exam 5 · Q40).
-- A stale or rotated key is an **authentication** problem (401), not a 403 (Exam 5 · Q22).
-- "Use ADC with the private key of a service account" sounds modern, but it still means handling a key file (Exam 1 · Q47).
-- Creating a view or copying the table to a new dataset doesn't fix a permission error (Exam 3 · Q41).
-
----
-
-## 2. Workload Identity on GKE
-
-### Key facts
-- **Workload Identity** (now called *Workload Identity Federation for GKE*) binds a **Kubernetes service account (KSA)** to a **Google service account (GSA)**. Pods get short-lived tokens, so no keys are stored in the cluster. It is Google's recommended way for GKE workloads to call Google Cloud APIs (Exam 1 · Q51), (Exam 3 · Q27).
-- Setup steps: create the GSA with the needed role (BigQuery, Spanner and so on) → create a KSA → **enable Workload Identity on the cluster** → bind KSA to GSA with **`roles/iam.workloadIdentityUser`** → set the KSA in the Deployment spec (Exam 2 · Q37), (Exam 1 · Q57), (Exam 3 · Q31).
-- It is a **one-time setup**, and credentials are rotated for you (Exam 3 · Q27).
-- It needs minimal code change. Client libraries pick up the identity automatically, for example when accessing Spanner from microservices (Exam 1 · Q44).
-- It works **across projects**: grant the GSA roles in whichever project holds the resource (Exam 1 · Q51).
-
-### Option comparison
-
-| Option | Problem | Source |
+| Situation | Answer | Source |
 |---|---|---|
-| Node's service account | Every Pod on the node shares it, which breaks least privilege | (Exam 1 · Q51), (Exam 1 · Q57), (Exam 3 · Q31) |
-| GSA key in a Kubernetes Secret, exposed as env var or file | A long-lived key you must store and rotate | (Exam 1 · Q44), (Exam 2 · Q37), (Exam 3 · Q27) |
-| GSA key in Secret Manager, fetched by an init container or the client lib | Still a key, just stored somewhere else | (Exam 2 · Q37), (Exam 1 · Q57), (Exam 3 · Q31) |
-| Key encrypted with Cloud KMS | Adds complexity, and you still handle a decrypted credential | (Exam 1 · Q44) |
-| HashiCorp Vault dynamic account | Extra infrastructure to run | (Exam 3 · Q27) |
-| GKE RBAC | Controls access **inside** Kubernetes, not to Google APIs | (Exam 1 · Q51) |
-| VPC-native routing | That's connectivity, not credentials | (Exam 1 · Q44) |
-| Key embedded in source code | Never | (Exam 3 · Q27) |
+| VMs in the VPC, no IP allowlist | Cloud SQL **private IP** | (Exam 1 · Q7) |
+| Proxy's IAM role | **Cloud SQL Client** | (Exam 2 · Q29) |
+| Python app, little code | **Cloud SQL Python Connector** | (Exam 5 · Q58) |
+| Laptop to Cloud SQL, encrypted + IAM | **Auth Proxy on the laptop**, connect to `localhost` | (Exam 5 · Q32) |
+| Laptop, no VPC route, no public IP | Proxy on internal VM + **IAP TCP forwarding** | (Exam 6 · Q27) |
+| Proxy must use private IP | **`--private-ip`** | (Exam 6 · Q36) |
+| Cloud Run → private IP | **Serverless VPC Access** / Direct VPC egress | (Exam 4 · Q37) |
+| Cloud Run → other project, isolated DB VPC | **PSC endpoint** + connector | (Exam 6 · Q32) |
+| Cross-project enablement error | Admin API **enabled in both projects** | (Exam 6 · Q22) |
+| >100 connections per Cloud Run instance | **Auth Proxy sidecar** | (Exam 6 · Q39) |
+| AlloyDB, separate projects | **Shared VPC** (PSC is the newer option) | (Exam 5 · Q46) |
 
 ### Decision rules
-- Any "GKE + Google API + best practice" question: pick **Workload Identity**. For "choose two", pick **enable on cluster + bind KSA↔GSA** (Exam 1 · Q57), (Exam 3 · Q31).
-- Words like "auto-rotating", "one-time setup" and "no keys" all point to Workload Identity (Exam 3 · Q27).
+- "Private IP", "no public IP", "isolated network" → first find the **network path**, then the proxy or connector for auth and encryption (Exam 4 · Q37), (Exam 6 · Q32).
+- Read the error: "API not enabled" → enable the API; "permission denied" → IAM role; "timeout" → network path or firewall (Exam 6 · Q22), (Exam 6 · Q88).
+- Serverless app can't reach Redis or SQL: check **connector region**, then **firewall rules** (Exam 2 · Q48), (Exam 6 · Q88).
 
 ### Traps
-- Anything that mentions a **service account key**, however well protected, is a distractor (Exam 2 · Q37).
+- The Auth Proxy, the Java Connector and the "Cloud SQL connections" setting don't give Cloud Run a route to a private IP (Exam 4 · Q37).
+- A Memorystore instance having **only a private IP** is normal, not the cause of a failure (Exam 2 · Q48), (Exam 6 · Q88).
+- Basic roles (Editor, Owner) are never least privilege (Exam 2 · Q29).
+- Moving the database into the app project breaks a stated project boundary (Exam 5 · Q46), (Exam 6 · Q22).
 
 ---
 
-## 3. OAuth 2.0 for accessing users' data
+## 2. Reading and writing operational data: Firestore, Datastore, Spanner and SQL
 
 ### Key facts
-- When an app acts **on behalf of a user** on that user's own data, such as their Google Drive, it needs an **OAuth 2.0 client ID**. Not an API key (that identifies only the project), not a service account (server-to-server, with no user), and not SAML (SSO) (Exam 2 · Q56).
-- **Request a narrow scope**: `https://www.googleapis.com/auth/drive.file` gets a per-user access token limited to files the app works with (Exam 4 · Q20), (Exam 4 · Q56), (Exam 5 · Q34).
-- **Authorization-code flow:** redirect to the Google consent screen → user signs in (SSO) and consents → the app receives an **authorization code** → the app **exchanges the code for an access token** → it calls the API with that token (Exam 3 · Q7).
-- The app **never sees or stores the user's Google password** (Exam 3 · Q7).
+- **Read-modify-write in Firestore in Datastore mode** (crediting a balance): do the **get, the calculation and the put in one read-write transaction**. Otherwise two concurrent credits read the same balance and one is lost. An ancestor query or another database doesn't fix the race (Exam 2 · Q3).
+- **Large result sets crash Cloud Run with memory errors:** **paginate with a limit and a cursor** that marks the end of the previous page. **Integer offsets** still read (and bill) the skipped entities, a bare limit hides the rest of the catalog, an index doesn't shrink the result, and more memory only hides the problem (Exam 4 · Q35), (Exam 4 · Q56).
+- **Mobile app, hierarchical data, offline edits that sync:** **Firestore in Native mode** (mobile SDK with offline persistence). The backend service account needs **`roles/datastore.user`** to read and update. `datastore.viewer` and `bigtable.viewer` are read-only, and Cloud SQL has no offline sync (Exam 3 · Q26).
+- **Shopping cart shared across a phone and a desktop:** **one Firestore document per shopper**, keyed by the **stable account ID**. Firestore reads are strongly consistent. IP addresses change, cookies live on one device, and a password is never a key (Exam 6 · Q29).
+- **Spanner from Go with minimal session and retry code:** the official **Spanner Cloud Client Library**, which uses gRPC, pools sessions and retries aborted transactions. The generic Google API Client Library, a third-party HTTP client or a hand-built gRPC client all push that work onto you (Exam 3 · Q47).
+- **Firestore `429 RESOURCE_EXHAUSTED` from a confirmed project quota, campaign next week:** **request a quota increase and retry with exponential backoff**. Fixed delays add load, and optimizing queries alone doesn't add the headroom the review asked for (Exam 5 · Q20).
+- **SQL: combine rows of two tables with the same columns, removing duplicates:** **`UNION`**. `UNION ALL` keeps duplicates, `JOIN` combines columns, `WITH` only names subqueries (Exam 1 · Q9).
 
 ### Decision rules
-- "Users' Drive", "on behalf of users", "without domain restrictions" → **OAuth client ID + per-user token + minimal scope** (Exam 4 · Q20), (Exam 4 · Q56).
-- **Domain-wide delegation** (with an OAuth client or a service account) gives access to the whole Workspace domain. That is excessive and doesn't fit users outside your domain (Exam 4 · Q20), (Exam 4 · Q56), (Exam 5 · Q34).
-- The runtime doesn't change the answer. The same OAuth answer applies on Compute Engine or any other Google Cloud runtime (Exam 4 · Q56), (Exam 5 · Q34).
+- Concurrent updates to one record → **transaction** around read and write (Exam 2 · Q3).
+- "Browse the entire catalog" + "memory" or "reads spike" → **cursor pagination** (Exam 4 · Q35), (Exam 4 · Q56).
+- "Offline", "sync", "mobile" → **Firestore Native mode** (Exam 3 · Q26).
+- "Recommended client for service X" → **Cloud Client Library** for that service (Exam 3 · Q47).
 
 ### Traps
-- An option that stops at "receive an authorization code, store it in cookies and use it to authenticate" is missing the **code-for-token exchange** (Exam 3 · Q7).
-- "Service account + `drive.file` scope + signed JWT" has the right scope on the wrong identity, since a service account isn't the user (Exam 4 · Q20), (Exam 4 · Q56), (Exam 5 · Q34).
-- Collecting usernames and passwords, hashed or forwarded, is always wrong (Exam 3 · Q7).
+- Raising the memory limit treats the symptom (Exam 4 · Q35), (Exam 4 · Q56).
+- "Paginate with offsets" sounds like pagination but still scans every skipped record (Exam 4 · Q35), (Exam 4 · Q56).
+- Read the quota stem: when it says the quota is **eligible for an increase** and a known surge is coming, the key includes the increase (Exam 5 · Q20).
 
 ---
 
-## 4. Securing invocations between services
+## 3. Cloud Storage from application code
 
 ### Key facts
-- **Only authorized services may call a function:** create a service account with the **Cloud Functions Invoker** role and make calls as that account. The **Viewer** role can only read configuration and can't invoke. **IAP** is for users reaching web apps, not service-to-service calls. A separate OAuth client ID adds complexity for no benefit (Exam 1 · Q30).
-- **CORS:** if a browser page on `https://www.example.com` posts to a function on `https://fn.example.com`, the function returns **`Access-Control-Allow-Origin: https://www.example.com`**, the exact calling origin. `*` lets any site in, `https://*.example.com` is broader than needed, and the function's own origin blocks the real callers (Exam 3 · Q29).
-- **Scheduling calls to an internal-ingress Cloud Run service:** the keyed fix for the 403 is **Cloud Scheduler + Pub/Sub**, with a **push subscription** delivering to Cloud Run (Pub/Sub push is allowed through internal ingress). The push identity needs **`roles/run.invoker`**. Switching ingress to "Internal and Cloud Load Balancing" loosens the ingress requirement, a cron VM adds management overhead, and `roles/run.developer` is for managing services, not invoking them (Exam 4 · Q14).
+- **Signed URLs** give time-limited access to **one object** to anyone holding the URL, with no Google account. Keep the bucket private, let your app authorize the guest session, then issue a short-lived signed `GET` URL so the browser fetches the file directly. IAP needs signed-in identities, Cloud Armor IP rules don't identify sessions, and `allUsers` makes everything public (Exam 4 · Q3).
+- **App reading from a private bucket:** enforce **public access prevention** on the bucket and grant **Storage Object Viewer** on the bucket to a **dedicated user-managed service account** attached to the Cloud Run service. The Compute Engine default service account is too broad, and signed URLs are for clients without credentials, not for the app itself (Exam 4 · Q50).
+- **403 naming the expected service account and the missing `storage.objects.get`:** the token was issued and the request arrived, so it's **authorization**: the role no longer grants the permission on that resource. A rotated key fails authentication (401), a wrong path gives 404, and an Interconnect outage gives timeouts (Exam 3 · Q24).
+- **Read only some metadata:** `objects.get` (metadata is the default) with the **`fields`** parameter, for example `fields=size,contentType`. `compose`, `copy` and `patch` create or change objects (Exam 3 · Q57).
+- **Empty "folder" in a flat-namespace bucket:** a zero-byte object whose name **ends in `/`** (`users/USER_ID/`). There is no folder content type, and an object without the slash is just a file (Exam 3 · Q28).
+- **Upload local files to a bucket:** `gsutil cp LOCAL gs://BUCKET/` works; the current equivalent is **`gcloud storage cp`**. There is no top-level `gcloud cp`, `hadoop fs` needs `-cp`, and `gcloud dataproc` has no `cp` (Exam 1 · Q3).
+- **Measure transfer performance for Customer Care:** **`gsutil perfdiag -o output.json gs://BUCKET`**. `gsutil test` and `gcloud services test` don't exist (Exam 2 · Q5).
+- **Request-rate ramp-up:** a previously idle bucket suddenly hit with thousands of requests per second returns 429 and 5xx while Cloud Storage redistributes load. **Ramp traffic up gradually**. The XML API, more buckets or relaying errors don't help (Exam 1 · Q31).
 
 ### Decision rules
-- "Invoke" means **Invoker** role (`roles/cloudfunctions.invoker` style roles), granted to the **calling** service account (Exam 1 · Q30).
-- Restricting browser callers means CORS with the **exact origin of the page** (Exam 3 · Q29).
+- "No Google account", "guest", "browser fetches directly", "time-limited" → **signed URL** (Exam 4 · Q3).
+- "Protect against accidental public exposure" → **public access prevention** + IAM on a dedicated service account (Exam 4 · Q50).
+- 403 + names the permission → fix **IAM on the resource**, not keys or network (Exam 3 · Q24).
+- Idle bucket + sudden spike → **ramp up**. Errors under ordinary growing load → **exponential backoff** (lesson 7) (Exam 1 · Q31).
 
 ### Traps
-- Viewer vs Invoker: if a role name doesn't say "Invoker", it can't invoke (Exam 1 · Q30).
-- The function's own domain in `Access-Control-Allow-Origin` blocks the real callers (Exam 3 · Q29).
+- Copying an object (`objects.copy`) or composing one just to read metadata moves data you were told to leave alone (Exam 3 · Q57).
+- Creating then deleting a temporary object leaves no placeholder behind (Exam 3 · Q28).
+- `gsutil` is legacy but still valid; don't pick an invalid `gcloud` command because it looks newer (Exam 1 · Q3).
 
 ---
 
-## 5. API management: Cloud Endpoints and Apigee
+## 4. BigQuery and streaming data pipelines
 
 ### Key facts
-- **Authenticate callers + enforce quotas + track metrics** in front of a backend: use an **API management layer**. In the bank this is **Cloud Endpoints**, which sits between Cloud Load Balancing and the app and authenticates callers with **API keys and JWTs** (Exam 1 · Q55), (Exam 5 · Q17). Google's current API-management products are **API Gateway** and **Apigee**, so treat either as the same answer if offered. App Engine only hosts the backend, IAP secures user access, and GKE Ingress only routes traffic (Exam 5 · Q17).
-- **Backward-incompatible API change on Cloud Functions:** leave the original function unchanged, deploy a **second function** with the new API, and expose a **versioned API through Cloud Endpoints**. One function branching on a version field risks breaking old callers. A plain load balancer has no API-management features, and Cloud Functions doesn't route by version automatically (Exam 1 · Q18).
-- **Subscription tiers with daily request limits:** put the GKE service behind an **Apigee proxy**, identify client apps with **API keys**, and apply a **Quota policy** per tier (Exam 6 · Q3).
-- **Reviewing API traffic patterns across Apigee environments:** grant the operations team the **Apigee Analytics Viewer** role on the environments (here `orders-prod` and `users-prod` in the `store-prod` group) and use **Apigee API Analytics**. The **API Reader** role covers proxies and configuration, not analytics data, and Cloud Monitoring gives general infrastructure metrics rather than API-level traffic, latency and error breakdowns (Exam 5 · Q35).
-- **Apigee environment isolation by hostname:** attach each environment to its **own environment group** (orders-test → test group, orders-prod → prod group), then add each **hostname to the environment group**. Hostnames belong to environment groups, not to environments (Exam 4 · Q27).
+- **`insertAll` called once per row in a loop:** **put several rows in each request**. More threads or a Cloud Storage object per row add overhead. For new high-throughput code, the **Storage Write API** is the current recommendation (Exam 1 · Q18).
+- **Storage Write API, safe retry after a lost acknowledgment:** a **committed-type write stream with an explicit offset** for every append. Retrying at the same offset can't insert the batch twice. The **default stream is at-least-once**, and Kafka or a dedup function are extra systems (Exam 5 · Q19).
+- **Running queries as a service account (`bq`, scripts):** **BigQuery Job User on the project that runs the job + BigQuery Data Viewer on the source dataset**. Data Editor adds writes you don't need, and a view or table copy doesn't fix permissions (Exam 1 · Q55).
+- **Exactly one stored result per Pub/Sub message, low overhead:** a **Dataflow streaming pipeline in exactly-once mode** reading with Beam **`PubsubIO`**, writing to a sink that supports exactly-once writes. A second dedup job, a BigQuery staging table plus cleanup, or a Spark cluster all add work (Exam 3 · Q23).
+- **High-volume votes counted per topic in 30-minute windows, raw votes kept:** **Pub/Sub → Dataflow → BigQuery**, reported in **Data Studio** (called Looker Studio from 2022 to 2026). Memorystore isn't durable event storage, functions don't do windowed aggregation, and CSV to Sheets doesn't scale (Exam 6 · Q94).
 
-### Apigee policies and API tools
-
-| Need | Use | Not | Source |
-|---|---|---|---|
-| N requests **per day** per client | **Quota** policy | SpikeArrest (it smooths bursts and isn't a daily quota) | (Exam 6 · Q3) |
-| Identify client apps | **API keys** | One cluster or project per tier | (Exam 6 · Q3) |
-| Auth + quotas + metrics in front of an app | **Cloud Endpoints** / API management | IAP (user identity), GKE Ingress (routing only), Cloud Run or App Engine (a runtime) | (Exam 1 · Q55), (Exam 5 · Q17) |
-| Ops team reviews API traffic patterns | **Apigee Analytics Viewer** role + **Apigee API Analytics** | API Reader role (no analytics data), Cloud Monitoring (not API-specific) | (Exam 5 · Q35) |
-| Serve v1 and v2 side by side | Two backends + **versioned API in Endpoints** | LB split, one function with a version switch | (Exam 1 · Q18) |
+### Decision rules
+- "Many small rows, one call each" → **batch rows per request** (Exam 1 · Q18).
+- "Retry without duplicates" + Storage Write API → **committed stream + offsets** (Exam 5 · Q19).
+- "Permission error running a query" → **Job User + Data Viewer** at the right scopes (Exam 1 · Q55).
+- "Stream + windows/counts + analytics" → **Pub/Sub → Dataflow → BigQuery** (Exam 6 · Q94), (Exam 3 · Q23).
 
 ### Traps
-- Duplicating infrastructure per tier (two GKE clusters, two projects with their own load balancers) is never the recommended way to implement quotas (Exam 6 · Q3).
-- Putting both Apigee environments in one environment group lets both hostnames reach both environments (Exam 4 · Q27).
-- "Reader" vs "Analytics Viewer": in Apigee, only the **Analytics Viewer** role opens analytics. Pair it with Apigee's own analytics, not Cloud Monitoring (Exam 5 · Q35).
+- Multithreading single-row inserts is a distractor: fewer, bigger requests win (Exam 1 · Q18).
+- Building your own dedup layer when Dataflow or the Write API already gives exactly-once (Exam 3 · Q23), (Exam 5 · Q19).
 
 ---
 
-## 6. Pub/Sub messaging patterns
+## 5. Pub/Sub messaging patterns
 
 ### Key facts
-- **Fan-out:** one topic per event type, with **one subscription per consumer**. Each subscription gets its own copy of every message. New downstream steps add a subscription without changing the publisher (Exam 2 · Q42).
-- **Every message must go to two sinks** (Cloud Storage and BigQuery) with low operational overhead: **one topic, 2 subscriptions, 2 Cloud Run services** (Exam 4 · Q44).
-- **Competing consumers / load sharing:** a pool of audit-service VMs that should split the work uses **one topic + one pull subscription** that all instances share. A subscription per instance would duplicate every message (Exam 4 · Q50).
-- **Durability against downstream failure:** if a function that sends emails throws 500s, have the sender **publish to Pub/Sub** and let the function consume the topic. Messages persist until processed. A longer timeout, aggressive one-second retries or a Memorystore hand-off don't give you durability (Exam 4 · Q7).
-- **Stock prices into an in-memory DB:** a **pull subscription with ordering and exactly-once delivery both disabled**. Each message carries a timestamp, so the consumer keeps the newest price and ignores older ones, and duplicates are harmless. An ordering key on the stock symbol would work but isn't needed, and it only costs throughput. **Exactly-once delivery is pull-only**, so "push + exactly-once" is impossible (Exam 4 · Q13), (Exam 4 · Q26).
-- **When you do need ordering keys:** only when messages carry nothing the consumer can use to drop stale ones, such as a timestamp or a version. Then use a **pull subscription with message ordering enabled and the entity ID as the ordering key**.
-- **Serverless consumer that costs nothing when idle:** a **Cloud Function with a Pub/Sub trigger**. You don't need to also create a pull subscription in code. Compute Engine and GKE cost money even when no messages arrive (Exam 2 · Q9).
-- **Several processes analyzing logs in near real time:** a **Cloud Logging sink → Pub/Sub topic**, with each process subscribing. Polling the Logging API doesn't scale, and a Cloud Storage sink isn't near real time (Exam 4 · Q24).
-  - The same answer applies when logs must be **pushed to a third-party application** in real time: export to Pub/Sub, which many third-party tools consume directly. A BigQuery sink is for analytics, a Cloud Storage sink still needs something to pick the files up, and a custom function that pulls log entries adds code and failure points (Exam 5 · Q60).
-- **Per-user topics and subscriptions:** when each Cloud Identity user has their own topic and subscription, grant that user **`roles/pubsub.publisher` on their topic and `roles/pubsub.subscriber` on their subscription (resource-level IAM)**. Project-level grants open every topic in the project, a single service account for the app erases per-user identity, and a custom role with `topics.create`/`subscriptions.create` grants creation rights, not publish/consume (Exam 5 · Q53).
+- **The subscription is the unit of delivery.** Each subscription gets a copy of every message. Subscribers attached to the **same** subscription **share** the messages.
+- **Competing consumers:** a pool of identical audit workers uses **one shared topic + one pull subscription**. A subscription per worker duplicates every message, and a topic per publisher makes consumers listen to many topics. **Pull** lets each worker start retrieval and **cap outstanding messages (flow control)** (Exam 2 · Q22), (Exam 6 · Q91).
+- **Fan-out:** independent consumers that each need every message get **one subscription each** (Exam 6 · Q100).
+- **Timestamped stock prices, subscriber keeps the newest:** **pull subscription with ordering and exactly-once both disabled**. The timestamp check already discards stale or duplicate updates, and pull (StreamingPull) gives throughput, low latency and flow control. **Exactly-once delivery is pull-only**, so "push + exactly-once" is impossible (Exam 5 · Q7).
+- **When the stem demands per-symbol order:** enable **message ordering on a pull subscription** and have publishers set the **symbol as the ordering key**. Different keys are still processed independently (Exam 5 · Q12).
+- **Don't lose email requests when a function returns 500s:** **publish each request to Pub/Sub** and let the function consume it, through a **Pub/Sub trigger with retries enabled** (Exam 5 · Q13) or an **authenticated push subscription** (Exam 6 · Q56). Messages persist until acknowledged. One-second caller retries, a nine-minute timeout or a Memorystore hand-off don't add durability.
+- **Each message to Cloud Storage and BigQuery, Cloud Run does both writes, fewest resources:** **one topic, one push subscription, one Cloud Run service** that writes both destinations and returns success only after both succeed. A push subscription has one endpoint, and two subscriptions plus two services is more to operate. Make both writes **idempotent**, because a failure on the second write causes redelivery (Exam 6 · Q105).
+- **Coordinating multi-step processing (resize → crop → watermark) with visible runs:** **Workflows**, which logs executions to **Cloud Logging**. Managed Service for Apache Airflow (formerly Cloud Composer) plus Managed Service for Apache Spark (formerly Dataproc) is big-data tooling, Cloud Build is CI/CD, and Apigee exposes APIs (Exam 5 · Q41).
 
 ### Subscription design selector
 
 | Goal | Topology | Source |
 |---|---|---|
-| Each team or step gets every event | 1 topic, **N subscriptions** | (Exam 2 · Q42) |
-| Same message to Cloud Storage **and** BigQuery | 1 topic, **2 subs**, 2 services | (Exam 4 · Q44) |
-| N worker instances share the load | 1 topic, **1 pull sub** shared by all | (Exam 4 · Q50) |
-| Latest value per entity, messages carry timestamps | **Pull sub**, ordering and exactly-once **off** | (Exam 4 · Q13), (Exam 4 · Q26) |
-| Strict per-entity order, no timestamp or version | Pull sub, **ordering key** = entity ID | |
-| Logs to several consumers or a third-party tool in real time | **Logging sink → Pub/Sub** | (Exam 4 · Q24), (Exam 5 · Q60) |
+| N identical workers share the load | 1 topic, **1 pull subscription** | (Exam 2 · Q22), (Exam 6 · Q91) |
+| N different consumers each get everything | 1 topic, **N subscriptions** | (Exam 6 · Q100) |
+| Latest value per entity, messages carry timestamps | **Pull**, ordering and exactly-once **off** | (Exam 5 · Q7) |
+| Strict order per entity required | Pull + **ordering key** = entity ID | (Exam 5 · Q12) |
+| Durable hand-off to a flaky consumer | **Publish to Pub/Sub**, trigger or push with retries | (Exam 5 · Q13), (Exam 6 · Q56) |
+| Two destinations, one service, fewest resources | 1 topic, **1 push sub**, 1 service writes both | (Exam 6 · Q105) |
 
 ### Decision rules
-- Copies or duplicates: a **subscription** is the unit of fan-out. A **topic per publisher instance** makes subscribers listen to everything (Exam 4 · Q50).
-- Two subscribers attached to **one** subscription split the messages between them. They don't each get every message (Exam 4 · Q44), (Exam 4 · Q50).
-- Messages carry a timestamp or version: let the consumer discard stale ones; **no ordering key** (Exam 4 · Q13). Use an **ordering key** only when nothing in the message lets the consumer detect stale ones.
-- "Avoid losing emails, orders or events" → put **Pub/Sub** between producer and consumer (Exam 4 · Q7).
-- "Only that user may publish/subscribe to their own topic" → IAM roles **on the topic and subscription**, not on the project (Exam 5 · Q53).
+- "Share the processing workload", "workers pull", "cap unacknowledged messages" → **one pull subscription** for the pool (Exam 2 · Q22), (Exam 6 · Q91).
+- Message has a timestamp or version → let the consumer drop stale ones; **no ordering**. Stem explicitly asks for order → **ordering key** (Exam 5 · Q7), (Exam 5 · Q12).
+- "Minimize lost requests" → **Pub/Sub between producer and consumer** (Exam 5 · Q13), (Exam 6 · Q56).
+- "Minimize resources" vs "independent retry per destination": the first favors one service writing both, the second favors two subscriptions (Exam 6 · Q105).
 
 ### Traps
-- Push subscriptions are less suited to very large volumes than pull (Exam 4 · Q50), (Exam 4 · Q26). Any option combining **push with exactly-once delivery** is impossible (Exam 4 · Q26).
-- "Ordering key = stock symbol" sounds right but isn't the answer for timestamped prices: the timestamp already handles ordering (Exam 4 · Q13), (Exam 4 · Q26).
-- One Cloud Run service writing to both sinks via push couples both writes into one handler (Exam 4 · Q44).
-- A separate topic for each processing step (Exam 2 · Q42) makes the publisher know about every step.
+- Push + exactly-once doesn't exist (Exam 5 · Q7).
+- A separate pull subscription per worker sends every message to every worker (Exam 2 · Q22), (Exam 6 · Q91).
+- "One push subscription delivering to two services" isn't possible: one push subscription, one endpoint (Exam 6 · Q105).
 
 ---
 
-## 7. Event-driven triggers and orchestration
+## 6. Calling Google Cloud APIs: enabling, client options and efficient requests
 
 ### Key facts
-- **Object uploaded → message on a topic, minimal effort:** configure **Cloud Storage Pub/Sub notifications** on the bucket. That needs no code, unlike a function, App Engine app or GKE app that publishes for you (Exam 3 · Q47).
-- **Flexible, team-maintainable triggers that route to Cloud Run:** an **Eventarc trigger** on Cloud Storage events with **Cloud Run as the target**. Direct Cloud Storage triggers filter by **bucket** and event type, so the service checks the object name (or an audit-log trigger uses a path pattern). Pub/Sub → Cloud Build misuses a CI tool as a runtime, and Firebase functions are aimed at Firebase-based apps (Exam 4 · Q16).
-- **React to resource creation without changing how resources are provisioned:** a **Cloud Audit Logs-based trigger** fires a **Cloud Function** each time a VM is created, and the function adds missing labels. Periodic Cloud Scheduler scripts leave gaps between runs, and `gcloud terraform vet` only covers Terraform-provisioned resources (Exam 6 · Q9).
-- **Orchestrating Cloud Functions where each output drives the next step, with low latency:** use **Workflows with conditional jumps** (`switch`/`next`). **Cloud Composer** (Airflow) is heavier and adds latency. Callbacks are for waiting on external events, not for branching (Exam 4 · Q1).
-- **Multi-step processing pipeline (resize → crop → watermark) with monitoring and minimal setup:** **Workflows** orchestrates the steps and **Cloud Logging** tracks execution. Composer + Dataproc is ETL/big-data tooling, Cloud Build is CI/CD, and Apigee is for exposing external APIs, not internal orchestration (Exam 5 · Q16).
-- **Scheduling:** use **Cloud Scheduler** rather than cron on VMs (Exam 4 · Q14).
-- **Ticket seat reservation with immediate confirmation:** a **synchronous HTTP POST through an Application Load Balancer to a managed instance group** that reserves the seat and answers in the same response. Pub/Sub + Eventarc, Cloud Tasks + Workflows and a Cloud Storage drop are all asynchronous: they confirm the message was received, not that the seat was reserved (Exam 6 · Q13).
+- **Enable the service first.** Every Google Cloud API must be enabled in the project that makes the call (`gcloud services enable sqladmin.googleapis.com`, or the console API Library). For cross-project setups, check the **caller's project** too (Exam 6 · Q22).
+- **Ways to call an API**, in Google's order of preference:
+  - **Cloud Client Libraries**: idiomatic, handle auth (ADC), retries, pagination and, for services like Spanner, gRPC sessions. The recommended default (Exam 3 · Q47).
+  - **Google API Client Libraries**: older, generated REST wrappers. Use only when no Cloud Client Library exists.
+  - **REST** directly: for languages without libraries; you add the OAuth token and retries yourself (Exam 6 · Q92).
+  - **gRPC**: binary Protocol Buffers over HTTP/2, lower latency and streaming. Cloud Client Libraries use it under the hood where available.
+  - **API Explorer** (the "Try this API" panel in the reference docs): run a method from the browser to learn its request and response shape. It's for exploration, not production.
+  - **gcloud CLI** for scripts: list commands accept **`--filter`** (and `--format`), so filtering happens at the source instead of in your code. Data-plane clients (HBase, Redis, MySQL) are for data, not inventory (Exam 3 · Q7).
+- **Restrict returned data (partial response):** the **`fields`** parameter (a field mask) returns only what you name, like `fields=size,contentType`. Update methods take an **`updateMask`** so only listed fields change (Exam 3 · Q57).
+- **Paginate:** list methods return a page plus a **`nextPageToken`**; send it back as `pageToken`. In Firestore/Datastore queries, the same idea is a **cursor**. Offsets re-read skipped data (Exam 4 · Q35), (Exam 4 · Q56).
+- **Batch:** send many items in one call where the API supports it (BigQuery `insertAll` with many rows, Pub/Sub publisher batching, the JSON API's HTTP batch endpoint that bundles up to 100 calls). Fewer round trips beat more parallel tiny calls (Exam 1 · Q18).
+- **Cache results:** reuse values that don't change during an instance's life. Read the project ID and region from the metadata server **once at startup and cache them in memory** (Exam 3 · Q50). For API responses, use **ETags** (`If-None-Match` returns `304 Not Modified`) and short-TTL caches such as Memorystore for hot reads.
+- **Reaching Google APIs without an external IP:** enable **Private Google Access on the subnet**. Carrier Peering connects on-premises networks to Google, VPC Peering connects VPCs, and Shared VPC shares subnets. None of them give a VM API access (Exam 2 · Q37), (Exam 6 · Q86).
 
-### Orchestration vs choreography
+### API-call techniques
 
-| Need | Service | Source |
+| Exam guide topic | Technique | Source |
 |---|---|---|
-| Ordered serverless steps with branching on results, low latency | **Workflows** (conditional jumps) | (Exam 4 · Q1), (Exam 5 · Q16) |
-| Heavy, long-running ETL DAGs | Cloud Composer (Airflow) | (Exam 4 · Q1) |
-| Broadcast an event to independent consumers | **Pub/Sub** topic + subscriptions | (Exam 2 · Q42) |
-| Route Google Cloud events to Cloud Run with filters | **Eventarc** | (Exam 4 · Q16) |
-| Bucket change → message on a topic, no code | **Cloud Storage Pub/Sub notifications** | (Exam 3 · Q47) |
-| Act when someone creates a resource | **Audit-log trigger → function** | (Exam 6 · Q9) |
-| Time-based invocation | **Cloud Scheduler** | (Exam 4 · Q14) |
+| Enabling services | `gcloud services enable` in the calling project | (Exam 6 · Q22) |
+| Client choice | Cloud Client Library > Google API Client Library > raw REST | (Exam 3 · Q47), (Exam 6 · Q92) |
+| Restricting return data | `fields` partial response | (Exam 3 · Q57) |
+| Paginating | page tokens / cursors | (Exam 4 · Q35), (Exam 4 · Q56) |
+| Batching | many rows/items per request | (Exam 1 · Q18) |
+| Caching | cache stable values in memory, ETags | (Exam 3 · Q50) |
+| Filtering lists | `gcloud ... list --filter` | (Exam 3 · Q7) |
+| Handling errors | exponential backoff (lesson 7) | (Exam 1 · Q16) |
 
 ### Decision rules
-- "Minimal implementation effort" + Cloud Storage → Pub/Sub: use the **built-in notification**, not code (Exam 3 · Q47).
-- "Each function's output guides the workflow": use **Workflows**, not Composer (Exam 4 · Q1).
-- "Orchestrate tasks + monitor + minimal setup" → **Workflows + Cloud Logging** (Exam 5 · Q16).
-- "Automatically correct …", "without altering the current process" → an **event trigger on audit logs**, not a poller (Exam 6 · Q9).
+- "Minimize code you maintain" when calling a service → **Cloud Client Library** (Exam 3 · Q47).
+- "Filter in Google Cloud CLI syntax" → pass it to **`--filter`**, don't reimplement it (Exam 3 · Q7).
+- "Only these properties", "minimize payload" → **`fields`** (Exam 3 · Q57).
+- "No external IP" + "Google API" → **Private Google Access** (Exam 2 · Q37), (Exam 6 · Q86).
 
 ### Traps
-- Cloud Build is CI/CD, not an application runtime or orchestrator (Exam 4 · Q16), (Exam 5 · Q16).
-- Dataproc (Spark/Hadoop) is never the monitoring tool for a workflow (Exam 5 · Q16).
-- Workflows **callbacks** are a distractor when the branching logic only depends on the step results (Exam 4 · Q1).
+- Peering and Shared VPC sound like connectivity fixes but don't reach Google APIs (Exam 2 · Q37), (Exam 6 · Q86).
+- A custom gRPC client "for performance" is more code, not more speed, than the official library (Exam 3 · Q47).
+- An enablement error is not an IAM error: granting another role won't fix it (Exam 6 · Q22).
 
 ---
 
-## 8. Cloud Storage from application code
+## 7. Error handling: retries, exponential backoff and quotas
 
 ### Key facts
-- **Signed URLs** give **time-limited access to a single object** to anyone holding the URL, **without a Google account**. Your app authenticates users first and then hands out the URL (Exam 3 · Q45), (Exam 6 · Q7).
-  - Downloads for a limited period → signed URL. Email attachments, temporary buckets and expiring cookies are all distractors (Exam 1 · Q15).
-  - Large uploads (2 MB–1 GB) with minimal infrastructure → clients **upload directly to Cloud Storage via signed URLs**, not through your web server, file store or database (Exam 2 · Q24).
-  - Share with outsiders with a **customizable expiry** → a signed URL per document. ACLs don't expire, `allAuthenticatedUsers` Viewer is far too broad, and **signed policy documents** are aimed at uploads (Exam 6 · Q7).
-- **Request-rate ramp-up:** a cold bucket hit with thousands of requests per second returns 429/5xx. **Ramp up gradually** by throttling clients. Switching to the XML API or relaying error codes doesn't help (Exam 1 · Q22).
-- **429/503 handling:** **retry with truncated exponential backoff**, meaning increasing intervals up to a maximum number of attempts. Fixed or decreasing intervals and batch retries are wrong (Exam 1 · Q24), (Exam 3 · Q32).
-  - A 10x jump in 429s after a popularity surge: **exponential backoff on 429** fixes the current errors and keeps working if load grows again. Trimming API calls alone, compressing files plus a home-made throttle, or moving media to Firestore don't solve it (Exam 5 · Q15).
-  - **504 Gateway Timeout** on an occasional upload through the client library is also transient: wrap the call in **exponential backoff**. A fixed one-second wait, a user-facing retry button or a 10-minute re-queue are the distractors (Exam 5 · Q26).
-- **Customer-supplied encryption keys (CSEK):** every read or write of a CSEK object must send the **AES-256 key (base64)** *and* the **base64-encoded SHA256 hash of the key** (`x-goog-encryption-algorithm`, `x-goog-encryption-key`, `x-goog-encryption-key-sha256`). A 4xx on read most likely means the **hash was missing**. Sending the base64 key or the hash is required, not the cause of the error (Exam 5 · Q1).
-- **Read only some metadata properties:** use the JSON API **`fields` request parameter** on `objects.get`. `patch` updates metadata, `compose` concatenates objects, and `copy` duplicates them (Exam 3 · Q21).
-- **Empty "folder":** create a zero-byte object whose name ends in a **trailing slash** (`user123/`). There is no special content type for folders (Exam 3 · Q56).
-- **Copy local files to a bucket from the command line:** `gcloud storage cp LOCAL gs://BUCKET/` (the legacy `gsutil cp` does the same). There is no top-level `gcloud cp` (Exam 1 · Q48).
+- **Retryable errors:** HTTP **408, 429** and **5xx** (500, 502, 503, 504) are usually transient. 4xx errors like 400, 401, 403 and 404 are not: fix the request or the permissions.
+- **Truncated exponential backoff with jitter** is Google's recommended retry strategy: wait 1 s, 2 s, 4 s … (plus random jitter) up to a maximum delay and a maximum number of attempts. Only retry **idempotent** operations, or make them idempotent (Exam 2 · Q21).
+- **429 Too Many Requests at peak:** **retry with truncated exponential backoff**. Cache-Control metadata, a multi-regional storage class or a quota request don't fix the immediate throttling (Exam 1 · Q16).
+- **Tenfold jump in 429s after going viral:** **exponential backoff on 429** recovers now and stays stable later. Moving media to Firestore, trimming calls alone, or a home-made concurrency cap don't fit (Exam 5 · Q28).
+- **504 on uploads, user still in the flow:** bounded exponential backoff, ideally the **client library's own retry settings**. A fixed one-second delay, a Retry button or a ten-minute queue are the distractors (Exam 3 · Q25).
+- **503 and the app gives up:** **increase the delay between retries up to an attempt limit**. Constant or decreasing delays and batch retries at a threshold are wrong (Exam 2 · Q21).
+- **Backoff vs ramp-up vs quota:** backoff handles transient throttling; a **gradual ramp-up** handles a cold bucket hit suddenly (Exam 1 · Q31); a **quota increase** helps only when you hit a real, raisable project quota and have time before the next surge (Exam 5 · Q20).
 
-### Access options for private objects
+### Decision rules
+- Any 429/5xx from a Google API → **exponential backoff** (Exam 1 · Q16), (Exam 2 · Q21), (Exam 3 · Q25), (Exam 5 · Q28).
+- "Fixed delay" is always a distractor when backoff is offered (Exam 3 · Q25), (Exam 5 · Q20).
+- Quota confirmed + surge planned → **quota increase + backoff** (Exam 5 · Q20).
+
+### Traps
+- Retrying "every second" from every caller makes overload worse (Exam 2 · Q21).
+- Pushing the retry onto the user (a Retry button) fails "recover automatically" (Exam 3 · Q25).
+- Spreading load across many buckets isn't the fix for a ramp-up problem (Exam 1 · Q31).
+
+---
+
+## 8. Service accounts and credentials for API calls
+
+### Key facts
+- **Code runs as a service account.** On Compute Engine, Cloud Run and GKE, client libraries use **Application Default Credentials (ADC)**, which pick up the attached service account. No key files.
+- **Metadata server:** `http://metadata.google.internal/computeMetadata/v1/...` with the header **`Metadata-Flavor: Google`**. It returns project ID, region, custom instance metadata and access tokens.
+  - **No client library for your language:** get an **OAuth 2.0 access token from the metadata server** and send it as `Authorization: Bearer TOKEN`. API keys don't carry a service-account identity, and a token saved at startup expires (Exam 6 · Q92).
+  - **Project ID and region on Cloud Run:** query the metadata server and **cache** the values. Environment variables need per-deployment config, and Cloud Asset Inventory is slow and indirect (Exam 3 · Q50).
+  - **Golden image, per-environment config:** set custom instance metadata (`DATABASE`) when you create the VM and **read it from the metadata server**. Metadata isn't exposed as an environment variable, and one image per environment defeats the golden image (Exam 2 · Q33).
+- **GKE workloads:** **Workload Identity Federation for GKE** links the Pod's Kubernetes ServiceAccount to an IAM service account. Short-lived tokens renew automatically through the client libraries, so there are no keys and almost no code change (Exam 2 · Q31), (Exam 3 · Q49). Keys in Secrets, KMS, Vault or source code are all distractors.
+- **Local tools acting as a service account (Terraform):** `gcloud auth application-default login --impersonate-service-account SA_EMAIL`. Your user needs **`roles/iam.serviceAccountTokenCreator`** on the account. JSON keys on a laptop or in Vault are what Google tells you to avoid (Exam 3 · Q56).
+- **Acting on a user's own data (their Google Drive):** a **web-application OAuth client ID** requesting a narrow scope like **`drive.file`**, giving a per-user access token after consent. Service accounts aren't the user, and **domain-wide delegation** covers one Workspace domain only and is far too broad (Exam 6 · Q93).
+- **Service-to-service invocation:** run the caller as a **dedicated service account** and grant it **Cloud Run Invoker** on the target (Cloud Run functions run on a Cloud Run service). Viewer can't invoke, IAP is for users, and an OAuth client ID is for user consent (Exam 2 · Q50).
+- **Least privilege at the right scope:** grant roles on the **resource** (bucket, dataset, service) where you can, and to a **dedicated** account, not a default one (Exam 4 · Q50), (Exam 1 · Q55).
+
+### Credential options compared
 
 | Option | Verdict | Source |
 |---|---|---|
-| Signed URL issued after your app authenticates the user | ✅ Anonymous users, time-limited, per object | (Exam 3 · Q45), (Exam 6 · Q7) |
-| `allUsers` / `allAuthenticatedUsers` + Object Viewer | ❌ Public to the internet | (Exam 3 · Q45), (Exam 6 · Q7) |
-| IAP | ❌ Needs Google identities, gates apps not objects | (Exam 3 · Q45) |
-| Cloud Armor IP allowlist | ❌ IPs are shared or change | (Exam 3 · Q45) |
-| Per-user buckets + per-bucket service accounts handed to clients | ❌ Complex, leaks credentials | (Exam 2 · Q24) |
+| Attached service account + ADC | ✅ Default answer | (Exam 6 · Q92) |
+| Metadata-server token for raw REST | ✅ | (Exam 6 · Q92) |
+| Workload Identity Federation for GKE | ✅ GKE | (Exam 2 · Q31), (Exam 3 · Q49) |
+| Impersonated ADC for local tools | ✅ Laptops, Terraform | (Exam 3 · Q56) |
+| OAuth client ID + narrow scope | ✅ User's data | (Exam 6 · Q93) |
+| JSON key (Secret, Vault, laptop, code) | ❌ | (Exam 3 · Q49), (Exam 3 · Q56) |
+| API key as identity | ❌ | (Exam 6 · Q92) |
+| Domain-wide delegation for consumer users | ❌ | (Exam 6 · Q93) |
 
 ### Decision rules
-- "Limited time", "external users", "no Google account", "large upload without servers" → **signed URL** (Exam 1 · Q15), (Exam 2 · Q24), (Exam 6 · Q7). A 500-MB upload API moving to App Engine also uses **signed URLs**, since App Engine requests are capped at 32 MB (Exam 3 · Q43).
-- Spike on a dormant bucket → **ramp up**. Throttling during peaks → **exponential backoff** (Exam 1 · Q22), (Exam 1 · Q24).
-- 429 at peak: **backoff** is the immediate fix. A quota increase is slow, caching misses on a cold cache, and a multi-regional class doesn't change request quotas (Exam 1 · Q24), (Exam 5 · Q15).
-- Any transient 429/5xx (including **504**) from Cloud Storage → **exponential backoff around the client call** (Exam 5 · Q26).
-- Ramp-up vs backoff: a **dormant bucket suddenly hit** → ramp up gradually (Exam 1 · Q22). **Errors appearing under growing load** → exponential backoff, not a custom throttle (Exam 5 · Q15).
+- GKE + Google API → **Workload Identity Federation for GKE** (Exam 2 · Q31), (Exam 3 · Q49).
+- "On behalf of the signed-in user" → **OAuth client ID + scope** (Exam 6 · Q93).
+- "Only approved services may invoke" → **Invoker role** on the target for the caller's account (Exam 2 · Q50).
+- Runtime facts (project, region, per-VM config) → **metadata server** (Exam 3 · Q50), (Exam 2 · Q33).
 
 ### Traps
-- Spreading uploads over many buckets isn't the keyed fix for a ramp-up problem (Exam 1 · Q22).
-- Firestore is not a store for large images or videos (Exam 5 · Q15).
-- CSEK: "used the base64 key" and "used the SHA256 hash" both describe correct behaviour. The error comes from **leaving one of them out** (Exam 5 · Q1).
-- A "multipart upload API" still sends every byte through App Engine and hits its 32-MB request limit (Exam 3 · Q43).
+- Anything with a service account **key**, however well stored, is a distractor (Exam 3 · Q49), (Exam 3 · Q56).
+- `gcloud auth application-default login` with your own user skips the required deployment identity (Exam 3 · Q56).
+- "Viewer" can't invoke (Exam 2 · Q50).
 
 ---
 
-## 9. Operational databases from code: Spanner, Firestore, SQL
+## 9. Getting logs into Cloud Logging
 
 ### Key facts
-- **Spanner, latency over consistency:** use **stale reads with single-read methods**. Strong reads and read-only transactions may coordinate with the leader. Read-write transactions are for reads and writes together (Exam 1 · Q50).
-- **Spanner performance from Go (or any language):** use the **Cloud Client Libraries**. They handle connections, retries and errors idiomatically, unlike the generic Google API Client Libraries or a custom gRPC/HTTP client (Exam 2 · Q16).
-- **Spanner credentials from GKE:** use Workload Identity (Exam 1 · Q44). See section 2.
-- **Firestore (Datastore mode) memory blow-ups on large lists:** paginate with **query cursors**. Integer offsets still scan the skipped entities, adding latency and cost. A bare limit doesn't page through the rest, and more memory only hides the problem (Exam 3 · Q57).
-- **Firestore 429 RESOURCE_EXHAUSTED before a traffic surge:** **optimize queries to cut reads and writes, and retry with exponential backoff**. A quota increase alone or fixed backoff isn't enough (Exam 4 · Q2).
-- **Read-modify-write on Datastore (crediting an account balance):** do the **entity lookup and the update inside one transaction**, so concurrent credits can't overwrite each other. An ancestor query alone doesn't make the update atomic, Datastore already is a strongly consistent transactional database, and not returning the entity is cosmetic (Exam 5 · Q4).
-- **Your API's write to Datastore failed with a 5xx:** return **HTTP 500** to your caller so the failure is visible (after a few **bounded** backoff retries, if you like). 204 looks like success, 406 is about content negotiation, and retrying "until 2xx" never tells the caller anything (Exam 4 · Q41).
-- **SQL: combine two tables with matching columns and remove duplicates:** use **`UNION`**. `UNION ALL` keeps duplicates, and `JOIN` combines columns, not rows (Exam 3 · Q13).
+- **Cloud Run:** anything written to **stdout or stderr** goes to Cloud Logging. Point the existing logger at the standard streams; no client library, cron copy or public log URL needed (Exam 6 · Q85).
+- **GKE:** with workload logging on, the managed agent collects container stdout/stderr. Write **one JSON object per line** and each line becomes a **structured entry** (`jsonPayload`) whose fields you can filter and index (Exam 4 · Q46), (Exam 6 · Q65), (Exam 6 · Q2). CSV stays a text payload, and a separate Fluent Bit agent, a sidecar or the Logging API are more setup.
+- **Standardize logs across GKE services and make them easy to analyze:** **single-line JSON on stdout** plus an **aggregated Cloud Logging sink to BigQuery** for SQL (Exam 2 · Q20).
+- **Compute Engine:** install the **Ops Agent** and configure it to collect the app's files. It replaces the legacy logging (fluentd) and monitoring (collectd) agents (Exam 1 · Q15), (Exam 2 · Q26). After installing it, the first step is a **custom `files` receiver** for the app's log file. Error Reporting, full API access and sinks don't identify the file (Exam 1 · Q23).
+- **Third-party node-level logging agent on GKE:** deploy it as a **DaemonSet**, which runs one Pod per node, including new and replaced nodes. A Deployment doesn't follow nodes, and SSH installs don't survive node replacement (Exam 3 · Q30).
 
-### Spanner read types
+### Collection selector
 
-| Read | Freshness | Latency | Use when | Source |
-|---|---|---|---|---|
-| **Stale read, single-read method** | Slightly old | Lowest | Latency > consistency | (Exam 1 · Q50) |
-| Strong read | Latest | Higher | Must see latest data | (Exam 1 · Q50) |
-| Read-only transaction | Consistent snapshot | Higher | Several consistent reads | (Exam 1 · Q50) |
-| Read-write transaction | Locks | Highest | Read-then-write | (Exam 1 · Q50) |
-
-### Decision rules
-- Large result sets cause memory or latency problems → use **cursors**, not offsets (Exam 3 · Q57).
-- Code review of a balance/counter update that reads and writes separately → **wrap get + put in a transaction** (Exam 5 · Q4).
-- 429 from a database API → **reduce the load + exponential backoff**. "Fixed backoff" is always a distractor (Exam 4 · Q2).
-- "Recommended way to call service X from code" → **Cloud Client Libraries** (Exam 2 · Q16).
-
-### Traps
-- Raising Cloud Run memory treats the symptom (Exam 3 · Q57).
-- `UNION ALL` vs `UNION`: "eliminate duplicates" means `UNION` (Exam 3 · Q13).
-- "Use a strongly consistent transactional database" sounds right but doesn't change the code's race condition (Exam 5 · Q4).
-
----
-
-## 10. BigQuery and streaming analytics pipelines
-
-### Key facts
-- **Flat JSON from an HTTP function that many users need to analyze right away:** **stream it into BigQuery**. Datastore is for entity lookups, Cloud SQL isn't built for that analytics load, and one file per request in Cloud Storage makes querying hard (Exam 1 · Q38).
-- **Near real-time SQL analytics at growing scale, managed services only:** **Pub/Sub → Dataflow → BigQuery**. Cloud Storage or Firestore as the sink doesn't give SQL analytics, and self-managed Kafka adds operational load (Exam 4 · Q17).
-- **High-volume voting in 30-minute windows, counted and stored for reporting:** **Pub/Sub → Dataflow** (counts plus raw votes) **→ BigQuery**, visualized in Data Studio (Exam 4 · Q39).
-- **Pub/Sub messages processed once and stored cost-effectively:** a **Dataflow streaming pipeline** reading with Apache Beam's **`PubSubIO`** and writing to storage. Dataflow deduplicates Pub/Sub redeliveries (by message ID) for you. Duplicates the publisher sends as separate messages need a unique ID attribute read with `withIdAttribute`. Dataproc isn't built for this streaming case, a function + BigQuery dedup step and a second "dedup" Dataflow job over Bigtable both add work Dataflow already does (Exam 5 · Q21).
-- **Inserting many small rows with `insertAll`:** **batch multiple rows into each request** instead of one API call per row. Threads add contention, and writing each row to a Cloud Storage object before loading adds steps (Exam 5 · Q50). For new high-throughput code, the Storage Write API is the current recommendation (see the next point).
-- **BigQuery Storage Write API without duplicates:** create a write stream of **committed type**, whose **stream offsets** make retried appends exactly-once. The default stream is at-least-once (Exam 4 · Q11).
-- **A user who doesn't care about job duration and mustn't impede critical work:** run their queries as **batch** jobs, which start when resources are free. Batch priority doesn't lower the price; it saves cost because you don't need a separate project, reservation or manual timing, and `jobUser` alone doesn't set a priority (Exam 4 · Q43), (Exam 5 · Q14).
-- **Query permissions:** Data Viewer + Job User (Exam 3 · Q41).
-
-### Analytics sink selector
-
-| Requirement | Pipeline | Source |
+| Platform | Least-effort path | Source |
 |---|---|---|
-| Per-request JSON, immediate ad-hoc analytics | Function → **BigQuery streaming** | (Exam 1 · Q38) |
-| Event stream, near real-time SQL, rapid growth | **Pub/Sub → Dataflow → BigQuery** | (Exam 4 · Q17) |
-| High-volume windowed counts + history | **Pub/Sub → Dataflow → BigQuery** + dashboard | (Exam 4 · Q39) |
-| Real-time log analysis by several consumers or a third party | **Logging sink → Pub/Sub** | (Exam 4 · Q24), (Exam 5 · Q60) |
-| Pub/Sub messages processed exactly once into storage | **Dataflow + `PubSubIO`** | (Exam 5 · Q21) |
+| Cloud Run | stdout/stderr | (Exam 6 · Q85) |
+| GKE, need fields | single-line JSON on stdout | (Exam 4 · Q46), (Exam 6 · Q65), (Exam 6 · Q2) |
+| GKE, standardize + analyze | JSON stdout + sink to BigQuery | (Exam 2 · Q20) |
+| Compute Engine log files | Ops Agent + files receiver | (Exam 1 · Q15), (Exam 2 · Q26), (Exam 1 · Q23) |
+| Third-party agent on every GKE node | DaemonSet | (Exam 3 · Q30) |
 
 ### Decision rules
-- "Analysts", "SQL", "aggregate" → land the data in **BigQuery** (Exam 1 · Q38), (Exam 4 · Q17).
-- "High volume stream + transform or count" → **Dataflow** between Pub/Sub and BigQuery, rather than Cloud Functions (Exam 4 · Q39).
-- "Don't impede other workloads, duration irrelevant" → **batch priority** (Exam 4 · Q43), (Exam 5 · Q14).
-- "Processed only once" + Pub/Sub → **Dataflow**, which handles dedup inside the pipeline (Exam 5 · Q21).
-- "Many small rows, one call each" → **batch rows per request** (Exam 5 · Q50).
+- "Least setup", "existing logger" → change the **format or destination of the existing logger**, not the library (Exam 6 · Q85), (Exam 6 · Q65).
+- "Fields you can filter or index" → **JSON**, not CSV or plain text (Exam 4 · Q46), (Exam 6 · Q2).
+- "Without modifying the code" on a VM → **Ops Agent** (Exam 1 · Q15).
 
 ### Traps
-- Memorystore as the store for high-volume event capture, or a CSV export to Sheets for reporting, are both distractors (Exam 4 · Q39).
-- Building your own dedup layer (Kafka with UUIDs, Pub/Sub + Functions, a second Dataflow job over Bigtable) when the Write API stream type or Dataflow handles it (Exam 4 · Q11), (Exam 5 · Q21).
-- Multithreading single-row inserts is a distractor. Fewer, bigger requests beat more parallel tiny ones (Exam 5 · Q50).
+- The Cloud Logging client library works, but it's more code than stdout (Exam 6 · Q85), (Exam 4 · Q46).
+- Writing to `/var/log` or naming a directory in VM metadata doesn't ship logs (Exam 1 · Q15).
+- Syslog piping, daily cron uploads and the collectd agent (Exam 2 · Q26).
+- OpenTelemetry or Managed Service for Prometheus don't structure log entries (Exam 6 · Q2).
 
 ---
 
-## 11. Client tooling, private connectivity and service discovery
+## 10. Querying, routing and analyzing logs
 
 ### Key facts
-- **Listing Bigtable, Memorystore and Cloud SQL resources with user-defined filters:** run `gcloud bigtable instances list`, `gcloud redis instances list` and `gcloud sql databases list` **with `--filter`**, so filtering happens at the source. Data-plane APIs (HBase, Redis, MySQL) are for data, not inventory (Exam 1 · Q31).
-- **Calling Google APIs from code:** prefer **Cloud Client Libraries** (Exam 2 · Q16).
-- **A VM with no external IP calling the Cloud Storage API:** enable **Private Google Access** on the subnet. Carrier Peering connects on-prem to Google, VPC Peering connects VPCs, and Shared VPC shares networks across projects. None of those give access to Google APIs (Exam 3 · Q9), (Exam 4 · Q33).
-- **Dynamic discovery between Cloud Run services and functions:** use a **Service Directory** namespace. Services register at deploy time and are looked up at runtime. That beats hand-maintained environment variables, naming conventions, querying the Admin APIs, or Consul on a single VM (Exam 3 · Q28).
-- **Resilient connection to a legacy REST service running in two regional GKE clusters, with probe-based health checks on a separate port:** the key is **Cloud Service Mesh (formerly Traffic Director) with a sidecar proxy**, plus a firewall rule that allows the health checks (Exam 4 · Q35, see ⚠️ on where health checks really come from).
+- **Query across clusters:** Cloud Logging aggregates container logs from every cluster. Use **`gcloud logging read FILTER`** or Logs Explorer. `kubectl logs` is one cluster at a time, and `journalctl` reads node logs, not container stdout (Exam 1 · Q41).
+- **Filter by monitored resource and labels:** for "every container on these nodes", filter `resource.type="k8s_container"`, the node-name label with the regex operator **`=~`**, and `log_id("stdout")`. `k8s_node` is the node's own logs, and a job-name label misses other containers (Exam 6 · Q38).
+- **Log-based metrics:** a **counter** metric counts matching entries. Match a path family with a **prefix or regex** on the real field (`jsonPayload.path =~ "^/api/alpha/"`). In a substring match, `*` is a literal character. Exporting and counting yourself is extra work (Exam 1 · Q40).
+- **Sinks (Log Router):** each sink evaluates every entry independently, so a **new filtered sink** adds a copy without changing existing routing. Destinations: log buckets (including in another project), BigQuery, Cloud Storage, Pub/Sub.
+  - **Copy selected logs to a restricted security project:** a **user-defined log bucket in the security project** + a **filtered sink** in the app project. `_Required` can't be copied by a job, and changing `_Default` stops local storage (Exam 4 · Q39).
+  - **Near-real-time push to a third-party HTTPS endpoint:** **sink → Pub/Sub topic → push subscription** to the endpoint (Exam 3 · Q48).
+  - **Several independent analyses, each needing every entry:** **sink → one topic, one subscription per process** (Exam 6 · Q100).
+  - **Per-second request statistics with analytics disabled on the bucket:** **sink → BigQuery**, then `GROUP BY TIMESTAMP_TRUNC(timestamp, SECOND)`. With analytics allowed, Log Analytics (shown in the console as Observability Analytics) runs SQL on an upgraded bucket directly. Histograms and summary charts can't compute per-second statistics (Exam 6 · Q3).
+- **Compare logs with Prometheus metrics, alert fast and cheaply:** send Prometheus metrics through **Google Cloud Managed Service for Prometheus**, create **log-based metrics**, and alert in **Cloud Monitoring**. BigQuery or Bigtable exports add cost and delay (Exam 2 · Q51).
+
+### Sink destination selector
+
+| Need | Destination | Source |
+|---|---|---|
+| SQL analytics | BigQuery | (Exam 2 · Q20), (Exam 6 · Q3) |
+| Real-time push to an external endpoint | Pub/Sub + push subscription | (Exam 3 · Q48) |
+| Several real-time consumers | Pub/Sub + one subscription each | (Exam 6 · Q100) |
+| Restricted copy in another project | Log bucket in that project | (Exam 4 · Q39) |
+| Count or alert on matching entries | Log-based metric (no sink) | (Exam 1 · Q40), (Exam 2 · Q51) |
 
 ### Decision rules
-- "No public IP" + "Google API" → **Private Google Access** (Exam 3 · Q9), (Exam 4 · Q33).
-- "Service registry", "register at deploy, query at runtime" → **Service Directory** (Exam 3 · Q28).
-- "Filter results" with gcloud → the **`--filter`** flag, not filtering in the app (Exam 1 · Q31).
+- "Count log entries" → **log-based counter metric** (Exam 1 · Q40).
+- "Send a copy" → **add a sink**, don't modify `_Default` (Exam 4 · Q39).
+- "As they arrive", "near real time" → **Pub/Sub sink**, not Cloud Storage files or API polling (Exam 3 · Q48), (Exam 6 · Q100).
 
 ### Traps
-- Peering products (Carrier, VPC) sound like connectivity fixes, but they don't reach Google APIs (Exam 4 · Q33).
-- Self-managed Consul on one VM is both overhead and a single point of failure (Exam 3 · Q28).
-- `gcloud dataproc cp` doesn't exist, and `hadoop fs` needs the connector (Exam 1 · Q48).
+- Polling the Logging API with a scheduled function doesn't scale (Exam 3 · Q48), (Exam 6 · Q100).
+- Cloud Storage sinks are batch files, not real time (Exam 3 · Q48).
+- `resource.type="k8s_node"` for container stdout (Exam 6 · Q38).
+
+---
+
+## 11. Metrics, alerting and hybrid monitoring
+
+### Key facts
+- **Alerting = Cloud Monitoring alerting policy + notification channel.** It's the minimal-development answer for degraded performance, an error-rate threshold or a memory range. Scheduled functions, Composer/Airflow jobs, console refreshes and `kubectl top` scripts are all distractors (Exam 1 · Q26), (Exam 4 · Q32), (Exam 5 · Q8).
+  - **More than 15% of requests return 500:** a **ratio** condition (500 count ÷ all requests) over the window (Exam 4 · Q32).
+  - **GKE memory below 20% or above 80% of limits:** a metric-threshold policy on **container memory limit utilization** (Exam 5 · Q8).
+- **Users can't reach the app behind a load balancer:** **uptime checks** with an alerting policy. LB and MIG health checks steer traffic and autoheal but don't alert, and smoke tests check behavior (Exam 1 · Q29).
+- **Process absent for 5 minutes, agent installed, app can't change:** a **process-health** condition (matching process count below 1 for 5 minutes). Metric absence needs a metric the app itself emits (Exam 1 · Q5).
+- **Process memory on a VM:** install the **Ops Agent** first; it reports per-process metrics like `processes/rss_usage`. Hypervisor metrics don't include guest memory (Exam 1 · Q42).
+- **BigQuery query runtimes:** the built-in **`query/execution_times`** metric in Cloud Monitoring. Trace doesn't see inside BigQuery, and slot usage isn't duration (Exam 1 · Q44).
+- **Legacy on-premises monitoring alerts too late for cloud apps:** collect with Cloud Logging and Cloud Monitoring, **evaluate alerts in Google Cloud**, and forward logs or incident notifications to the existing platform. No big-bang replacement, and the Ops Agent alone doesn't change who detects incidents (Exam 1 · Q1), (Exam 2 · Q59).
+- **Cloud Run fails only under heavy load:** compare the **instance count with the configured maximum instances** and raise it if it's the limit. Minimum instances help cold starts, not peak capacity (Exam 5 · Q33).
+
+### Signal selector
+
+| Question asks | Answer | Source |
+|---|---|---|
+| "Is it reachable from outside?" | Uptime check | (Exam 1 · Q29) |
+| "Has this process stopped?" | Process-health condition | (Exam 1 · Q5) |
+| "Error rate above X%" | Ratio alerting policy | (Exam 4 · Q32) |
+| "Memory outside a range" | Metric-threshold policy | (Exam 5 · Q8) |
+| "Degraded performance, minimal dev" | Cloud Monitoring alerting | (Exam 1 · Q26) |
+| "Process memory on a VM" | Ops Agent | (Exam 1 · Q42) |
+| "BigQuery query duration" | `query/execution_times` | (Exam 1 · Q44) |
+| "Keep the old monitoring tool" | Alert in Google Cloud, forward | (Exam 1 · Q1), (Exam 2 · Q59) |
+| "Fails only at peak load" | Check max instances | (Exam 5 · Q33) |
+
+### Decision rules
+- "Minimal custom development" → **native alerting policy**, never a scheduled function (Exam 1 · Q26), (Exam 4 · Q32), (Exam 5 · Q8).
+- "Cannot modify the app" → agent-based metrics (Ops Agent, process health) (Exam 1 · Q5), (Exam 1 · Q42).
+
+### Traps
+- Error Reporting captures exceptions; it isn't a resource-alerting tool (Exam 1 · Q26).
+- Pub/Sub and Cloud Run functions don't "monitor resources" (Exam 1 · Q26).
+- Returning traffic on-premises for an A/B test doesn't fix late alerts (Exam 1 · Q1), (Exam 2 · Q59).
+
+---
+
+## 12. Error Reporting, live debugging and AI-assisted troubleshooting
+
+### Key facts
+- **Error Reporting** reads errors from Cloud Logging and **groups them by stack trace**. An entry is recognized only if it has a **stack trace** (or the Error Reporting structured format). On Cloud Run, log exceptions to **stderr** (Exam 5 · Q59).
+- **Exceptions show as one-line text and never reach Error Reporting:** log the **full stack trace to stderr in a single entry**. `System.out.println(exception)` prints only the message, bucket region doesn't matter, and the Monitoring client library is unrelated (Exam 6 · Q99).
+- **Day-busy, night-idle containerized service with Error Reporting:** **Cloud Run** (scales to zero) + errors to **stderr**. GKE Autopilot costs more for this pattern, and Cloud Storage isn't an Error Reporting source (Exam 5 · Q59).
+- **Live debugging (legacy):** **logpoints** add log output at a source line on every execution without redeploying; **snapshots** capture variables once. **Cloud Debugger** shut down in May 2023 and the open-source **Snapshot Debugger** is archived, so these appear only as historical or self-maintained scenarios (Exam 1 · Q21), (Exam 3 · Q43). Today, use structured logs, Trace and Profiler.
+- **`CrashLoopBackOff`:** read the crashed container's logs with **`kubectl logs POD --previous`** first. IAM, egress logs and `exec` into a restarting container come later or don't work (Exam 5 · Q24).
+- **AI-assisted observability** (no bank questions yet, from Google docs): **Gemini Cloud Assist** in the console.
+  - In **Logs Explorer**, *Investigate/Explain log* sends an entry to Gemini, which summarizes it and, for errors, lists likely causes and fixes.
+  - **Gemini Cloud Assist investigations** run root-cause analysis across logs, metrics, errors, Cloud Asset Inventory and App Hub, started from Logs Explorer, an alert or the chat panel. The result is probable causes and recommended next steps, which can be attached to a support case.
+  - Gemini can also help write **Logging queries, SQL for Log Analytics and PromQL** in Cloud Monitoring. Treat its output as a hypothesis to verify, not a fix to apply blindly.
+
+### Decision rules
+- Errors missing from Error Reporting → **stack trace + stderr** (Exam 6 · Q99), (Exam 5 · Q59).
+- "Repeated observations at a line, no redeploy" → logpoint (legacy) (Exam 1 · Q21), (Exam 3 · Q43).
+- Pod restarting → **logs of the previous container** (Exam 5 · Q24).
+- "AI-assisted", "summarize this error", "probable root cause" → **Gemini Cloud Assist** (investigations).
+
+### Traps
+- Snapshot vs logpoint: a snapshot fires once; "repeatedly over 12 hours" means logpoint (Exam 3 · Q43).
+- Trace and Monitoring show latency and health, not variable values (Exam 1 · Q21).
+
+---
+
+## 13. Distributed tracing, trace context and load tests
+
+### Key facts
+- **Trace = one request across services; span = one timed operation.** Spans share a **trace ID** that travels in a header between services: W3C **`traceparent`** (current) or Google's legacy **`X-Cloud-Trace-Context`**. Without propagation, each service starts its own trace and the request can't be followed.
+- **Instrument with OpenTelemetry** and export to **Cloud Trace**; find slow requests in **Trace Explorer** (the old Analysis reports page was removed in 2025). Metrics dashboards, stdout path logs and tcpdump don't show per-request timing across services (Exam 4 · Q48), (Exam 6 · Q62).
+- **App with no telemetry, slow calls to third-party APIs:** add the **OpenTelemetry SDK** and instrument request handlers **and outbound calls**. Forwarding `X-Cloud-Trace-Context` only links existing spans, and the Ops Agent or Prometheus don't see per-call time (Exam 6 · Q53).
+- **Force one request to be traced:** send a valid **`traceparent` with the sampled flag `01`** when the app uses a parent-based sampler. Repeating requests, waiting, or adding attributes don't guarantee sampling (Exam 4 · Q8).
+- **Spans across cloud providers:** a **Zipkin collector** forwarding to Cloud Trace, with Cloud Trace for analysis. OpenTelemetry is the current path. Profiler, Debugger and Fluentd don't produce request spans (Exam 2 · Q7, see ⚠️).
+- **Read the trace:** four sequential 30 ms calls inside a 133 ms request, with all inputs known up front → **make the calls in parallel**. A bigger instance or SSD doesn't shorten waiting (Exam 1 · Q53).
+- **Load tests:** trace the requests from the load-test clients to see which hop slows under load (Exam 5 · Q39). Run a **distributed load-testing framework (Locust, JMeter) on GKE**, scale the worker Pods, and give their egress **several source IPs**. cURL on instance groups and containers in Cloud Shell don't scale (Exam 4 · Q49).
+
+### Decision rules
+- "Which operation across services is slow" → **OpenTelemetry → Cloud Trace** (Exam 4 · Q48), (Exam 6 · Q62), (Exam 5 · Q39).
+- "No metrics yet" + slow external calls → **instrument with OpenTelemetry** (Exam 6 · Q53).
+- "Capture this one request" → **sampled `traceparent`** (Exam 4 · Q8).
+- Sequential independent calls in a trace → **parallelize** (Exam 1 · Q53).
+
+### Traps
+- Header propagation alone doesn't create telemetry (Exam 6 · Q53).
+- Elapsed-time headers in responses or log-based heatmaps are home-made tracing (Exam 5 · Q39).
+- Trace measures latency, not CPU or memory per function (that's Profiler) (Exam 4 · Q48).
+
+---
+
+## 14. Profiling with Cloud Profiler
+
+### Key facts
+- **Cloud Profiler** samples running code in production with low overhead and shows **flame graphs** per function. Profile types: **CPU time**, **wall time** (includes waiting), **heap** (memory in use) and allocations, depending on the language.
+- Enabling it: add the Profiler package (Go, Node.js, Python) and start the agent, or add the agent to the JVM startup flags for Java. Very few code changes (Exam 6 · Q87), (Exam 5 · Q10).
+- **Which functions burn CPU and heap in a Go service on GKE:** **Cloud Profiler CPU and heap profiles** (Exam 4 · Q18), (Exam 5 · Q10). High CPU during quiet periods: Profiler **CPU-time flame graphs** from those periods (Exam 4 · Q6).
+- **Java service: which methods use CPU and where elapsed time goes:** **CPU-time and wall-time profiles** (Exam 3 · Q54).
+- **Fast locally, slow on Compute Engine:** profile where the slowdown happens; **Profiler first**, before a support case, timing logs or Debugger snapshots (Exam 1 · Q54), (Exam 6 · Q87).
+
+### Profiler vs the other tools
+
+| Stem asks | Tool | Source |
+|---|---|---|
+| "Which functions use the most CPU / memory?" | **Profiler** | (Exam 4 · Q6), (Exam 4 · Q18), (Exam 5 · Q10) |
+| "CPU time and elapsed (wall) time per method" | **Profiler** | (Exam 3 · Q54) |
+| "Slower deployed than locally" | **Profiler** | (Exam 1 · Q54), (Exam 6 · Q87) |
+| "Which request or service hop is slow?" | **Trace** | (Exam 4 · Q48) |
+| "Group exceptions" | **Error Reporting** | (Exam 6 · Q99) |
+
+### Decision rules
+- "Function", "method", "call path", "CPU", "heap", "flame graph" → **Profiler** (Exam 4 · Q18), (Exam 3 · Q54).
+
+### Traps
+- SSH + `top` shows processes, not functions; a CPU dashboard confirms what you already know (Exam 4 · Q6).
+- Log timestamp scripts and per-call log lines are manual and imprecise (Exam 4 · Q18), (Exam 5 · Q10).
+- OpenTelemetry traces show span latency, not CPU per function (Exam 5 · Q10), (Exam 3 · Q54).
+
+---
+
+## 15. Troubleshooting Compute Engine VMs and GKE clusters
+
+### Key facts
+- **VM running but SSH fails:** read the **serial port output** first (console, `gcloud compute instances get-serial-port-output`, or API). Don't reboot, delete or snapshot first: diagnose before you destroy (Exam 1 · Q60).
+- **Custom (Packer) image won't boot:** inspect the VM's **serial port output** for boot errors, and the **Cloud Audit Logs** record of the serial-port access. Rebuilding or exporting the disk comes later (Exam 2 · Q39).
+- **Guest OS doesn't finish booting (choose two):** check for a **full boot disk** and a **corrupted file system**. Firewall rules, dropped packets and another SSH user assume the OS is up (Exam 2 · Q60).
+- **Typo in a boot config file, VM stuck in emergency mode:** enable the **interactive serial console** and fix the file from the recovery shell. SSH, scp and RDP need networking (Exam 3 · Q27).
+- **`kubectl` times out after `get-credentials` succeeded:** Cloud Shell's **outgoing IP isn't in the cluster's authorized networks**. An RBAC denial returns an error, not a timeout, and node firewall rules don't apply to the control plane (Exam 4 · Q2).
+- **`CrashLoopBackOff`:** `kubectl logs POD --previous` (Exam 5 · Q24).
+- **Node-level agents:** DaemonSet (Exam 3 · Q30).
+- **Know about GKE upgrades and security bulletins:** **cluster notifications to Pub/Sub**. Polling the API, release-note queries and RSS digests aren't tied to your clusters (Exam 4 · Q54).
+- **Serverless app returns 502 because Redis is unreachable:** connector in the **wrong region** (Exam 2 · Q48) or a removed **egress firewall allow rule** (Exam 6 · Q88).
+
+### Symptom → first check
+
+| Symptom | First check | Source |
+|---|---|---|
+| VM running, SSH dead | Serial port output | (Exam 1 · Q60) |
+| New image won't boot | Serial port output + audit logs | (Exam 2 · Q39) |
+| OS never finishes booting | Disk full, file system corrupt | (Exam 2 · Q60) |
+| Emergency mode, need to edit a file | Interactive serial console | (Exam 3 · Q27) |
+| `kubectl` timeout | Authorized networks | (Exam 4 · Q2) |
+| `CrashLoopBackOff` | `kubectl logs --previous` | (Exam 5 · Q24) |
+| Want upgrade/bulletin alerts | Cluster notifications → Pub/Sub | (Exam 4 · Q54) |
+| 502, Redis timeout from serverless | Connector region, firewall | (Exam 2 · Q48), (Exam 6 · Q88) |
+
+### Decision rules
+- No SSH or no boot → **serial port** (read it, or the interactive console to fix) (Exam 1 · Q60), (Exam 2 · Q39), (Exam 3 · Q27).
+- Timeout = network path; error message = permission (Exam 4 · Q2).
+
+### Traps
+- Rebooting or recreating a VM destroys the evidence (Exam 1 · Q60).
+- "Cloud Shell must be in the same VPC" for an external endpoint (Exam 4 · Q2).
+
+---
+
+## 16. Resolving issues through safe releases and access fixes
+
+### Key facts
+- **Fast rollback after full cutover without waiting for Pods:** **blue-green**. The old version stays deployed, so rollback is a routing change (Exam 2 · Q55).
+- **Cloud Run regression risk at the same endpoint:** deploy a **new revision with a small traffic share** and raise it in stages; roll back by moving traffic to the stable revision. A separate service behind a load balancer is more to manage (Exam 6 · Q28).
+- **Urgent patch for a large MIG without losing capacity:** set **`maxSurge` to 100%** (with `maxUnavailable` 0) so a full set of new VMs starts in parallel. Raising `maxUnavailable` cuts capacity, and opportunistic mode waits for other events (Exam 3 · Q32).
+- **Block untested images on Cloud Run:** **Binary Authorization** with an attestation created after tests pass. A tagged no-traffic revision tests but doesn't enforce, and provenance alone doesn't block deployment (Exam 5 · Q25).
+- **Backward-incompatible API version on GKE behind one hostname:** **Ingress path rules** route the old URLs to the current Service and the new URLs to a new Service (Exam 3 · Q45).
+- **C++ service with custom libraries, no servers or cluster:** build a **custom container with Cloud Build** and deploy it to **Cloud Run**. Cloud Run functions use managed language runtimes (Exam 4 · Q57).
+- **Sign-in in front of an app without building it:** **IAP** with `roles/iap.httpsResourceAccessor` (not `tunnelResourceAccessor`, which is for TCP/SSH) and Cloud Run for hosting (Exam 5 · Q26). Behind a global external Application Load Balancer on GKE: **IAP on the backend service + Google-managed certificate** (Exam 6 · Q55).
+- **Another team needs write access only in its own namespace:** a Kubernetes **`RoleBinding`** in that namespace to the built-in `admin` ClusterRole. Project-level IAM Editor gives write access to every namespace (Exam 4 · Q1).
+
+### Decision rules
+- "Roll back instantly after full cutover" → **blue-green**; "limit impact first" → **canary / revision traffic split** (Exam 2 · Q55), (Exam 6 · Q28).
+- "As fast as possible without reducing capacity" + spare quota → **`maxSurge` 100%** (Exam 3 · Q32).
+- "Reject images that haven't passed tests" → **Binary Authorization** (Exam 5 · Q25).
+- "Users must sign in, no sign-in code" → **IAP** (Exam 5 · Q26), (Exam 6 · Q55).
+
+### Traps
+- Rolling updates and canaries need replacement Pods to scale back up on rollback (Exam 2 · Q55).
+- cert-manager and NGINX auth are self-managed when a managed option exists (Exam 6 · Q55).
+- Basic IAM roles to scope Kubernetes access (Exam 4 · Q1).
 
 ---
 
@@ -349,37 +511,39 @@
 
 | Item | Issue |
 |---|---|
-| **(Exam 4 · Q35)** | Keys health checks "initiated from the sidecar proxy". In Cloud Service Mesh (formerly Traffic Director), backend health checks come from **Google Cloud health-check probers** (`35.191.0.0/16`, `130.211.0.0/22`), and the firewall must allow those ranges. No option says that exactly. Know the key, but it's shaky. |
+| **(Exam 2 · Q7)** | Keys a **Zipkin collector** forwarding spans to Cloud Trace. That integration is legacy; **OpenTelemetry** exporting to Cloud Trace is Google's current recommendation, also for services outside Google Cloud. Choose OpenTelemetry if offered. A note was added to the explanation. |
+| **(Exam 5 · Q46)** | Keys **Shared VPC** for AlloyDB across projects. It's the best of the options offered, but AlloyDB also supports **Private Service Connect**, which avoids sharing a whole network. A note was added. |
+| **(Exam 1 · Q21)**, **(Exam 3 · Q43)** | Both key **logpoints**. Cloud Debugger shut down in 2023, and Snapshot Debugger is archived. The stems now frame them as historical or self-maintained tools, so the keys are right, but on today's exam prefer structured logging, Trace or Profiler when the debugger isn't stated. |
+| **(Exam 6 · Q105)** | Keys **one push subscription and one Cloud Run service writing both destinations**, because the stem says "minimize the number of resources". If the stem instead stresses independent retries or decoupling per destination, two subscriptions with two services is the better design. Read the requirement. |
 
 ---
 
 ## Last-minute cheat sheet
 
-- Code runs as a **service account**: on a 403, grant a **narrow role on the target resource** to the runtime identity, a dedicated account from the home project (Exam 1 · Q13), (Exam 1 · Q47), (Exam 5 · Q40).
-- On VMs and Cloud Run, use **ADC / metadata server tokens**, never key files, P12s or API keys (Exam 2 · Q49), (Exam 4 · Q32).
-- Metadata server: `metadata.google.internal` + `Metadata-Flavor: Google` (Exam 2 · Q46).
-- GKE → Google APIs = **Workload Identity**: enable on the cluster + bind KSA↔GSA with `workloadIdentityUser` (Exam 1 · Q57), (Exam 3 · Q31), (Exam 2 · Q37).
-- Users' Drive = **OAuth client ID + `drive.file` scope + per-user token**. No domain-wide delegation (Exam 4 · Q20), (Exam 4 · Q56), (Exam 5 · Q34).
-- OAuth flow: consent → **auth code → exchange for access token** → call API (Exam 3 · Q7).
-- Service-to-service: **Invoker** role on the caller's service account. IAP is for users (Exam 1 · Q30).
-- CORS: `Access-Control-Allow-Origin` = the **exact page origin** (Exam 3 · Q29).
-- Auth + quotas + metrics → **API management** (Endpoints). Daily tier limits → **Apigee Quota policy + API keys** (Exam 1 · Q55), (Exam 5 · Q17), (Exam 6 · Q3).
-- Apigee: **hostnames go on environment groups**, one group per environment. Traffic review → **Analytics Viewer + Apigee API Analytics** (Exam 4 · Q27), (Exam 5 · Q35).
-- Breaking API change: keep v1, deploy v2, **version through the gateway** (Exam 1 · Q18).
-- Pub/Sub fan-out = **one subscription per consumer**. Load sharing = **one shared pull subscription**. Per-user access = roles **on the topic/subscription** (Exam 2 · Q42), (Exam 4 · Q44), (Exam 4 · Q50), (Exam 5 · Q53).
-- Logs to real-time consumers or a third-party tool → **Logging sink → Pub/Sub** (Exam 4 · Q24), (Exam 5 · Q60).
-- Timestamped messages → **pull, ordering and exactly-once off** (Exam 4 · Q13), (Exam 4 · Q26). Exactly-once is **pull-only**.
-- Don't lose work when a consumer fails → **put Pub/Sub in between** (Exam 4 · Q7).
-- Pay only when messages arrive → **function with a Pub/Sub trigger** (Exam 2 · Q9).
-- Bucket change → topic, no code: **Cloud Storage Pub/Sub notifications** (Exam 3 · Q47).
-- Immediate confirmation (seat reserved) → **synchronous** request via load balancer, not Pub/Sub (Exam 6 · Q13).
-- Flexible event routing to Cloud Run → **Eventarc**. React to resource creation → **audit-log trigger** (Exam 4 · Q16), (Exam 6 · Q9).
-- Branching or multi-step orchestration → **Workflows** (+ Cloud Logging), not Composer or Cloud Build (Exam 4 · Q1), (Exam 5 · Q16).
-- Temporary or external object access, big direct uploads (including to App Engine apps) → **signed URLs** (Exam 1 · Q15), (Exam 2 · Q24), (Exam 3 · Q43), (Exam 6 · Q7).
-- 429/503/504 → **truncated exponential backoff**. Cold bucket spike → **ramp up gradually** (Exam 1 · Q24), (Exam 3 · Q32), (Exam 5 · Q15), (Exam 5 · Q26), (Exam 1 · Q22).
-- CSEK reads/writes need the **base64 key + base64 SHA256 hash of the key**. Missing hash → 4xx (Exam 5 · Q1).
-- Partial metadata → `fields` parameter. Empty folder → object name ending in `/` (Exam 3 · Q21), (Exam 3 · Q56).
-- Spanner latency first → **stale single reads**. Use Cloud Client Libraries (Exam 1 · Q50), (Exam 2 · Q16).
-- Firestore big lists → **cursors**. Firestore 429 → **optimize + exponential backoff**. Balance update → **get + put in one transaction** (Exam 3 · Q57), (Exam 4 · Q2), (Exam 5 · Q4).
-- Analytics: **Pub/Sub → Dataflow → BigQuery**. Process once → **Dataflow + PubSubIO**. Dedup with the Write API → **committed stream**. Many small rows → **batch rows per request**. Low-priority queries → **batch** priority (Exam 4 · Q17), (Exam 5 · Q21), (Exam 4 · Q11), (Exam 5 · Q50), (Exam 4 · Q43), (Exam 5 · Q14).
-- No external IP → **Private Google Access**. Runtime discovery → **Service Directory** (Exam 4 · Q33), (Exam 3 · Q28).
+- Database connection = **network path + IAM + DB login**. Cloud SQL private IP for VMs, **Cloud SQL Client** for the proxy (Exam 1 · Q7), (Exam 2 · Q29).
+- Laptop → Cloud SQL: **Auth Proxy on localhost**; no VPC route → proxy on internal VM + **IAP TCP forwarding**; force private → **`--private-ip`** (Exam 5 · Q32), (Exam 6 · Q27), (Exam 6 · Q36).
+- Python → **Cloud SQL Python Connector** (Exam 5 · Q58). Cloud Run → private IP: **Serverless VPC Access** (Exam 4 · Q37); isolated DB VPC in another project → **PSC endpoint** (Exam 6 · Q32).
+- Cross-project Cloud SQL: **Admin API in both projects** (Exam 6 · Q22). >100 connections per Cloud Run instance → **proxy sidecar** (Exam 6 · Q39). AlloyDB across projects → **Shared VPC** (Exam 5 · Q46).
+- Connector must be in the **same region**; check **egress firewall rules** (Exam 2 · Q48), (Exam 6 · Q88). Saturated VPN → **more tunnels + ECMP** (Exam 3 · Q37).
+- Concurrent update → **transaction** (Exam 2 · Q3). Big lists → **cursor pagination** (Exam 4 · Q35), (Exam 4 · Q56). Offline mobile → **Firestore Native + `datastore.user`** (Exam 3 · Q26). Cross-device cart → **Firestore doc per account ID** (Exam 6 · Q29).
+- Spanner → **Cloud Client Library** (Exam 3 · Q47). Firestore quota hit + surge coming → **quota increase + backoff** (Exam 5 · Q20). Dedup rows → **`UNION`** (Exam 1 · Q9).
+- Guests fetch private files → **signed URL** (Exam 4 · Q3). App reads bucket → **public access prevention + dedicated SA** (Exam 4 · Q50). 403 naming the permission → **IAM** (Exam 3 · Q24).
+- Partial metadata → **`fields`**; folder → name ending in **`/`** (Exam 3 · Q57), (Exam 3 · Q28). `gsutil cp` / **`gcloud storage cp`**; **`gsutil perfdiag -o`** (Exam 1 · Q3), (Exam 2 · Q5).
+- Cold bucket spike → **ramp up**; 429/503/504 → **truncated exponential backoff** (Exam 1 · Q31), (Exam 1 · Q16), (Exam 2 · Q21), (Exam 3 · Q25), (Exam 5 · Q28).
+- `insertAll` → **many rows per request**; Write API retries → **committed stream + offsets**; queries → **Job User + Data Viewer** (Exam 1 · Q18), (Exam 5 · Q19), (Exam 1 · Q55).
+- Exactly-once from Pub/Sub → **Dataflow exactly-once + `PubsubIO`**; votes in windows → **Pub/Sub → Dataflow → BigQuery → Data Studio** (Exam 3 · Q23), (Exam 6 · Q94).
+- Worker pool → **one shared pull subscription** (Exam 2 · Q22), (Exam 6 · Q91). Timestamped prices → **pull, ordering + exactly-once off** (Exam 5 · Q7); order required → **ordering key** (Exam 5 · Q12).
+- Don't lose emails → **Pub/Sub in front of the function** (Exam 5 · Q13), (Exam 6 · Q56). Two writes, fewest resources → **one push sub, one service** (Exam 6 · Q105). Multi-step image processing → **Workflows + Cloud Logging** (Exam 5 · Q41).
+- `gcloud ... list --filter` (Exam 3 · Q7). No external IP → **Private Google Access** (Exam 2 · Q37), (Exam 6 · Q86).
+- No client library → **metadata-server token as Bearer** (Exam 6 · Q92). Project/region → **metadata server, cached** (Exam 3 · Q50). Per-env config on a golden image → **custom metadata** (Exam 2 · Q33).
+- GKE → **Workload Identity Federation for GKE** (Exam 2 · Q31), (Exam 3 · Q49). Terraform as an SA → **impersonated ADC** (Exam 3 · Q56). User's Drive → **OAuth client + `drive.file`** (Exam 6 · Q93). Service-to-service → **Invoker** (Exam 2 · Q50).
+- Logs: Cloud Run → **stdout/stderr** (Exam 6 · Q85); GKE fields → **single-line JSON** (Exam 4 · Q46), (Exam 6 · Q65), (Exam 6 · Q2), (Exam 2 · Q20); VM files → **Ops Agent + files receiver** (Exam 1 · Q15), (Exam 2 · Q26), (Exam 1 · Q23); node agent → **DaemonSet** (Exam 3 · Q30).
+- All clusters → **`gcloud logging read`**; filter by node label with **`=~`** (Exam 1 · Q41), (Exam 6 · Q38). Count entries → **log-based counter** (Exam 1 · Q40).
+- Sinks: copy to security project → **log bucket there** (Exam 4 · Q39); real-time external → **Pub/Sub push** (Exam 3 · Q48); several consumers → **sub each** (Exam 6 · Q100); per-second stats, no analytics → **BigQuery** (Exam 6 · Q3). Prometheus + logs → **Managed Prometheus + log-based metrics** (Exam 2 · Q51).
+- Alerts → **Cloud Monitoring policy** (Exam 1 · Q26), (Exam 4 · Q32), (Exam 5 · Q8). Unreachable → **uptime check** (Exam 1 · Q29). Process gone → **process health** (Exam 1 · Q5). VM process memory → **Ops Agent** (Exam 1 · Q42). BigQuery runtimes → **`query/execution_times`** (Exam 1 · Q44).
+- Old monitoring tool too slow → **alert in Google Cloud, forward** (Exam 1 · Q1), (Exam 2 · Q59). Fails at peak → **max instances** (Exam 5 · Q33).
+- Error Reporting → **full stack trace to stderr** (Exam 6 · Q99), (Exam 5 · Q59). Logpoints are legacy (Exam 1 · Q21), (Exam 3 · Q43). AI help → **Gemini Cloud Assist investigations**.
+- Slow hop → **OpenTelemetry → Cloud Trace → Trace Explorer** (Exam 4 · Q48), (Exam 6 · Q62), (Exam 6 · Q53), (Exam 5 · Q39). Force a trace → **`traceparent` sampled `01`** (Exam 4 · Q8). Cross-cloud → Zipkin/OTel + Trace (Exam 2 · Q7). Sequential calls → **parallelize** (Exam 1 · Q53). Load test → **distributed on GKE** (Exam 4 · Q49).
+- Functions burning CPU/heap → **Cloud Profiler** (Exam 4 · Q6), (Exam 4 · Q18), (Exam 5 · Q10), (Exam 3 · Q54), (Exam 1 · Q54), (Exam 6 · Q87).
+- No SSH / no boot → **serial port** (Exam 1 · Q60), (Exam 2 · Q39), (Exam 3 · Q27); boot checks → **disk full, FS corrupt** (Exam 2 · Q60). `kubectl` timeout → **authorized networks** (Exam 4 · Q2). Crash loop → **`logs --previous`** (Exam 5 · Q24). GKE bulletins → **notifications to Pub/Sub** (Exam 4 · Q54).
+- Instant rollback → **blue-green** (Exam 2 · Q55); Cloud Run → **revision traffic split** (Exam 6 · Q28); urgent MIG patch → **`maxSurge` 100%** (Exam 3 · Q32); gate images → **Binary Authorization** (Exam 5 · Q25); API v2 → **Ingress path rules** (Exam 3 · Q45); C++ → **custom container on Cloud Run** (Exam 4 · Q57); sign-in → **IAP** (Exam 5 · Q26), (Exam 6 · Q55); namespace access → **RoleBinding** (Exam 4 · Q1).

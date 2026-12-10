@@ -1,216 +1,486 @@
 {
   "lessons": {
     "1": {
-      "summary": "Application code on Google Cloud calls APIs as a service account, not as a person. This lesson covers Application Default Credentials, the metadata server and cross-project IAM grants, which together remove the need to ever distribute key files.",
+      "summary": "A database connection needs a network path, IAM authorization and a database login. This lesson covers private IP, the Cloud SQL Auth Proxy and language connectors, Serverless VPC Access, Private Service Connect, cross-project setups and AlloyDB.",
       "objectives": [
-        "Diagnose a 403 from application code by identifying the runtime identity and the missing resource-level role",
-        "Configure cross-project access by granting a home-project service account a role on the remote resource",
-        "Obtain credentials and runtime metadata from the metadata server instead of keys or hard-coded config",
-        "Choose the minimal BigQuery roles needed to run queries from a script"
+        "Pick the network path that lets VMs, Cloud Run or a workstation reach a private Cloud SQL or AlloyDB instance",
+        "Grant the least-privileged role for Auth Proxy and connector connections",
+        "Diagnose connection failures from API enablement, connection caps, connector region and firewall rules",
+        "Scale hybrid connectivity when a VPN tunnel is saturated"
       ],
       "takeaways": [
-        "On a 403, grant the narrowest role on the target resource to the identity the code runs as, using a dedicated service account from the home project, never a default one.",
-        "Use the attached service account with ADC. Key files, P12 files and API keys are always distractors.",
-        "No client library? Fetch a token from the metadata server and send it in the Authorization header.",
-        "The metadata server lives at metadata.google.internal and requires the Metadata-Flavor: Google header.",
-        "Running BigQuery queries needs Data Viewer plus Job User.",
-        "403 means the identity lacks permission. A rotated or stale key fails authentication with 401 instead."
+        "Separate the layers: network path, IAM (Cloud SQL Client), database login.",
+        "Laptop to Cloud SQL: Auth Proxy on localhost; no VPC route: proxy on an internal VM reached through IAP TCP forwarding.",
+        "Cloud Run needs Serverless VPC Access or Direct VPC egress to reach a private IP; PSC reaches an isolated database VPC in another project.",
+        "Cross-project Cloud SQL needs the Admin API enabled in both projects.",
+        "The built-in Cloud Run connection caps each instance at 100 connections; use a proxy sidecar beyond that.",
+        "A serverless connector must be in the app's region, and egress firewall rules must allow the destination."
       ]
     },
     "2": {
-      "summary": "Workload Identity is Google's recommended way for GKE Pods to call Google Cloud APIs. It binds a Kubernetes service account to a Google service account, so no keys are stored or rotated by hand.",
+      "summary": "Application code has to read and write operational data correctly under concurrency and at scale. This lesson covers transactions, cursor pagination, Firestore modes and roles, Spanner client libraries, quota errors and basic SQL set operations.",
       "objectives": [
-        "Describe how Workload Identity maps a Kubernetes service account to a Google service account",
-        "List the setup steps: enable on the cluster, bind with roles/iam.workloadIdentityUser, reference the KSA in the Deployment",
-        "Explain why node service accounts, Kubernetes Secrets and Secret Manager-held keys are weaker options"
+        "Protect read-modify-write updates with transactions",
+        "Paginate large queries with cursors instead of offsets",
+        "Choose Firestore Native mode and the right datastore role for mobile and backend access",
+        "Use the Cloud Client Library for Spanner"
       ],
       "takeaways": [
-        "GKE + Google API + best practice means Workload Identity, every time.",
-        "For a choose-two question, pick enabling Workload Identity on the cluster and binding the KSA to the GSA.",
-        "Any option that stores a service account key, however securely, is a distractor.",
-        "GKE RBAC governs Kubernetes resources, not access to Google Cloud APIs."
+        "Concurrent updates to one record go in a single read-write transaction.",
+        "Use a limit plus a cursor to page through large results; offsets still read skipped records.",
+        "Offline mobile sync means Firestore in Native mode; backend read/write needs roles/datastore.user.",
+        "Key per-user documents by a stable account ID.",
+        "A confirmed, raisable quota with a surge coming: request an increase and retry with exponential backoff.",
+        "UNION removes duplicates; UNION ALL keeps them."
       ]
     },
     "3": {
-      "summary": "When an application works with a user's own data, such as files in Google Drive, it must act on that user's behalf through OAuth 2.0. This lesson covers the authorization-code flow and why narrow scopes beat service accounts and domain-wide delegation.",
+      "summary": "Cloud Storage is the most common data service in application code. This lesson covers signed URLs, public access prevention, reading metadata with field masks, folder placeholders, CLI tools and request-rate ramp-up.",
       "objectives": [
-        "Pick an OAuth 2.0 client ID over API keys, service accounts or SAML for user-data access",
-        "Walk through the authorization-code flow, including the code-for-token exchange",
-        "Choose a minimal scope such as drive.file and reject domain-wide delegation"
+        "Give anonymous clients time-limited access to private objects",
+        "Secure bucket access for an application's own identity",
+        "Read only selected object metadata and create folder placeholders",
+        "Diagnose 403 responses and request-rate errors"
       ],
       "takeaways": [
-        "Users' Drive means an OAuth client ID, the drive.file scope and an access token per user.",
-        "The flow is consent, then authorization code, then token exchange, then the API call.",
-        "Domain-wide delegation is excessive and doesn't fit users outside your domain.",
-        "Never collect or store users' Google passwords."
+        "Signed URLs let guests fetch one object directly while the bucket stays private.",
+        "Enforce public access prevention and grant Storage Object Viewer to a dedicated service account.",
+        "A 403 that names the permission is an IAM problem on the resource.",
+        "Use objects.get with the fields parameter for partial metadata.",
+        "A folder placeholder is a zero-byte object whose name ends in a slash.",
+        "Ramp traffic up gradually on a previously idle bucket."
       ]
     },
     "4": {
-      "summary": "Calls between services must be authorized explicitly. This lesson covers the Invoker role for functions, CORS headers for browser callers on another domain, and scheduling calls to internal-ingress Cloud Run.",
+      "summary": "Analytics integrations write to BigQuery from code and pipelines. This lesson covers batched inserts, the Storage Write API, query permissions and Dataflow streaming pipelines with exactly-once processing.",
       "objectives": [
-        "Restrict function invocation to authorized callers with an Invoker-role service account",
-        "Set Access-Control-Allow-Origin correctly for a cross-domain browser caller",
-        "Choose managed scheduling over VM cron or loosened ingress for internal Cloud Run services"
+        "Batch BigQuery inserts and use committed write streams for safe retries",
+        "Grant the roles a service account needs to run queries",
+        "Design Pub/Sub to Dataflow to BigQuery pipelines for windowed counts and exactly-once results"
       ],
       "takeaways": [
-        "To invoke, the caller needs the Invoker role. Viewer can't invoke.",
-        "IAP protects user access to web apps, not service-to-service calls.",
-        "CORS allow-origin should be the exact calling page origin, never * or the function's own domain.",
-        "Don't loosen Cloud Run ingress to fix a scheduling 403."
+        "Send many rows per insert request, not one call per row.",
+        "Committed write streams with explicit offsets make retries safe; the default stream is at-least-once.",
+        "Running queries needs BigQuery Job User on the project plus Data Viewer on the dataset.",
+        "Dataflow in exactly-once mode with PubsubIO deduplicates Pub/Sub redeliveries.",
+        "High-volume windowed counts: Pub/Sub, Dataflow, BigQuery, reported in Data Studio."
       ]
     },
     "5": {
-      "summary": "An API management layer sits in front of backends to authenticate callers, enforce quotas, collect metrics and version APIs. The bank uses Cloud Endpoints for versioning and gateway features, and Apigee for per-tier quotas and hostname routing by environment group.",
+      "summary": "Pub/Sub decouples producers and consumers. This lesson covers shared versus separate subscriptions, pull and push, ordering keys and exactly-once delivery, durable hand-off to failing consumers, and orchestration with Workflows.",
       "objectives": [
-        "Select an API management layer when a question asks for authentication, quotas and metrics",
-        "Expose backward-incompatible API versions side by side through a gateway",
-        "Implement daily per-client limits with the Apigee Quota policy and API keys",
-        "Isolate Apigee environments by hostname using environment groups"
+        "Design topics and subscriptions for worker pools and fan-out",
+        "Decide when to enable ordering or exactly-once delivery",
+        "Use Pub/Sub to avoid losing requests when a consumer fails",
+        "Choose Workflows to coordinate multi-step processing"
       ],
       "takeaways": [
-        "Auth, quota and metrics for API callers point to API management (Cloud Endpoints or Apigee).",
-        "Daily request limits per tier use the Apigee Quota policy. SpikeArrest only smooths bursts.",
-        "Hostnames attach to Apigee environment groups, with one group per environment for isolation.",
-        "For a breaking change, keep v1, deploy v2 separately and version through the gateway.",
-        "To review API traffic, grant Apigee Analytics Viewer and use Apigee API Analytics, not API Reader or Cloud Monitoring."
+        "A subscription gets every message; subscribers sharing one subscription split the messages.",
+        "Worker pools share one pull subscription, which also gives flow control.",
+        "Timestamped updates need neither ordering nor exactly-once; strict per-entity order needs an ordering key.",
+        "Exactly-once delivery is pull-only.",
+        "Put Pub/Sub in front of a flaky function so requests survive failures.",
+        "One push subscription has one endpoint; make handlers idempotent before acknowledging."
       ]
     },
     "6": {
-      "summary": "Pub/Sub decouples producers from consumers. Topic and subscription design decides whether every consumer gets a copy of each message or the consumers share the work. This lesson covers fan-out, competing consumers, when ordering keys are worth it, durability and log sinks.",
+      "summary": "The exam guide lists specific techniques for calling Google Cloud APIs. This lesson covers enabling services, Cloud Client Libraries, REST, gRPC and API Explorer, plus filtering, field masks, pagination, batching, caching and Private Google Access.",
       "objectives": [
-        "Design topic and subscription layouts for fan-out versus load sharing",
-        "Decide when ordering keys are needed and when timestamps in the messages make them unnecessary",
-        "Introduce Pub/Sub to prevent loss when a downstream consumer fails",
-        "Route Cloud Logging entries to several real-time consumers through a Pub/Sub sink"
+        "Enable APIs in the calling project",
+        "Choose between Cloud Client Libraries, REST, gRPC and API Explorer",
+        "Reduce cost and latency with field masks, pagination, batching and caching",
+        "Reach Google APIs from VMs without external IP addresses"
       ],
       "takeaways": [
-        "One subscription per consumer that needs every message. One shared pull subscription for workers that split the load.",
-        "Timestamped updates such as stock prices: a pull subscription with ordering and exactly-once both off; the consumer drops stale prices itself. Exactly-once is pull-only.",
-        "To stop losing emails or events, publish to Pub/Sub and let the consumer read from it.",
-        "Pay only when messages arrive by using a function with a Pub/Sub trigger.",
-        "Multiple real-time log consumers, including third-party tools, read from a Logging sink to Pub/Sub.",
-        "Restrict each user to their own topic and subscription with publisher and subscriber roles granted on those resources, not on the project."
+        "Enable the API in the project that makes the call; an enablement error is not an IAM error.",
+        "Cloud Client Libraries are the default; raw REST only when no library exists.",
+        "Use fields for partial responses, page tokens or cursors for lists, and batch many items per call.",
+        "Cache values that don't change, such as project ID and region.",
+        "Pass user filters to gcloud --filter.",
+        "No external IP: enable Private Google Access on the subnet."
       ]
     },
     "7": {
-      "summary": "Google Cloud offers several ways to react to events and coordinate steps: Cloud Storage notifications, Eventarc, audit-log triggers, Workflows and Cloud Scheduler. This lesson maps each requirement to the lightest-weight managed option.",
+      "summary": "Calls to Google APIs fail transiently under load. This lesson covers which errors to retry, truncated exponential backoff with jitter, and how backoff differs from ramp-up and quota increases.",
       "objectives": [
-        "Publish bucket changes to Pub/Sub with built-in notifications rather than custom code",
-        "Route events to Cloud Run with Eventarc triggers",
-        "Use audit-log triggers to react to resource creation without changing how resources are provisioned",
-        "Orchestrate functions with Workflows conditional jumps instead of Cloud Composer"
+        "Identify retryable HTTP status codes",
+        "Implement truncated exponential backoff with jitter",
+        "Choose between backoff, gradual ramp-up and a quota increase"
       ],
       "takeaways": [
-        "Minimal-effort bucket change to topic means Cloud Storage Pub/Sub notifications.",
-        "Flexible event routing to Cloud Run means Eventarc. Cloud Build is not a runtime.",
-        "Auto-fix newly created resources with an audit-log trigger and a function, not a periodic poller.",
-        "Low-latency branching or multi-step processing with minimal setup means Workflows, not Composer or Cloud Build."
+        "Retry 408, 429 and 5xx; fix 400, 401, 403 and 404 instead.",
+        "Increase the delay between attempts up to a limit, with jitter, and retry only idempotent operations.",
+        "Prefer the client library's built-in retry settings.",
+        "Fixed delays and user-facing retry buttons are distractors.",
+        "A quota increase helps only for a real, raisable quota with time to spare."
       ]
     },
     "8": {
-      "summary": "Applications use Cloud Storage for uploads, downloads and sharing. Signed URLs give time-limited access without Google accounts, and request-rate ramp-up and exponential backoff keep calls reliable under load. The lesson also covers metadata retrieval and folder conventions.",
+      "summary": "Applications call APIs as service accounts. This lesson covers ADC and the metadata server, Workload Identity Federation for GKE, impersonation for local tools, OAuth for user data and Invoker roles for service-to-service calls.",
       "objectives": [
-        "Use signed URLs for time-limited downloads, direct client uploads and external sharing",
-        "Handle 429 and 5xx responses with truncated exponential backoff and gradual ramp-up",
-        "Retrieve only selected object metadata with the fields parameter",
-        "Create empty folder placeholders with trailing-slash object names"
+        "Authenticate code with attached service accounts and ADC instead of keys",
+        "Use the metadata server for tokens, project ID, region and instance metadata",
+        "Configure Workload Identity Federation for GKE and impersonated ADC",
+        "Choose OAuth client IDs for user data and Invoker roles for service calls"
       ],
       "takeaways": [
-        "Limited time, outside users or large direct uploads all point to signed URLs.",
-        "429, 503 or 504 means retry with truncated exponential backoff at increasing intervals.",
-        "Reading a CSEK-encrypted object needs both the base64 key and the base64 SHA256 hash of the key.",
-        "A cold bucket hit by a sudden spike needs a gradual ramp-up of request rate.",
-        "allUsers, IAP or IP allowlists are wrong for private objects served to anonymous users.",
-        "Partial metadata uses the fields parameter. An empty folder is a zero-byte object ending in /."
+        "Attached service account plus ADC is the default; keys are always distractors.",
+        "No client library: get a token from the metadata server and send it as a Bearer token.",
+        "Read runtime facts and per-VM config from the metadata server with Metadata-Flavor: Google.",
+        "GKE Pods use Workload Identity Federation for GKE.",
+        "Local Terraform as a service account: gcloud auth application-default login --impersonate-service-account.",
+        "A user's own data needs an OAuth client ID and a narrow scope like drive.file."
       ]
     },
     "9": {
-      "summary": "Application code must use operational databases efficiently. This lesson covers Spanner read types and client libraries, Firestore pagination and handling 429 errors, how to report storage failures to callers, and basic SQL set operations.",
+      "summary": "Logs must reach Cloud Logging with as little code as possible. This lesson covers stdout and stderr on Cloud Run, single-line JSON on GKE, the Ops Agent on Compute Engine and DaemonSets for node agents.",
       "objectives": [
-        "Choose stale single reads in Spanner when latency matters more than consistency",
-        "Paginate Firestore queries with cursors instead of offsets",
-        "Mitigate Firestore RESOURCE_EXHAUSTED errors through query optimization and exponential backoff",
-        "Return accurate HTTP status codes when a backend write fails"
+        "Route application logs to Cloud Logging on Cloud Run, GKE and Compute Engine",
+        "Produce structured log entries with filterable fields",
+        "Configure the Ops Agent to collect log files"
       ],
       "takeaways": [
-        "Spanner latency over consistency means stale reads with single-read methods.",
-        "Use Cloud Client Libraries rather than generic API clients or custom gRPC.",
-        "Large Firestore result sets need cursors. Offsets still scan the skipped entities.",
-        "Firestore 429 calls for fewer reads and writes plus exponential backoff, never fixed backoff.",
-        "Read-modify-write updates such as account credits belong in a Datastore transaction.",
-        "UNION removes duplicates. UNION ALL keeps them."
+        "Cloud Run and GKE collect stdout and stderr automatically.",
+        "One JSON object per line becomes a structured entry with filterable fields.",
+        "On VMs, install the Ops Agent and add a files receiver for the app's log file.",
+        "Run node-level agents as a DaemonSet.",
+        "Change the existing logger's format or destination rather than adopting a client library."
       ]
     },
     "10": {
-      "summary": "Analytics workloads land data in BigQuery, usually through Pub/Sub and Dataflow for streams. This lesson covers streaming inserts, Storage Write API stream types, batch query priority and the IAM needed to query.",
+      "summary": "Once logs are in Cloud Logging you query, count and route them. This lesson covers Logging query filters, log-based metrics, Log Router sinks to log buckets, BigQuery and Pub/Sub, and combining logs with Prometheus metrics.",
       "objectives": [
-        "Choose BigQuery as the sink when users need SQL analytics on fresh data",
-        "Build a Pub/Sub to Dataflow to BigQuery pipeline for high-volume streams",
-        "Avoid duplicates with a committed-type Storage Write API stream",
-        "Use batch query priority so low-priority work doesn't impede critical jobs"
+        "Query logs across clusters and filter by resource type and labels",
+        "Create counter log-based metrics with correct filters",
+        "Route copies of logs with sinks to the right destination",
+        "Combine log-based metrics with Managed Service for Prometheus"
       ],
       "takeaways": [
-        "Analysts, SQL and aggregation mean landing the data in BigQuery.",
-        "High-volume streams with transformations or counts use Pub/Sub, Dataflow and BigQuery.",
-        "Use a committed-type write stream to prevent duplicates with the Storage Write API.",
-        "Queries where duration doesn't matter should run at batch priority.",
-        "Process Pub/Sub messages once with Dataflow and PubSubIO, and batch many rows into each insert request."
+        "gcloud logging read spans every cluster; kubectl logs doesn't.",
+        "Use =~ for regex matches; * is literal in substring matches.",
+        "Count entries with a log-based counter metric.",
+        "Each sink is independent; add one to send a copy.",
+        "Real-time consumers get logs through a Pub/Sub sink; SQL analysis through BigQuery or Log Analytics."
       ]
     },
     "11": {
-      "summary": "Integration also depends on tooling and network paths: gcloud filtering, Cloud Client Libraries, Private Google Access for VMs without external IPs, Service Directory for runtime discovery, and Traffic Director for resilient multi-cluster connections.",
+      "summary": "Cloud Monitoring turns metrics into alerts. This lesson covers alerting policies, ratio and threshold conditions, uptime checks, process-health conditions, Ops Agent metrics, built-in service metrics and hybrid monitoring during migrations.",
       "objectives": [
-        "Filter resource listings at the source with the gcloud --filter flag",
-        "Enable Private Google Access so VMs without external IPs can reach Google APIs",
-        "Use Service Directory to register and discover services at runtime",
-        "Recognize Traffic Director with sidecar proxies for connections to services spread across GKE clusters"
+        "Create alerting policies for error rates, resource ranges and degraded performance",
+        "Choose uptime checks, process-health or metric-absence conditions",
+        "Collect VM process metrics with the Ops Agent",
+        "Integrate Google Cloud alerting with an existing monitoring platform"
       ],
       "takeaways": [
-        "No external IP plus a Google API means Private Google Access, not any kind of peering.",
-        "Register at deploy time and look up at runtime with Service Directory.",
-        "Filter gcloud output with --filter instead of filtering in your own code.",
-        "Copy local files to a bucket with the Cloud Storage CLI, not gcloud dataproc or hadoop fs."
+        "Native alerting policies beat any scheduled function.",
+        "Error-rate thresholds are ratio conditions.",
+        "Uptime checks alert when users can't reach the app; health checks don't notify.",
+        "A missing process with no app metrics is a process-health condition.",
+        "Evaluate cloud alerts in Google Cloud and forward them to the legacy platform.",
+        "Failures only at peak on Cloud Run: check the maximum instances setting."
+      ]
+    },
+    "12": {
+      "summary": "Errors need grouping and context. This lesson covers Error Reporting requirements, legacy live debugging with logpoints and snapshots, diagnosing crash loops, and AI-assisted observability with Gemini Cloud Assist.",
+      "objectives": [
+        "Make exceptions appear in Error Reporting",
+        "Recognize legacy Debugger logpoints and snapshots",
+        "Use previous-container logs for CrashLoopBackOff",
+        "Describe Gemini Cloud Assist features for logs and investigations"
+      ],
+      "takeaways": [
+        "Error Reporting needs a stack trace in a single entry, written to stderr on Cloud Run.",
+        "Logpoints fire repeatedly; snapshots fire once. Both are legacy products.",
+        "CrashLoopBackOff: kubectl logs POD --previous.",
+        "Gemini Cloud Assist explains log entries and runs root-cause investigations; verify its suggestions."
+      ]
+    },
+    "13": {
+      "summary": "Distributed tracing follows one request through many services. This lesson covers OpenTelemetry instrumentation, Cloud Trace and Trace Explorer, trace context headers and sampling, reading traces, and tracing load tests.",
+      "objectives": [
+        "Instrument services with OpenTelemetry and export spans to Cloud Trace",
+        "Propagate trace context and force sampling of a specific request",
+        "Interpret traces to fix latency",
+        "Design distributed load tests and trace them"
+      ],
+      "takeaways": [
+        "OpenTelemetry to Cloud Trace finds which hop of a request is slow.",
+        "Instrument outbound calls too; header propagation alone creates no spans.",
+        "A traceparent header with sampled flag 01 forces a trace under a parent-based sampler.",
+        "Sequential independent calls in a trace should run in parallel.",
+        "Load test with a distributed framework on GKE and trace the test requests."
+      ]
+    },
+    "14": {
+      "summary": "Cloud Profiler shows which functions consume CPU, time and memory in production. This lesson covers profile types, enabling the agent, and telling Profiler apart from Trace and Error Reporting.",
+      "objectives": [
+        "Enable Cloud Profiler with minimal code changes",
+        "Choose CPU, wall-time and heap profiles for a question",
+        "Distinguish Profiler from Trace, logs and Debugger"
+      ],
+      "takeaways": [
+        "Function, method, CPU, heap or flame graph in the stem means Profiler.",
+        "Wall time includes waiting; CPU time doesn't.",
+        "Profile in the environment where the slowdown happens.",
+        "Trace measures request latency, not CPU per function."
+      ]
+    },
+    "15": {
+      "summary": "Some issues are in the platform, not the code. This lesson covers serial port output and the interactive serial console, boot failures, GKE authorized networks, crash loops, node agents, cluster notifications and serverless connectivity failures.",
+      "objectives": [
+        "Diagnose VMs that don't boot or don't accept SSH",
+        "Fix configuration errors through the interactive serial console",
+        "Troubleshoot kubectl timeouts and crash-looping Pods",
+        "Receive GKE upgrade and security notifications"
+      ],
+      "takeaways": [
+        "No SSH or no boot: read the serial port output before rebooting or recreating.",
+        "Boot failures: check for a full disk and a corrupted file system.",
+        "Emergency mode: fix the file from the interactive serial console.",
+        "kubectl timeouts point to authorized networks; RBAC denials return errors.",
+        "GKE cluster notifications publish upgrades and bulletins to Pub/Sub."
+      ]
+    },
+    "16": {
+      "summary": "Resolving an issue often means a safer release or a correct access setup. This lesson covers blue-green and canary rollbacks, MIG surge updates, Binary Authorization, API versioning with Ingress, Cloud Run for custom containers, IAP and Kubernetes RBAC.",
+      "objectives": [
+        "Choose a rollout strategy that allows fast rollback",
+        "Roll out urgent fixes to a MIG without losing capacity",
+        "Enforce tested images with Binary Authorization",
+        "Add sign-in with IAP and scope Kubernetes access with RoleBindings"
+      ],
+      "takeaways": [
+        "Instant rollback after full cutover: blue-green.",
+        "Cloud Run: send a small traffic share to a new revision, then increase.",
+        "Urgent MIG patch with spare quota: maxSurge 100% and maxUnavailable 0.",
+        "Binary Authorization attestations block untested images.",
+        "IAP with httpsResourceAccessor adds sign-in without code.",
+        "Namespace-scoped write access: a RoleBinding to the admin ClusterRole."
       ]
     }
   },
   "glossary": [
-    {"term": "Access-Control-Allow-Origin", "definition": "CORS response header that tells the browser which origin may read the response to a cross-origin request.", "exam_context": "Set it to the exact page origin (https://www.example.com), not *, a wildcard subdomain or the function's own domain.", "lesson": 4},
-    {"term": "Apigee Analytics Viewer", "definition": "IAM role (roles/apigee.analyticsViewer) that grants read access to Apigee API Analytics data such as traffic, latency and errors.", "exam_context": "Grant it to the operations team and use Apigee API Analytics to review traffic. API Reader lacks analytics access, and Cloud Monitoring isn't API-specific.", "lesson": 5},
-    {"term": "Apigee environment group", "definition": "A set of Apigee environments that share a list of hostnames. Requests are routed by hostname to the environments attached to the group.", "exam_context": "To make each environment reachable only through its own URL, put each environment in its own group and add the hostname to that group.", "lesson": 5},
-    {"term": "Apigee Quota policy", "definition": "An Apigee policy that caps how many requests a client, usually identified by API key, can make in a time interval such as a day.", "exam_context": "It's the answer for per-tier daily limits. SpikeArrest is the distractor because it only smooths bursts.", "lesson": 5},
-    {"term": "Application Default Credentials (ADC)", "definition": "The strategy client libraries use to find credentials automatically, such as the service account attached to the runtime.", "exam_context": "The recommended way for VM-hosted apps to authenticate, instead of distributing JSON or P12 keys.", "lesson": 1},
-    {"term": "BigQuery batch query", "definition": "A query run at batch priority. It is queued and starts when resources are available, rather than immediately.", "exam_context": "For a user who doesn't care about duration but mustn't impede important workloads.", "lesson": 10},
-    {"term": "BigQuery Job User", "definition": "IAM role that lets a principal create jobs, including query jobs, in a project.", "exam_context": "Combined with Data Viewer, it fixes permission errors when a service account runs queries through the CLI.", "lesson": 1},
-    {"term": "BigQuery Storage Write API", "definition": "A high-throughput API for streaming rows into BigQuery through write streams of different types.", "exam_context": "Create a committed-type stream to avoid duplicate rows without building your own dedup layer.", "lesson": 10},
-    {"term": "Cloud Client Libraries", "definition": "Google's idiomatic, per-language libraries for Google Cloud services. They handle connections, retries and authentication.", "exam_context": "The recommended choice over generic Google API Client Libraries or custom gRPC/HTTP clients, for example with Spanner from Go.", "lesson": 9},
-    {"term": "Cloud Endpoints", "definition": "An API management service that adds authentication, quotas, monitoring and versioning in front of backends.", "exam_context": "The answer when an architecture needs auth, quotas and metrics for API callers, or a versioned API over two Cloud Functions.", "lesson": 5},
-    {"term": "Cloud Functions Invoker", "definition": "IAM role that grants permission to call (invoke) a Cloud Function.", "exam_context": "Grant it to the calling service account so only authorized services can invoke a sensitive function. Viewer can't invoke.", "lesson": 4},
-    {"term": "Cloud Scheduler", "definition": "Managed cron service that triggers HTTP targets or Pub/Sub topics on a schedule.", "exam_context": "Preferred over cron on VMs for scheduled invocations of Cloud Run.", "lesson": 7},
-    {"term": "Cloud Storage Pub/Sub notifications", "definition": "A bucket setting that publishes a message to a Pub/Sub topic when objects change.", "exam_context": "The minimal-effort answer for publishing a message whenever a report is uploaded, with no code to write.", "lesson": 7},
-    {"term": "Cursor (Firestore/Datastore)", "definition": "An opaque position marker returned by a query, used to start the next page where the last one ended.", "exam_context": "Use cursors rather than offsets or more memory to stop memory blow-ups when listing many entities.", "lesson": 9},
-    {"term": "Customer-supplied encryption key (CSEK)", "definition": "An AES-256 key you supply with each Cloud Storage request. Google uses it to encrypt or decrypt the object but doesn't store it.", "exam_context": "Every read must send the base64 key and the base64-encoded SHA256 hash of the key. A missing hash causes a 4xx error.", "lesson": 8},
-    {"term": "Dataflow", "definition": "Managed Apache Beam service for batch and streaming data processing.", "exam_context": "The middle of Pub/Sub → Dataflow → BigQuery pipelines for near real-time SQL analytics and windowed counts.", "lesson": 10},
-    {"term": "Datastore transaction", "definition": "A set of Datastore (Firestore in Datastore mode) reads and writes that commit atomically or not at all.", "exam_context": "Wrap the lookup and update of an account balance in one transaction so concurrent credits don't overwrite each other.", "lesson": 9},
-    {"term": "Domain-wide delegation", "definition": "Workspace feature that lets an app or service account impersonate any user in a domain.", "exam_context": "A distractor for accessing users' Drive files, because it's excessive and doesn't cover users outside the domain.", "lesson": 3},
-    {"term": "drive.file scope", "definition": "The OAuth scope https://www.googleapis.com/auth/drive.file, which limits an app to files it creates or opens.", "exam_context": "Pair it with an OAuth client ID to get a per-user access token for saving files to users' Drives.", "lesson": 3},
-    {"term": "Eventarc", "definition": "Service that routes events from Google Cloud sources, audit logs and Pub/Sub to targets such as Cloud Run, using triggers.", "exam_context": "Keyed for flexible, team-maintainable Cloud Storage triggers targeting Cloud Run.", "lesson": 7},
-    {"term": "Exponential backoff", "definition": "A retry strategy that waits progressively longer between attempts, usually truncated at a maximum delay or attempt count.", "exam_context": "The answer for 429 and 503 errors from Cloud Storage or Firestore. Fixed or decreasing intervals are wrong.", "lesson": 8},
-    {"term": "fields request parameter", "definition": "A JSON API parameter that returns only the requested properties of a resource.", "exam_context": "Retrieve only specific object metadata quickly, rather than using patch, compose or copy.", "lesson": 8},
-    {"term": "Metadata server", "definition": "An endpoint inside each instance (metadata.google.internal, header Metadata-Flavor: Google) that serves project and instance metadata and access tokens.", "exam_context": "Read the project ID and region on Cloud Run, or get a token for raw REST calls when no client library exists.", "lesson": 1},
-    {"term": "OAuth 2.0 authorization-code flow", "definition": "Flow in which the user consents on Google's screen, the app receives an authorization code, and the app exchanges the code for an access token.", "exam_context": "The correct option includes the code-for-token exchange. Options that use the code directly or collect passwords are wrong.", "lesson": 3},
-    {"term": "OAuth client ID", "definition": "Credentials that identify an application in OAuth 2.0 flows, used to obtain user-authorized access tokens.", "exam_context": "Required when a web app accesses users' Google Drive. API keys, service accounts and SAML are distractors.", "lesson": 3},
-    {"term": "Ordering key", "definition": "A Pub/Sub message attribute. On a subscription with ordering enabled, messages that share the key are delivered in publish order.", "exam_context": "A distractor for timestamped stock prices, where the timestamp already lets the consumer drop stale updates. Use one only when nothing in the message shows which update is newer.", "lesson": 6},
-    {"term": "Private Google Access", "definition": "A subnet setting that lets VMs with only internal IPs reach Google APIs and services.", "exam_context": "The answer for a VM without an external IP calling Cloud Storage, rather than any peering option.", "lesson": 11},
-    {"term": "PubSubIO", "definition": "Apache Beam I/O connector for reading from and writing to Pub/Sub in a pipeline, such as one running on Dataflow.", "exam_context": "Read Pub/Sub messages in a Dataflow streaming pipeline so each message is processed once and stored cost-effectively.", "lesson": 10},
-    {"term": "Pull subscription", "definition": "A Pub/Sub subscription where subscribers request messages. Several subscribers on one subscription share the messages.", "exam_context": "One shared pull subscription lets a pool of workers split the load without duplicates.", "lesson": 6},
-    {"term": "Request rate ramp-up", "definition": "Cloud Storage guidance to increase request rates on a bucket gradually so the service can scale its capacity.", "exam_context": "The fix for 429/5xx errors when a dormant bucket suddenly gets thousands of requests per second.", "lesson": 8},
-    {"term": "Service Directory", "definition": "Managed service registry where services register endpoints and clients look them up at runtime.", "exam_context": "Replaces hand-maintained environment variables for inter-service discovery between Cloud Run and Cloud Functions.", "lesson": 11},
-    {"term": "Signed URL", "definition": "A URL that carries a cryptographic signature and expiry, granting time-limited access to a specific Cloud Storage object to anyone holding it.", "exam_context": "The answer for temporary downloads, direct large uploads, anonymous users and sharing with outsiders with a custom expiry.", "lesson": 8},
-    {"term": "Stale read (Spanner)", "definition": "A Spanner read at a past timestamp that can be served without leader coordination, which lowers latency.", "exam_context": "Pick stale reads with single-read methods when latency matters more than consistency.", "lesson": 9},
-    {"term": "Subscription fan-out", "definition": "Attaching several subscriptions to one topic so that each subscription receives its own copy of every message.", "exam_context": "One topic with a subscription per downstream team or sink, as in timesheet steps or Cloud Storage + BigQuery writers.", "lesson": 6},
-    {"term": "Traffic Director", "definition": "Google's managed control plane for service mesh traffic. It configures sidecar or proxyless clients and is now part of Cloud Service Mesh.", "exam_context": "Keyed with a sidecar proxy for a resilient connection to a legacy service spread across two regional GKE clusters.", "lesson": 11},
-    {"term": "UNION", "definition": "A SQL set operator that appends the rows of two queries and removes duplicate rows.", "exam_context": "Pick UNION over UNION ALL (keeps duplicates) or JOIN (combines columns) to merge two matching tables without duplicates.", "lesson": 9},
-    {"term": "Workflows", "definition": "Serverless orchestration service that runs ordered steps calling services and APIs, with conditions and branching.", "exam_context": "Use conditional jumps in Workflows, not Cloud Composer, for low-latency orchestration of Cloud Functions.", "lesson": 7},
-    {"term": "Workload Identity", "definition": "GKE feature that lets a Kubernetes service account act as a Google service account, bound with roles/iam.workloadIdentityUser.", "exam_context": "The recommended answer whenever GKE workloads need Google Cloud API access, instead of keys, Secrets or node service accounts.", "lesson": 2}
+    {
+      "term": "Application Default Credentials (ADC)",
+      "definition": "Strategy client libraries use to find credentials automatically, such as the service account attached to the runtime.",
+      "exam_context": "Use the attached service account with ADC instead of key files; for local tools, impersonate a service account with gcloud auth application-default login.",
+      "lesson": 8
+    },
+    {
+      "term": "Authorized networks (GKE)",
+      "definition": "List of source IP ranges allowed to reach a GKE cluster's control-plane endpoint.",
+      "exam_context": "kubectl times out after get-credentials succeeds when your outgoing IP isn't in the list.",
+      "lesson": 15
+    },
+    {
+      "term": "Binary Authorization",
+      "definition": "Deploy-time policy that admits only container images carrying required attestations.",
+      "exam_context": "Create an attestation after tests pass so Cloud Run rejects untested images.",
+      "lesson": 16
+    },
+    {
+      "term": "Blue-green deployment",
+      "definition": "Release strategy that keeps the old version running beside the new one and switches traffic between them.",
+      "exam_context": "Pick it when rollback must not wait for Pods to start.",
+      "lesson": 16
+    },
+    {
+      "term": "Cloud Profiler",
+      "definition": "Low-overhead continuous profiler that shows CPU, wall-time and heap usage per function as flame graphs.",
+      "exam_context": "Answer for which functions burn CPU or memory, or why an app is slower in production.",
+      "lesson": 14
+    },
+    {
+      "term": "Cloud SQL Auth Proxy",
+      "definition": "Client that opens IAM-authorized, TLS-encrypted connections to Cloud SQL and exposes a local endpoint.",
+      "exam_context": "Run it on a workstation for local tests, as a sidecar beyond the 100-connection cap, and with --private-ip to force the private address.",
+      "lesson": 1
+    },
+    {
+      "term": "Cloud SQL Client role",
+      "definition": "IAM role (roles/cloudsql.client) with cloudsql.instances.connect and get.",
+      "exam_context": "The least-privileged role for the Auth Proxy or a language connector.",
+      "lesson": 1
+    },
+    {
+      "term": "Cloud SQL language connectors",
+      "definition": "Libraries (Java, Python, Go, Node.js) that provide Auth Proxy features inside the application.",
+      "exam_context": "Python CRUD API with minimal effort: Cloud SQL Python Connector plus a driver.",
+      "lesson": 1
+    },
+    {
+      "term": "Committed write stream",
+      "definition": "BigQuery Storage Write API stream type where appends are visible immediately and use explicit offsets.",
+      "exam_context": "Retry a lost append at the same offset to avoid duplicates; the default stream is at-least-once.",
+      "lesson": 4
+    },
+    {
+      "term": "Cursor",
+      "definition": "Opaque marker of where a query page ended, used to fetch the next page.",
+      "exam_context": "Paginate large Firestore or Datastore results with cursors, not offsets.",
+      "lesson": 2
+    },
+    {
+      "term": "DaemonSet",
+      "definition": "Kubernetes workload that runs one Pod on every eligible node, including new nodes.",
+      "exam_context": "Deploy third-party node-level logging agents as a DaemonSet.",
+      "lesson": 9
+    },
+    {
+      "term": "Error Reporting",
+      "definition": "Service that detects and groups errors from Cloud Logging by stack trace.",
+      "exam_context": "Log the full stack trace to stderr in one entry so exceptions appear.",
+      "lesson": 12
+    },
+    {
+      "term": "Exponential backoff",
+      "definition": "Retry strategy that increases the wait between attempts, truncated at a maximum, usually with random jitter.",
+      "exam_context": "The answer for 429, 503 and 504 from Google APIs; fixed delays are distractors.",
+      "lesson": 7
+    },
+    {
+      "term": "Field mask (fields parameter)",
+      "definition": "Request parameter that limits a response, or an update, to the named fields.",
+      "exam_context": "objects.get with fields=size,contentType returns only those properties.",
+      "lesson": 6
+    },
+    {
+      "term": "Gemini Cloud Assist",
+      "definition": "AI assistant in the Google Cloud console that explains log entries and runs root-cause investigations across logs, metrics and errors.",
+      "exam_context": "The answer for AI-assisted observability; treat its findings as hypotheses to verify.",
+      "lesson": 12
+    },
+    {
+      "term": "Interactive serial console",
+      "definition": "Text console to a VM's serial port that works without guest networking or SSH.",
+      "exam_context": "Fix a broken boot configuration from emergency mode.",
+      "lesson": 15
+    },
+    {
+      "term": "Log Router sink",
+      "definition": "Rule that routes matching log entries to a log bucket, BigQuery, Cloud Storage or Pub/Sub.",
+      "exam_context": "Add a filtered sink to send a copy; use Pub/Sub for real-time consumers and BigQuery for SQL.",
+      "lesson": 10
+    },
+    {
+      "term": "Log-based metric",
+      "definition": "Cloud Monitoring metric derived from log entries matching a filter, as a counter or distribution.",
+      "exam_context": "Count requests under a path with a counter metric and a prefix or regex filter.",
+      "lesson": 10
+    },
+    {
+      "term": "Logpoint",
+      "definition": "Legacy Cloud Debugger / Snapshot Debugger feature that logs values each time a line runs, without redeploying.",
+      "exam_context": "Historical answer for repeated observations at a code line; the products are retired or archived.",
+      "lesson": 12
+    },
+    {
+      "term": "Managed Service for Prometheus",
+      "definition": "Google Cloud's managed Prometheus collection and storage, queryable in Cloud Monitoring.",
+      "exam_context": "Bring Prometheus metrics into Cloud Monitoring and compare them with log-based metrics.",
+      "lesson": 10
+    },
+    {
+      "term": "Metadata server",
+      "definition": "Endpoint at metadata.google.internal that serves instance metadata, project ID, region and access tokens, with the Metadata-Flavor: Google header.",
+      "exam_context": "Get a Bearer token for raw REST calls, discover project and region, or read per-VM config.",
+      "lesson": 8
+    },
+    {
+      "term": "OpenTelemetry",
+      "definition": "Vendor-neutral standard and SDKs for traces, metrics and logs.",
+      "exam_context": "Instrument services and outbound calls, then export spans to Cloud Trace.",
+      "lesson": 13
+    },
+    {
+      "term": "Ops Agent",
+      "definition": "Google's agent for Compute Engine that collects logs and metrics, replacing the legacy logging and monitoring agents.",
+      "exam_context": "Install it to ship log files (with a files receiver) or report process memory.",
+      "lesson": 9
+    },
+    {
+      "term": "Ordering key",
+      "definition": "Pub/Sub message attribute that keeps messages with the same key in publish order on an ordering-enabled subscription.",
+      "exam_context": "Use the entity ID (stock symbol) only when strict order is required.",
+      "lesson": 5
+    },
+    {
+      "term": "Private Google Access",
+      "definition": "Subnet setting that lets VMs without external IPs reach Google APIs.",
+      "exam_context": "The fix for a VM with only an internal IP calling Cloud Storage.",
+      "lesson": 6
+    },
+    {
+      "term": "Private Service Connect (PSC)",
+      "definition": "Private endpoint in a consumer VPC that reaches a producer service without peering networks.",
+      "exam_context": "Connect Cloud Run to an isolated Cloud SQL VPC in another project.",
+      "lesson": 1
+    },
+    {
+      "term": "Process-health condition",
+      "definition": "Cloud Monitoring alert condition that counts processes matching a command line, using agent data.",
+      "exam_context": "Alert when a process is missing for five minutes without changing the app.",
+      "lesson": 11
+    },
+    {
+      "term": "Public access prevention",
+      "definition": "Bucket setting that blocks any grant to allUsers or allAuthenticatedUsers.",
+      "exam_context": "Pair it with a dedicated service account to protect a private bucket.",
+      "lesson": 3
+    },
+    {
+      "term": "Pull subscription",
+      "definition": "Pub/Sub subscription where subscribers request messages and control flow.",
+      "exam_context": "Share one pull subscription across a worker pool; exactly-once delivery is pull-only.",
+      "lesson": 5
+    },
+    {
+      "term": "Serial port output",
+      "definition": "Boot and kernel messages a VM writes to its serial port, readable from the console, gcloud or API.",
+      "exam_context": "First check when a VM won't boot or SSH fails.",
+      "lesson": 15
+    },
+    {
+      "term": "Serverless VPC Access connector",
+      "definition": "Resource that lets Cloud Run, Cloud Run functions and App Engine send traffic into a VPC.",
+      "exam_context": "Must be in the app's region; needed to reach private IP databases and Redis.",
+      "lesson": 1
+    },
+    {
+      "term": "Signed URL",
+      "definition": "URL carrying a signature that grants time-limited access to one Cloud Storage object.",
+      "exam_context": "Let guests without Google accounts fetch private files directly.",
+      "lesson": 3
+    },
+    {
+      "term": "Trace context (traceparent)",
+      "definition": "W3C header carrying the trace ID, parent span ID and sampled flag between services.",
+      "exam_context": "Send traceparent with sampled flag 01 to force a trace under a parent-based sampler.",
+      "lesson": 13
+    },
+    {
+      "term": "Truncated exponential backoff",
+      "definition": "Exponential backoff capped at a maximum delay and number of attempts.",
+      "exam_context": "Google's recommended retry strategy for Cloud Storage and other APIs.",
+      "lesson": 7
+    },
+    {
+      "term": "Uptime check",
+      "definition": "Cloud Monitoring probe that requests a URL from several locations and feeds alerting policies.",
+      "exam_context": "Alert when users can't reach an app behind a load balancer.",
+      "lesson": 11
+    },
+    {
+      "term": "Workflows",
+      "definition": "Serverless orchestrator that runs steps in order with conditions and logs executions.",
+      "exam_context": "Coordinate image-processing steps and monitor runs in Cloud Logging.",
+      "lesson": 5
+    },
+    {
+      "term": "Workload Identity Federation for GKE",
+      "definition": "Links a Kubernetes ServiceAccount to IAM so Pods get short-lived Google credentials.",
+      "exam_context": "The answer for GKE workloads calling Google APIs without keys.",
+      "lesson": 8
+    }
   ]
 }

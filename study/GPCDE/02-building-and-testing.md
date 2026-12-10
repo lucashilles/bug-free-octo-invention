@@ -1,839 +1,863 @@
 # Domain 2 — Building and Testing Applications
 
-57 questions. Answers are collapsed — try each question before expanding it.
+65 questions. Answers are collapsed — try each question before expanding it.
+
+## Quick-review: memory hooks
+
+- **VM directory copy:**`**gcloud compute scp --recurse**`**.** *(Q1.6)*
+- Missing build tool → package it in a builder image → reference the image in a step. *(Q1.14)*
+- **Build in the team project. Grant write access on the destination repository.** *(Q1.37)*
+- **One Cloud Build step for each stage you need to diagnose independently.** *(Q1.43)*
+- **Branch pushes build changes. Release tags select versions.** *(Q1.48)*
+- Tags label releases. Digests pin artifacts. *(Q2.1)*
+- The push starts the build. `cloudbuild.yaml` defines the work. *(Q2.4)*
+- Emulate the service. Control the messages. Check the outcome. *(Q2.15)*
+- Follow the checkout. Its location determines where the source is stored. *(Q2.16)*
+- Define the build, submit the source, push the image. *(Q2.27)*
+- Workspace sign-in → IAP access check → application. *(Q2.28)*
+- Copy release assets first. Promote after the copy succeeds. *(Q2.32)*
+- The Git event starts validation. Passing tests let the artifact move forward. *(Q2.53)*
+- For GKE development inside VS Code or IntelliJ, think Cloud Code. *(Q2.56)*
+- Scale the generators, count successful transactions, and trace the delays. *(Q3.2)*
+- Push the image to Artifact Registry. Review its findings in Artifact Analysis. *(Q3.3)*
+- Test the candidate, compare it with the baseline, and promote on a pass. *(Q3.6)*
+- Same build, shared file, `/workspace`. *(Q3.9)*
+- Give CPU-bound steps more CPU. Reuse layers with unchanged inputs. *(Q3.10)*
+- Bake the Windows image once. Promote that exact version. *(Q3.15)*
+- Edit in `/workspace`. Later steps see the changes. *(Q3.29)*
+- The ordering key groups the messages. The assertion checks the work. *(Q3.58)*
+- The test result controls when deployment runs. The service account controls whether it has permission to run. *(Q4.10)*
+- Send the code to the token endpoint. Send the access token to the API. *(Q4.12)*
+- Buildpacks create the image. The image URI selects the repository. *(Q4.15)*
+- The full key identifies the row. The first key column drives write distribution. *(Q4.16)*
+- Local app, local topics, repeatable inputs. *(Q4.17)*
+- Keep the event handler. Replay the event locally. *(Q4.26)*
+- The push starts the pipeline. The YAML runs it. *(Q4.34)*
+- A push starts the trigger. Cloud Build builds and deploys the commit. *(Q4.40)*
+- Minikube runs Kubernetes. Skaffold watches, builds, tests, and deploys. *(Q4.43)*
+- Pull the previous image, reuse matching layers, push the new image, then deploy. *(Q4.44)*
+- Publish to the topic. Let the trigger invoke the function. *(Q4.45)*
+- Small changes, short branches, daily merges. *(Q4.53)*
+- `get-credentials` sets up GKE access. `use-context` switches saved targets. *(Q4.55)*
+- Start the emulator. Set the host. Run the test. *(Q4.58)*
+- Separate project, declarative setup, automated tests. *(Q4.60)*
+- IAM governs the repository. Small merges keep `main` current. *(Q5.2)*
+- One build, one Spanner instance, one independent benchmark. *(Q5.5)*
+- Start the emulator. Point the application client at its host and port. *(Q5.6)*
+- Run locally. Emulate dependencies. Deploy after the integration tests pass. *(Q5.15)*
+- Standardize the configuration. Customize the image. Keep access private. *(Q5.16)*
+- Generate on Compute Engine. Query in BigQuery. Visualize in Data Studio. *(Q5.17)*
+- Private pool for the build. Perimeter for the data. Attestation for deployment. *(Q5.29)*
+- Transact in Cloud SQL. Stream with Datastream. Report in BigQuery. *(Q5.30)*
+- Browser, Git, and `gcloud` ready to use. Think Cloud Shell. *(Q5.31)*
+- Tests pass. Attest the digest. Require the attestation. *(Q5.44)*
+- Trigger at the registry. Scan by digest. *(Q5.60)*
+- Weighted routing splits live exposure. The recorded variant connects exposure to sales. *(Q6.8)*
+- Build once per release. Deploy a stable reference. Roll back to the retained image. *(Q6.9)*
+- One runtime identity per caller. Short-lived tokens with managed signing. *(Q6.10)*
+- Cloud Build produces the evidence. Binary Authorization enforces the deployment rule. *(Q6.16)*
+- Deploy with the flag off. Expand by cohort. Disable the feature if the dependency fails. *(Q6.17)*
+- Small changes. Short branches. Daily merges. *(Q6.24)*
+- Introduce a controlled failure. Measure impact. Verify recovery. *(Q6.26)*
+- Use `--cache-from` to reuse build work across runs. *(Q6.30)*
+- Get credentials to configure access. Use a context to choose the cluster. *(Q6.42)*
+- Use console chat for a comparison you can refine. *(Q6.49)*
+- For concurrent Spanner benchmarks, give each build its own instance. *(Q6.59)*
+- Keep both versions ready and set the traffic split at the gateway. *(Q6.60)*
+- The service account authorizes deployment. A passing test step lets it proceed. *(Q6.67)*
+- Reuse layers during the build. Publish the new tag before deployment. *(Q6.68)*
+- Same key, ordering enabled, assert the processed sequence. *(Q6.69)*
+- Add CPU for parallel work. Reuse layers when inputs match. *(Q6.83)*
+- Save the result. Clean up. Then report the failure. *(Q6.95)*
 
 ## Questions
 
-### Exam 1 · Q1
-
-**What approach should you take to implement a custom step in Cloud Build that ensures a copyright comment is present at the beginning of all source files, triggered by each source commit, and adds one if it's missing?**
-
-- II. Develop a new Docker container to inspect files in /workspace, validating and appending a copyright comment to each source file. There's no requirement to commit the modified files back to the source repository.
-- IV. Develop a new Docker container to inspect files in a Cloud Storage bucket, validating and appending a copyright comment to each source file. Modified files are explicitly committed back to the source repository.
-- I. Develop a new Docker container to analyze files in /workspace, verifying and adding a copyright comment to each source file. Any modified files are directly committed back to the source repository.
-- III. Develop a new Docker container to inspect files in a Cloud Storage bucket, verifying and appending a copyright comment to each source file. Any changed files are written back to the Cloud Storage bucket.
-
-<details><summary>Answer &amp; explanation</summary>
-
-**Correct:** I. Develop a new Docker container to analyze files in /workspace, verifying and adding a copyright comment to each source file. Any modified files are directly committed back to the source repository.
-
-**I. Develop a new Docker container to analyze files in /workspace, verifying and adding a copyright comment to each source file. Any modified files are directly committed back to the source repository.**
-
-Here's why this stands out:
-
-  * **Integration with Source Control:** Directly committing changes back to the repository ensures the copyright comment exists in the canonical source code, simplifying collaboration and preventing future inconsistencies.
-
-  * **/workspace Context:** Cloud Build provides the `/workspace` directory, which contains the current state of your source repository. This aligns seamlessly with your Docker container's file analysis.
-
-  * **Trigger Efficiency:** Triggering the build step on each source commit guarantees that the copyright comment is always present.
-
-**Why other options are less ideal:**
-
-  * **II. No Commit:** Without committing changes, your source code wouldn't reflect the updated copyright comments, leading to potential inaccuracies.
-
-  * **III & IV. Cloud Storage Bucket:** While you could temporarily use a Cloud Storage bucket, it introduces unnecessary overhead compared to the direct `/workspace` approach and potential syncing complications if multiple builds run concurrently.
-
-References:
-
-<https://cloud.google.com/build/docs/configuring-builds/pass-data-between-steps#passing_data_using_workspaces>
-
-</details>
-
----
-
-### Exam 1 · Q3
-
-**How should you set up the unit testing process for Cloud Function code stored in a Cloud Source Repositories repository, ensuring deployment only occurs after passing the tests?**
-
-- IV. Utilize Cloud Build to perform unit tests, employing the specific service account for building; upon test success, Cloud Build automatically deploys the Cloud Function.
-- I. Set up Cloud Build to handle Cloud Function deployment, with deployment approval triggered after passing tests.
-- III. Implement Cloud Build to execute unit tests; upon successful testing, developers can proceed with Cloud Function deployment.
-- II. Employ Cloud Build for deploying the Cloud Function, utilizing the specific service account for the build process, and executing unit tests post-deployment.
-
-<details><summary>Answer &amp; explanation</summary>
-
-**Correct:** IV. Utilize Cloud Build to perform unit tests, employing the specific service account for building; upon test success, Cloud Build automatically deploys the Cloud Function.
-
-**The correct option is**
-
-**IV: Utilize Cloud Build to perform unit tests, employing the specific service account for building; upon test success, Cloud Build automatically deploys the Cloud Function.**
-
-**Here's why:**
-
-  * **Automation & Efficiency:** This option streamlines testing and deployment into a single integrated process, saving time and effort.
-
-  * **Enforced Testing:** Guarantees code quality because deployment happens _only_ after tests pass. This is critical for preventing broken code from reaching production.
-
-  * **Cloud Build:** This Google Cloud service is ideal for building, testing, and deploying cloud-native applications, including Cloud Functions.
-
-  * **Service Account:** Using a specific service account with deployment permissions ensures controlled access and security.
-
-**Here's why the other options aren't as suitable:**
-
-  * **I. Set up Cloud Build to handle Cloud Function deployment, with deployment approval triggered after passing tests.** While correct in ensuring that tests run, this option introduces a manual approval step. This can slow down deployment and might be unnecessary in many scenarios.
-
-  * **II. Employ Cloud Build for deploying the Cloud Function, utilizing the specific service account for the build process, and executing unit tests post-deployment.** This approach is problematic because it deploys potentially untested code. Executing tests after deployment could reveal issues, necessitating rollbacks and adding complexity.
-
-  * **III. Implement Cloud Build to execute unit tests; upon successful testing, developers can proceed with Cloud Function deployment.** This option places the deployment burden on developers and is less efficient than automated deployment through Cloud Build. It risks inconsistent deployment procedures as different developers handle this step.
-
-</details>
-
----
-
 ### Exam 1 · Q6
 
-**You are preparing to deploy a microservices application on Google Kubernetes Engine (GKE) that will undergo daily updates. With a large number of distinct containers running on the Linux operating system (OS), you aim to stay informed about any known OS vulnerabilities in the new containers. Prioritizing Google's recommended best practices, what is the most suitable approach for achieving this?**
+You need to transfer the `local-scripts` directory, including every file and subdirectory, from your workstation to a Compute Engine VM.
 
-- III. Enable Artifact Analysis, store new container images in Artifact Registry, and specifically review critical vulnerability results before each deployment.
-- IV. Utilize the Artifact Analysis REST API to invoke Artifact Analysis for scanning new container images, then review the vulnerability results before each deployment.
-- II. Enable Artifact Analysis and store new container images in Artifact Registry, subsequently reviewing the vulnerability results before each deployment.
-- I. Utilize the gcloud CLI to invoke Artifact Analysis for scanning new container images and review the vulnerability results before each deployment.
+Which command performs this copy?
+
+- A. `gsutil cp --project "my-gcp-project" -r ~/local-scripts/ gcp-instance-name:~/server-scripts/ --zone "us-east1-b"`
+- B. `gsutil cp --project "my-gcp-project" -R ~/local-scripts/ gcp-instance-name:~/server-scripts/ --zone "us-east1-b"`
+- C. `gcloud compute scp --project "my-gcp-project" --recurse ~/local-scripts/ gcp-instance-name:~/server-scripts/ --zone "us-east1-b"`
+- D. `gcloud compute mv --project "my-gcp-project" --recurse ~/local-scripts/ gcp-instance-name:~/server-scripts/ --zone "us-east1-b"`
 
 <details><summary>Answer &amp; explanation</summary>
 
-**Correct:** II. Enable Artifact Analysis and store new container images in Artifact Registry, subsequently reviewing the vulnerability results before each deployment.
+**Correct:** C. `gcloud compute scp --project "my-gcp-project" --recurse ~/local-scripts/ gcp-instance-name:~/server-scripts/ --zone "us-east1-b"`
 
-**II. Enable Artifact Analysis and store new container images in Artifact Registry, subsequently reviewing the vulnerability results before each deployment.**
+**Correct Answer**
 
-Explanation:
+**C.**`**gcloud compute scp --project "my-gcp-project" --recurse ~/local-scripts/ gcp-instance-name:~/server-scripts/ --zone "us-east1-b"**`
 
-Option II is the most suitable approach for achieving the goal of staying informed about any known OS vulnerabilities in the new containers while prioritizing Google's recommended best practices. Here's why:
+**Exam Reasoning Explanation**
 
-  * **Enable Artifact Analysis** : By enabling Artifact Analysis, you ensure that each container image pushed to Artifact Registry is automatically scanned for vulnerabilities. This allows you to proactively identify any potential security issues.
+The destination is a VM filesystem, identified by `gcp-instance-name:~/server-scripts/`. Use `gcloud compute scp` for this transfer and include `--recurse` to copy the directory and its nested contents.
 
-  * **Store new container images in Artifact Registry** : Storing container images in Artifact Registry provides a centralized location for managing and storing your images securely. It integrates seamlessly with Artifact Analysis, allowing vulnerability scanning to be performed automatically on each image upload.
+**Key Exam Clues**
 
-  * **Review the vulnerability results before each deployment** : Before deploying a new container image, it's crucial to review the vulnerability results generated by Artifact Analysis. This ensures that you are aware of any known vulnerabilities present in the image and can take appropriate actions, such as patching or updating dependencies, before deployment.
+  * **“From your workstation to a Compute Engine VM”** — Requires a local-to-VM file transfer.
 
-**Options I and IV call the scanner on demand (through gcloud or the REST API) for each new image, which is manual work that automatic scanning on push to Artifact Registry avoids. Option III reviews only critical vulnerabilities, so it can miss other known OS vulnerabilities that you want to stay informed about.**
+  * **“Every file and subdirectory”** — Requires recursive copying.
 
-**Therefore, option II aligns with Google's recommended best practices and provides a comprehensive approach to staying informed about OS vulnerabilities in container images before deployment on Google Kubernetes Engine (GKE).**
+  * `**gcp-instance-name:~/server-scripts/**` — Uses SCP’s remote destination notation.
 
-**Reference:**
+**Why This Is Correct**
 
-[https://cloud.google.com/artifact-registry/docs/analysis ](https://cloud.google.com/artifact-registry/docs/analysis)
+`gcloud compute scp` securely transfers files between a local machine and a Compute Engine VM using SSH. The command specifies the source directory, remote destination, project, zone, and recursive-copy flag.
+
+The remote `~/` refers to the home directory of the user connecting to the VM.
+
+**Why the Other Options Are Not the Best Fit**
+
+**Option A — Incorrect:** `gsutil` manages Cloud Storage objects. It does not interpret `INSTANCE:PATH` as an SSH destination. The displayed project and zone flags also do not make it a VM transfer command.
+
+**Option B — Incorrect:** Changing the recursive flag to uppercase `-R` does not solve the tool mismatch. The destination is a VM directory, rather than a Cloud Storage object location.
+
+**Option D — Incorrect:** `gcloud compute mv` is not a supported command. The documented command for this file-copy operation is `gcloud compute scp`.
+
+**Exam Trap**
+
+Do not choose a command solely because it includes a recursive flag. First identify the destination type: **a VM filesystem requires an appropriate remote file-transfer tool**.
+
+**Foundation Concept**
+
+The transfer tool determines the endpoint notation and flags. For this operation, `gcloud compute scp` uses `INSTANCE:PATH` for the remote endpoint and `--recurse` for directory trees.
+
+**Real-World Connection**
+
+A developer copies a folder containing deployment scripts and configuration files to an application VM while retaining the original directory on the workstation.
+
+**Memory Hook**
+
+**VM directory copy:**`**gcloud compute scp --recurse**`**.**
+
+**30-Second Exam Takeaway**
+
+For workstation-to-Compute Engine directory transfers, select `gcloud compute scp` with `--recurse`. Specify the project and zone to identify the intended VM.
+
+**Official References**
+
+  * [**Google Cloud CLI — gcloud compute scp**](https://docs.cloud.google.com/sdk/gcloud/reference/compute/scp) — Documents recursive transfers, remote paths, project selection, and zone selection. 
+
+  * [**Compute Engine — Transfer files to Linux VMs**](https://docs.cloud.google.com/compute/docs/instances/transfer-files) — Explains workstation-to-VM transfers over SSH. 
+
+  * [**Cloud Storage — gsutil tool**](https://docs.cloud.google.com/storage/docs/gsutil) — Describes Cloud Storage bucket and object operations. 
+
+  * [**Google Cloud CLI — gcloud compute**](https://docs.cloud.google.com/sdk/gcloud/reference/compute) — Lists supported commands, including `scp`; no `mv` command is listed.
 
 </details>
 
 ---
 
-### Exam 1 · Q7
+### Exam 1 · Q14
 
-**Considering the scenario of configuring a continuous integration pipeline using Cloud Build to automate container image builds, which optimization can be implemented based on the provided code segment? Choose two options.**
+A Cloud Build pipeline builds and tests application code maintained in Cloud Source Repositories. A required build utility is unavailable in the current build environment.
 
-FROM python:3.7-alpine 
+How should you make this utility available?
 
-COPY . /app WORKDIR /app 
-
-RUN pip install -r requirements.txt 
-
-CMD ["gunicorn", "-w 4", "main:app"]
-
-- E. Store the application's source code on Cloud Storage and configure the pipeline to download it using gsutil.
-- A. Opt for a larger virtual machine (VM) size with increased CPU capacity for Cloud Build operations.
-- B. Establish a Container Registry on a Compute Engine VM within a Virtual Private Cloud (VPC) to store final images.
-- C. Employ caching for container images in subsequent builds using the --cache-from argument in the build configuration file.
-- D. Adjust the base image in the build file to ubuntu:latest and install Python 3.7 using a package manager.
+- A. Retrieve the utility’s binary from the internet during the build.
+- B. Create a custom Cloud Build builder image containing the utility and reference that image in the build steps.
+- C. Store the utility’s binary in the Cloud Source Repositories repository and invoke it from build scripts.
+- D. Submit a feature request through the Cloud Build public Issue Tracker requesting that Google include the utility.
 
 <details><summary>Answer &amp; explanation</summary>
 
-**Correct:** A. Opt for a larger virtual machine (VM) size with increased CPU capacity for Cloud Build operations. **|** C. Employ caching for container images in subsequent builds using the --cache-from argument in the build configuration file.
+**Correct:** B. Create a custom Cloud Build builder image containing the utility and reference that image in the build steps.
 
-Correct answer
+**Correct Answer**
 
-**A. Opt for a larger virtual machine (VM) size with increased CPU capacity for Cloud Build operations.**
+**B. Create a custom Cloud Build builder image containing the utility and reference that image in the build steps.**
 
-**C. Employ caching for container images in subsequent builds using the --cache-from argument in the build configuration file.**
+**Exam Reasoning Explanation**
 
-_A is correct because a high-CPU virtual machine type can increase the speed of your build.  
-B is not correct because a Container Registry on a VM will not speed up the build.  
-C is correct because the same container is used in subsequent steps for testing and to be pushed to the registry.  
-D is not correct because an ubuntu container image will be significantly larger than the python:3.7-alpine image.  
-E is not correct because storing the application source code on Cloud Storage does not decrease the time to build the application._
+Cloud Build executes build steps inside containers. When the available images lack a required tool, a custom builder image provides that tool and its dependencies through Cloud Build’s supported extension mechanism.
 
-**References:**
+**Key Exam Clues**
 
-[https://cloud.google.com/cloud-build/docs/speeding-up-builds](%0d https:/cloud.google.com/cloud-build/docs/speeding-up-builds%0d)
+  * **“Required build utility”** indicates a dependency of the build process.
 
-[https://cloud.google.com/build/docs/optimize-builds/increase-vcpu-for-builds](%0d https:/cloud.google.com/build/docs/optimize-builds/increase-vcpu-for-builds%0d)
+  * **“Unavailable in the current build environment”** points to customizing the step’s container image.
+
+  * **“Cloud Build pipeline”** means the execution environment can be selected independently for each build step.
+
+**Why This Is Correct**
+
+Create a container image containing the utility and any required runtime libraries, publish it to Artifact Registry, and specify its image path in the build step’s `name` field. Configure `args` and, when necessary, `entrypoint` to invoke the tool.
+
+This packages the build environment into a reusable artifact that can be versioned and maintained independently of application source.
+
+**Why the Other Options Are Not the Best Fit**
+
+**Option A — Technically Possible but Not Best.** A build step can download and execute a compatible binary. However, downloading it during every build adds installation work and dependence on the download location. A custom image packages the tool and its dependencies together.
+
+**Option C — Technically Possible but Not Best.** A compatible binary committed to the repository can be invoked by a build script. However, this couples build-tool distribution to application source management and does not package the tool’s surrounding runtime environment as effectively as a builder image.
+
+**Option D — Different Use Case.** A feature request can propose an enhancement, but it does not provide the tool to the pipeline. Cloud Build already supports custom images, so Google does not need to modify its supplied builders.
+
+**Exam Trap**
+
+A missing preinstalled tool does not mean Cloud Build cannot execute it. Downloads and repository binaries can work, but the custom builder is the strongest fit among these choices.
+
+Cloud Source Repositories is now End of Sale, with migration guidance available. Its presence describes an existing repository; it does not change the custom-builder answer.
+
+**Foundation Concept**
+
+A **builder** is a container image containing tools. A **build step** runs that image with configured commands or arguments. The tools available within a step therefore depend on its selected image.
+
+**Real-World Connection**
+
+A team using a proprietary code generator can package it with its required libraries in a custom image stored in Artifact Registry. Application pipelines then reference that image to generate code before running subsequent build and test steps.
+
+**Memory Hook**
+
+Missing build tool → package it in a builder image → reference the image in a step.
+
+**30-Second Exam Takeaway**
+
+When a Cloud Build task requires tooling absent from available builders, choose a custom builder image. Treat downloading or committing a binary as feasible alternatives rather than unsupported operations.
+
+**Official References**
+
+  * [Cloud Build — Using custom builders](https://docs.cloud.google.com/build/docs/configuring-builds/use-community-and-custom-builders): Documents creating an image for an external toolchain and referencing it in a build step. 
+
+  * [Cloud Build — Build configuration file schema](https://docs.cloud.google.com/build/docs/build-config-file-schema): Explains container execution and the `name`, `args`, and `entrypoint` fields. 
+
+  * [Cloud Source Repositories — Migration details](https://docs.cloud.google.com/source-repositories/docs/migration-guides): Confirms End of Sale status and available migration paths.
 
 </details>
 
 ---
 
-### Exam 1 · Q9
+### Exam 1 · Q37
 
-**You've recently launched a new service on Cloud Run, which authenticates via a custom service and records transactional data in a Cloud Spanner database. Your aim is to validate the application's capability to handle up to 5,000 read and 1,000 write transactions per second while pinpointing any bottlenecks. Additionally, your testing setup should be able to autoscale. What's the optimal approach?**
+Each development team uses Cloud Build in its own Google Cloud project to build Docker images. The operations team requires every image to be published to a single registry that it manages and secures centrally.
 
-- I. Develop a testing framework to generate requests and deploy it on Cloud Run. Analyze VPC Flow Logs using Cloud Logging.
-- II. Set up a Google Kubernetes Engine cluster with Locust or JMeter images to dynamically generate load tests. Analyze outcomes with Cloud Trace.
-- IV. Deploy a Compute Engine instance with a LAMP stack image from the Marketplace. Utilize Apache Bench for load testing against the service. Analyze findings with Cloud Trace.
-- III. Use Cloud Tasks to generate a test load. Schedule 60,000 Cloud Task transactions per minute for 10 minutes using Cloud Scheduler. Review results via Cloud Monitoring.
+Which configuration meets these requirements?
+
+- A. Create an Artifact Registry Docker repository in a dedicated operations project. Give each development team a service account with write access and commit its key to the team’s source repository for builds to use.
+- B. Create an Artifact Registry Docker repository in each development project. Publish images to the local repository and grant the operations team access to each repository.
+- C. Run an open-source Docker registry on a Compute Engine VM in the operations project. Give each development team a username and password and commit those credentials to its source repository for builds to use.
+- D. Create an Artifact Registry Docker repository in a dedicated operations project. Grant the service account that runs each team’s Cloud Build jobs permission to publish images to that repository.
 
 <details><summary>Answer &amp; explanation</summary>
 
-**Correct:** II. Set up a Google Kubernetes Engine cluster with Locust or JMeter images to dynamically generate load tests. Analyze outcomes with Cloud Trace.
+**Correct:** D. Create an Artifact Registry Docker repository in a dedicated operations project. Grant the service account that runs each team’s Cloud Build jobs permission to publish images to that repository.
 
-**II. Set up a Google Kubernetes Engine cluster with Locust or JMeter images to dynamically generate load tests. Analyze outcomes with Cloud Trace.**
+**Correct Answer**
 
-**Justification:**
+**D. Create an Artifact Registry Docker repository in a dedicated operations project. Grant the service account that runs each team’s Cloud Build jobs permission to publish images to that repository.**
 
-  * **Suitable Load Testing Tools:** Locust and JMeter are industry-standard load testing tools designed specifically to simulate heavy user traffic and stress test systems. They offer flexibility for defining custom request patterns and simulating realistic user behavior.
+**Exam Reasoning Explanation**
 
-  * **Scalability with Kubernetes:** GKE provides scalable and self-healing infrastructure for running load testing tools. You can spin up multiple instances of JMeter or Locust pods as needed to achieve the desired load of 5,000 read/1,000 write requests per second.
+The build and the image repository can live in different projects. Operations controls the destination repository and its IAM policy, while each team continues to run builds in its own project using its configured build identity. 
 
-  * **In-depth Tracing with Cloud Trace:** Cloud Trace integrates seamlessly with Cloud Run and Cloud Spanner. It provides detailed visibility into request latencies, error rates, and spans, allowing you to pinpoint bottlenecks at different layers of your system.
+**Key Exam Clues**
 
-**Why Other Options Are Less Ideal:**
+  * **“In its own Google Cloud project”** means the teams keep their existing build locations.
 
-  * **I. Develop a testing framework to generate requests and deploy it on Cloud Run. Analyze VPC Flow Logs using Cloud Logging.** Cloud Run can scale during the tests, but building your own framework would be time-consuming. VPC Flow Logs don't provide the granular telemetry needed to identify bottlenecks.
+  * **“A single registry”** requires a common publishing destination.
 
-  * **III. Use Cloud Tasks to generate a test load. Schedule 60,000 Cloud Task transactions per minute for 10 minutes using Cloud Scheduler. Review results via Cloud Monitoring.** While Cloud Tasks can generate load, they are not specialized load testing tools and lack the flexibility to customize request patterns. Cloud Monitoring on its own may not uncover performance bottlenecks.
+  * **“Manages and secures centrally”** favors operations ownership and repository-level IAM.
 
-  * **IV. Deploy a Compute Engine instance with a LAMP stack image from the Marketplace. Utilize Apache Bench for load testing against the service. Analyze findings with Cloud Trace.** Deploying and managing a Compute Engine instance for load testing adds overhead. Apache Bench is not as advanced as Locust or JMeter in terms of customizability.
+**Why This Is Correct**
 
-References:
+Grant `roles/artifactregistry.writer` on the central repository to the service account that actually executes each team’s builds. Configure each build to tag and publish images using the **operations project ID** in the Artifact Registry image path. Cloud Build uses its execution identity for the push, so no service account key needs to be distributed. 
 
-<https://cloud.google.com/architecture/distributed-load-testing-using-gke>
+**Why the Other Options Are Not the Best Fit**
+
+**Option A — Violates Requirement.** The destination is centralized, but committing service account keys exposes reusable credentials through source history and repository copies. Cloud Build can publish with its configured service account. 
+
+**Option B — Violates Requirement.** Granting operations access to several team repositories gives it visibility while leaving image publishing distributed across development projects. The requirement is one operations-managed destination. 
+
+**Option C — Violates Requirement.** The VM provides a central destination, but committing registry passwords exposes those credentials to anyone who can access the relevant source history. A registry that requires passwords can use Secret Manager to supply them to Cloud Build.
+
+**Exam Trap**
+
+Artifact Registry replaces the retired Container Registry for this workflow. When publishing across projects, check both the IAM grant and the image path. Cloud Build’s built-in $PROJECT_ID refers to the **build project** , so use the operations project ID explicitly for the destination. 
+
+**Foundation Concept**
+
+The build service account identifies **who** is publishing. The repository’s IAM policy controls **whether that identity can publish there**. 
+
+**Real-World Connection**
+
+The catalog and billing teams can run builds in separate development projects and publish `catalog-api` and `billing-api` images to the same operations-owned repository. Operations can manage publishing permissions from that repository’s IAM policy.
+
+**Memory Hook**
+
+**Build in the team project. Grant write access on the destination repository.**
+
+**30-Second Exam Takeaway**
+
+For centralized image publishing, grant **Artifact Registry Writer** on the operations-owned repository to each team’s Cloud Build execution service account. Point every build’s image path to that repository.
+
+**Official References**
+
+  * [Artifact Registry — Connect to Cloud Build](https://docs.cloud.google.com/artifact-registry/docs/configure-cloud-build)
+
+  * [Artifact Registry — Access control with IAM](https://docs.cloud.google.com/artifact-registry/docs/access-control)
+
+  * [Artifact Registry — Transition from Container Registry](https://docs.cloud.google.com/artifact-registry/docs/transition/transition-from-gcr)
+
+  * [IAM — Best practices for managing service account keys](https://docs.cloud.google.com/iam/docs/best-practices-for-managing-service-account-keys)
 
 </details>
 
 ---
 
-### Exam 1 · Q20
+### Exam 1 · Q43
 
-**You want to assess the security vulnerabilities of an application running on App Engine. Which service should you use for this purpose?**
+Your Cloud Build pipeline produces a Docker image. You need it to run both unit and integration tests. When a build fails, engineers should be able to open its history entry and see which stage failed.
 
-- I. Cloud Armor
-- IV. Error Reporting
-- II. Cloud Debugger
-- III. Web Security Scanner
+How should you configure the build?
+
+- A. Add `RUN` instructions to the Dockerfile to execute the unit and integration tests during image creation.
+- B. Define separate Cloud Build steps in the build configuration to compile the code and run the unit and integration tests.
+- C. Define a single Cloud Build step that compiles the unit and integration test code.
+- D. Configure the image build to launch a separate Cloud Build run for unit and integration testing.
 
 <details><summary>Answer &amp; explanation</summary>
 
-**Correct:** III. Web Security Scanner
+**Correct:** B. Define separate Cloud Build steps in the build configuration to compile the code and run the unit and integration tests.
 
-**III. Web Security Scanner**
+**Correct Answer**
 
-Here's why it's the right choice:
+**B. Define separate Cloud Build steps in the build configuration to compile the code and run the unit and integration tests.**
 
-  * **Vulnerability Scanning:** Web Security Scanner is designed specifically to scan web applications for common vulnerabilities like cross-site scripting (XSS), SQL injection, and outdated libraries.
+**Exam Reasoning Explanation**
 
-  * **App Engine Integration:** It seamlessly integrates with App Engine, making it easy to scan your deployed application.
+The requirement is to identify the failed stage within the image build’s own record. Cloud Build records a status and exit code for each configured step, so separate steps let engineers distinguish a compilation failure from a unit test or integration test failure. 
 
-  * **Actionable Reports:** Web Security Scanner provides detailed reports on discovered vulnerabilities, along with recommendations for remediation.
+**Key Exam Clues**
 
-**Why Other Options Are Less Ideal:**
+  * **“Run both unit and integration tests”** requires test execution. Compiling test code alone is insufficient.
 
-  * **I. Cloud Armor** Cloud Armor is a web application firewall (WAF) primarily focused on mitigating DDoS attacks and enforcing IP-based allow/deny lists. While it enhances security, it doesn't directly scan for application-level vulnerabilities.
+  * **“Open its history entry and see which stage failed”** calls for distinct steps within the same build.
 
-  * **II. Cloud Debugger** Debugger helps inspect an application's state in production for troubleshooting errors, but doesn't have a security focus.
+**Why This Is Correct**
 
-  * **IV. Error Reporting** Error Reporting aids in error analysis, but may indirectly reveal consequences of an exploit rather than identifying the vulnerability itself.
+In `cloudbuild.yaml`, give compilation, unit testing, and integration testing separate entries with descriptive IDs such as `compile`, `unit-tests`, and `integration-tests`. Use the default sequential order or specify dependencies with `waitFor`. Have each test command return a nonzero exit code when it fails so Cloud Build records the failure against that step. 
 
-**References:**
+**Why the Other Options Are Not the Best Fit**
 
-[https://cloud.google.com/appengine/docs/standard/python/application-security:](https://cloud.google.com/appengine/docs/standard/python/application-security:  https://cloud.google.com/security-command-center/docs/concepts-web-security-scanner-overview)
+**Option A — Technically Possible but Not Best.** Dockerfile `RUN` instructions can execute tests, and the Docker logs can show which instruction failed. Cloud Build still records the failure against the enclosing image-build step. 
 
-[https://cloud.google.com/security-command-center/docs/concepts-web-security-scanner-overview](https://cloud.google.com/appengine/docs/standard/python/application-security:  https://cloud.google.com/security-command-center/docs/concepts-web-security-scanner-overview)
+**Option C — Incorrect.** Compiling the test code checks that it builds. The proposed step never runs either test suite, so it cannot report test failures. 
+
+**Option D — Technically Possible but Not Best.** A separate build can run the tests, but it has its own build ID and results. The image build would need extra orchestration to wait for that run and propagate its outcome. Detailed test-stage results would still belong to the separate build.
+
+**Exam Trap**
+
+A Dockerfile instruction and a Cloud Build step are different levels of execution. Cloud Build’s step status describes the builder invocation. The nested Dockerfile instructions appear in that invocation’s logs. 
+
+**Foundation Concept**
+
+Cloud Build history lists build runs. Opening a run gives you its build details and logs. The build configuration determines the granularity of the step results within that run. 
+
+**Real-World Connection**
+
+If unit tests pass but an integration test cannot reach a test database, the engineer can go straight to the `integration-tests` step to diagnose the failure.
+
+**Memory Hook**
+
+**One Cloud Build step for each stage you need to diagnose independently.**
+
+**30-Second Exam Takeaway**
+
+When one build record must show which stage failed, put compilation and each test suite in separately identified Cloud Build steps.
+
+**Official References**
+
+  * [Cloud Build — Build configuration file schema](https://docs.cloud.google.com/build/docs/build-config-file-schema)
+
+  * [Cloud Build — View build results](https://docs.cloud.google.com/build/docs/view-build-results)
+
+  * [Cloud Build API — Build and step status](https://docs.cloud.google.com/build/docs/api/reference/rest/v1/projects.builds)
+
+  * [Docker — Dockerfile instruction reference](https://docs.docker.com/reference/dockerfile/)
 
 </details>
 
 ---
 
-### Exam 1 · Q28
+### Exam 1 · Q48
 
-**You've recently launched a Go application on Google Kubernetes Engine (GKE). The operations team has observed high CPU usage even during periods of low production traffic. They've requested you to optimize the application's CPU resource consumption. To identify which Go functions are consuming the most CPU, what action should you take?**
+Cloud Build creates a Docker image whenever a commit is pushed to the `master` branch of an existing Cloud Source Repositories repository. You want to keep building every commit, but automatically run the release workflow only for selected commits from that branch.
 
-- III. Access your GKE nodes via SSH. Execute the top command in the shell to extract the CPU utilization of your application.
-- II. Develop a customized dashboard in Cloud Monitoring to assess the CPU performance metrics of your application.
-- IV. Adjust your Go application to gather profiling data. Evaluate the CPU metrics of your application using flame graphs in Profiler.
-- I. Implement a Fluent Bit daemonset on the GKE cluster for logging data in Cloud Logging. Analyze the logs to gain insights into your application code's performance.
+How should you configure Cloud Build?
+
+- A. Create a second Cloud Source Repositories repository with its own build trigger. Push source code to that repository only for releases.
+- B. Configure a trigger that matches a Git branch name pattern. Use a branch naming convention to identify releases.
+- C. Configure a trigger that matches a Git tag pattern. Apply and push a release tag for each commit you select.
+- D. Start the release build manually each time you select a commit.
 
 <details><summary>Answer &amp; explanation</summary>
 
-**Correct:** IV. Adjust your Go application to gather profiling data. Evaluate the CPU metrics of your application using flame graphs in Profiler.
+**Correct:** C. Configure a trigger that matches a Git tag pattern. Apply and push a release tag for each commit you select.
 
-The most suitable option is 
+**Correct Answer**
 
-**IV. Adjust your Go application to gather profiling data. Evaluate the CPU metrics of your application using flame graphs in Profiler.**
+**C. Configure a trigger that matches a Git tag pattern. Apply and push a release tag for each commit you select.**
 
-**Here's why:**
+**Exam Reasoning Explanation**
 
-  * **Profiling provides function-level granularity:** Profiling tools in Go allow pinpointing the exact functions within your application that consume the most CPU resources. This level of detail is crucial for focused optimization efforts.
+The existing branch trigger handles routine builds. A separate tag trigger lets the team select an exact commit for release and start the release workflow automatically when its tag is pushed.
 
-**Here's why the other options aren't as suitable:**
+**Key Exam Clues**
 
-  * **I. Logs** Logs might indicate performance issues, but they won't directly reveal which functions are consuming the most CPU time. Analyzing logs for this purpose can be cumbersome and indirect.
+  * **“Keep building every commit”** means the existing branch trigger still serves a purpose.
 
-  * **II. Cloud Monitoring dashboards** Dashboards provide a high-level overview of CPU usage but don't offer the function-level detail needed to pinpoint the root cause of high CPU usage.
+  * **“Only for selected commits”** calls for a Git reference that identifies a specific revision.
 
-  * **III. SSH and top** The `top` command provides real-time process-level CPU usage but lacks the fine-grained analysis that profiling provides for pinpointing the most CPU-intensive functions within your Go application's code.
+  * **“Automatically run the release workflow”** calls for a repository event that invokes Cloud Build.
 
-Ref:
+**Why This Is Correct**
 
-<https://cloud.google.com/profiler/docs>
+On the same repository, create a **Push new tag** trigger for the release workflow. For example, use the pattern `^v[0-9]+\.[0-9]+\.[0-9]+$` to match a tag such as `v1.4.0`. Apply the tag to the selected `master` commit and push it to the remote repository. Cloud Build then runs the release configuration for that revision. 
+
+**Why the Other Options Are Not the Best Fit**
+
+**Option A — Technically Possible but Not Best.** A second repository and trigger can automate releases, but they add a source synchronization step. The existing repository can already trigger a release from a tag. 
+
+**Option B — Technically Possible but Not Best.** Teams can use release branches, but a matching branch can advance through multiple commits and trigger additional builds. A version tag points directly to the chosen revision. 
+
+**Option D — Violates Requirement.** Starting each release build manually requires a separate operator action. The tag push can invoke the workflow automatically. 
+
+**Exam Trap**
+
+The trigger matches the **tag name**. That match alone does not establish that the tagged commit belongs to `master`. If branch membership must be enforced, validate it in the release process. Creating a tag locally also does not trigger a build. The tag needs to reach the remote repository. 
+
+**Foundation Concept**
+
+A Git branch advances as commits are added. A release tag gives a chosen revision a version name that the build system can recognize. 
+
+**Real-World Connection**
+
+A team can approve yesterday’s passing commit for `v1.4.0` even after newer commits reach `master`. Pushing the tag starts the release workflow for the approved revision.
+
+**Memory Hook**
+
+**Branch pushes build changes. Release tags select versions.**
+
+**30-Second Exam Takeaway**
+
+Keep the branch trigger for continuous builds. Add a tag-pattern trigger to automate releases from selected commits. The scenario uses an existing Cloud Source Repositories repository, which Google lists as End of Sale. 
+
+**Official References**
+
+  * [Cloud Build — Create and manage build triggers](https://docs.cloud.google.com/build/docs/automating-builds/create-manage-triggers)
+
+  * [Cloud Source Repositories — Automating builds with Cloud Build](https://docs.cloud.google.com/source-repositories/docs/integrating-with-cloud-build)
+
+  * [Git — `git tag`](https://git-scm.com/docs/git-tag?utm_source=chatgpt.com)[ reference](https://git-scm.com/docs/git-tag)
+
+  * [Google Cloud — Cloud Source Repositories migration details](https://docs.cloud.google.com/source-repositories/docs/migration-guides)
 
 </details>
 
 ---
 
-### Exam 1 · Q33
+### Exam 2 · Q1
 
-**Your application exhibits significantly slower performance after deployment to a Compute Engine instance, despite performing well during local testing. What is the recommended course of action to diagnose the issue?**
+Your Cloud Build pipeline promotes a Docker image through Development, Test, and Production. Every environment must deploy the exact image that the pipeline built, even if someone later reassigns an image tag.
 
-- II. Utilize Cloud Debugger snapshots to examine a specific moment in the application's execution.
-- III. Employ Cloud Profiler to identify the functions within the application consuming the most time.
-- IV. Integrate logging commands within the application code and leverage Cloud Logging to pinpoint the source of latency issues.
-- I. Submit a ticket to Cloud Support, highlighting the contrast in performance between local testing and deployment.
+Which image identifier should the pipeline use?
+
+- A. A semantic version tag, such as `:v1.2.3`.
+- B. A unique image name without a tag or digest.
+- C. The `:latest` tag.
+- D. The image’s SHA-256 digest.
 
 <details><summary>Answer &amp; explanation</summary>
 
-**Correct:** III. Employ Cloud Profiler to identify the functions within the application consuming the most time.
+**Correct:** D. The image’s SHA-256 digest.
 
-**III. Employ Cloud Profiler to identify the functions within the application consuming the most time.**
+**Correct Answer**
 
-Why Profiling is the First Line of Defense:
+**D. The image’s SHA-256 digest.**
 
-  * **Pinpointing Bottlenecks:** Cloud Profiler excels at identifying performance-intensive areas within your code. This quickly focuses your investigation on the root cause, rather than just symptoms.
+**Exam Reasoning Explanation**
 
-  * **Low Overhead:** It often works with minimal code changes. Profiling production environments gives the most realistic performance picture.
+Capture the digest of the image produced by the build and use that digest in every deployment. This pins all three environments to the same image version.
 
-  * **Targeted Troubleshooting:** Knowing which functions are slow helps you determine _why_ they're slow (e.g., network calls, suboptimal algorithms, resource constraints on the VM).
+**Key Exam Clues**
 
-When Other Options Become Relevant:
+  * **Exact image that the pipeline built** calls for an identifier tied to the built artifact.
 
-  * **II. Utilize Cloud Debugger snapshots ...** Debugger is great if you suspect the issue is related to incorrect application state or logic at specific points, but less likely to be the first step for _general_ slowness.
+  * **Someone later reassigns an image tag** means the deployment reference must work independently of tag changes.
 
-  * **IV. Integrate logging ... Cloud Logging ...** Logging is always useful, but if the core issue is a slow function, logs might show you the consequence of that (long requests), not the cause within the code itself.
+**Why This Is Correct**
 
-  * **I. Submit a ticket to Cloud Support ...** Support can be helpful if the issue seems related to the underlying infrastructure (VM, network, etc.), but it's a good idea to gather performance data from your application first.
+An image digest is a SHA-256 hash of the image manifest or image index. A reference such as `IMAGE@sha256:DIGEST` selects that exact version, even after a tag moves to another version. 
+
+**Why the Other Options Are Not the Best Fit**
+
+  * **Option A — Technically Possible but Not Best.** A semantic version tag communicates release intent. It can be reassigned unless the repository enforces tag immutability. 
+
+  * **Option B — Incorrect.** An image name identifies the image within a repository. It can have several versions, and Artifact Registry looks for `latest` when the reference omits both a tag and a digest. 
+
+  * **Option C — Incorrect.** In a repository that allows mutable tags, `latest` can point to a different image by the time the next environment deploys. 
+
+**Exam Trap**
+
+A tag such as `v1.2.3` looks permanent because it names a release. Its stability comes from an enforced repository policy. The digest identifies the artifact directly.
+
+**Foundation Concept**
+
+A tag maps a readable label to an image version. A digest identifies that version by content, so multiple tags can refer to the same digest. 
+
+**Real-World Connection**
+
+List the image in the Cloud Build configuration’s `images` field so it appears in the build results. Capture its digest and carry the same digest-pinned reference from Development through Test to Production. 
+
+**Memory Hook**
+
+Tags label releases. Digests pin artifacts.
+
+**30-Second Exam Takeaway**
+
+Build the image once, capture its digest, and deploy the same `IMAGE@sha256:DIGEST` reference in every environment.
+
+**Official References**
+
+  * [Artifact Registry image names, tags, and digests](https://docs.cloud.google.com/artifact-registry/docs/docker/names)
+
+  * [Retrieve a container image digest from Cloud Build](https://docs.cloud.google.com/kubernetes-engine/docs/concepts/about-container-images)
+
+  * [Build and publish container images with Cloud Build](https://docs.cloud.google.com/build/docs/building/build-containers)
 
 </details>
 
 ---
 
-### Exam 1 · Q40
+### Exam 2 · Q4
 
-**Your company's development teams wish to employ Cloud Build in their projects to build and push Docker images to Artifact Registry. However, the operations team mandates that all Docker images must be published to a centralized and securely managed Docker registry they oversee. What's the best approach to address this requirement?**
+Your company stores its source code in an existing Cloud Source Repositories repository. You need to build and test the code automatically when developers push commits. The team wants a managed solution with minimal operational overhead.
 
-- II. Create a dedicated project for the operations team, equipped with Artifact Registry. Grant appropriate permissions to the Cloud Build service account in each developer team's project to enable access to the operations team's registry.
-- III. Set up a separate project for the operations team, integrating Artifact Registry. Generate a Service Account for each development team and allocate necessary permissions to access the operations team's registry. Store the service account key file in the source code repository for authentication against the registry.
-- I. Establish Artifact Registry within each development team's project. Configure Cloud Build builds to push Docker images to the respective project's registry. Provide the operations team access to each team's registry.
-- IV. Deploy an open-source Docker Registry on a Compute Engine virtual machine instance within a distinct project for the operations team. Assign each development team a unique username and password, storing these credentials in the source code repository for authentication against the operations team's Docker registry.
+Which approach should you use?
+
+- A. Install an open-source continuous integration tool on a Compute Engine VM and configure it to watch the repository for pushes.
+- B. Configure a Cloud Build trigger for pushes to the repository and define the build and test steps in `cloudbuild.yaml`.
+- C. Deploy Jenkins through Google Cloud Marketplace and configure it to run the pipeline when developers push commits.
+- D. Publish a Pub/Sub message when code is pushed and use an App Engine service to receive the message and build the code.
 
 <details><summary>Answer &amp; explanation</summary>
 
-**Correct:** II. Create a dedicated project for the operations team, equipped with Artifact Registry. Grant appropriate permissions to the Cloud Build service account in each developer team's project to enable access to the operations team's registry.
+**Correct:** B. Configure a Cloud Build trigger for pushes to the repository and define the build and test steps in `cloudbuild.yaml`.
 
-**II. Create a dedicated project for the operations team, equipped with Artifact Registry. Grant appropriate permissions to the Cloud Build service account in each developer team's project to enable access to the operations team's registry.**
+**Correct Answer**
 
-Here's why this approach excels:
+**B. Configure a Cloud Build trigger for pushes to the repository and define the build and test steps in**`**cloudbuild.yaml**`**.**
 
-  * **Centralization:** A single registry under the operations team's control provides a unified location for managing and governing Docker images.
+**Exam Reasoning Explanation**
 
-  * **Security:** IAM permissions ensure fine-grained access control to the centralized registry, aligning with operational security requirements.
+Cloud Build integrates directly with existing Cloud Source Repositories repositories. A matching branch push starts the build, and Google-hosted workers execute the configured steps. The team maintains the pipeline configuration while Google operates the build infrastructure. 
 
-  * **Service Accounts:** Using the Cloud Build service account for authentication is streamlined and avoids the security risks of storing credentials in source code repositories.
+**Key Exam Clues**
 
-  * **Maintainability:** Simplifies the setup and reduces complexity for development teams.
+  * **Existing Cloud Source Repositories repository** supports the direct Cloud Build integration.
 
-**Why Other Options Are Less Ideal:**
+  * **When developers push commits** identifies the event the trigger should watch.
 
-  * **I. Establish Artifact Registry within each development team's project ...** This creates management overhead for the operations team, who would have to maintain access to numerous registries.
+  * **Minimal operational overhead** favors hosted build workers.
 
-  * **III. ... Generate a Service Account for each development team ...** Storing the key file in the repository is a significant security risk and creates more management complexity.
+**Why This Is Correct**
 
-  * **IV. Deploy an open-source Docker Registry on a Compute Engine virtual machine instance ...** This increases operational overhead compared to using a managed service like Artifact Registry and introduces additional security considerations in self-managing a registry.
+Configure a **Push to a branch** trigger and set the branch pattern to match the branches you want to build. Use `.*` if all branches are in scope. The build configuration defines the commands to compile the code and run the tests.
+
+**Why the Other Options Are Not the Best Fit**
+
+  * **Option A — Technically Possible but Not Best.** A CI tool on Compute Engine can watch the repository. The team would operate the VM and maintain the CI software. 
+
+  * **Option C — Technically Possible but Not Best.** Marketplace simplifies the initial Jenkins deployment. The team still operates the deployed Jenkins environment and manages updates. 
+
+  * **Option D — Technically Possible but Not Best.** Pub/Sub can deliver push messages to App Engine. This approach adds a subscription, a message handler, and custom build logic where Cloud Build already supports the repository event. 
+
+**Exam Trap**
+
+The trigger reacts to a push to the remote repository. A commit made locally becomes eligible when it is pushed to a branch that matches the trigger. Cloud Source Repositories closed to new customers in June 2024, and the documented integration still applies to organizations that previously used it. 
+
+**Foundation Concept**
+
+The trigger determines **when** Cloud Build runs. The build configuration determines **what** it runs, including dependency retrieval, compilation, and tests.
+
+**Real-World Connection**
+
+For a Java service, put the Maven test and package steps in `cloudbuild.yaml`. Developers can change the CI configuration in the same repository as the code that it builds and tests. 
+
+**Memory Hook**
+
+The push starts the build. `cloudbuild.yaml` defines the work.
+
+**30-Second Exam Takeaway**
+
+For managed build-and-test automation on an existing Cloud Source Repositories repository, use a Cloud Build branch-push trigger and put the build and test commands in the build configuration. 
+
+**Official References**
+
+  * [Automate Cloud Source Repositories builds with Cloud Build](https://docs.cloud.google.com/source-repositories/docs/integrating-with-cloud-build)
+
+  * [Create and manage Cloud Build triggers](https://docs.cloud.google.com/build/docs/automating-builds/create-manage-triggers)
+
+  * [Cloud Build overview and managed worker pools](https://docs.cloud.google.com/build/docs/overview)
+
+  * [Build and test Java applications with Cloud Build](https://docs.cloud.google.com/build/docs/building/build-java)
 
 </details>
 
 ---
 
-### Exam 1 · Q45
+### Exam 2 · Q15
 
-**As the sole developer available over the weekend, your manager tasks you with making an emergency update to a website for your startup's web development team. Your development environment relies on Google Cloud services like Cloud Storage and Cloud Build, with version control managed through Git. Without your work laptop, you cannot store source code locally on a non-corporate computer. How should you configure your developer environment?**
+Your application consumes credit card data from a Pub/Sub subscription. The code is complete and its unit tests have passed. You need to verify the Pub/Sub integration before deploying the application to Google Cloud. What should you do?
 
-- IV. Store the necessary source code in a Cloud Storage bucket. Mount the bucket as a drive on a public computer and use a code editor to make the required updates. Enable versioning for the bucket and link it to the team's Git repository.
-- I. Utilize a text editor and Git command line to submit source code updates as pull requests from a public computer.
-- II. Employ a text editor and Git command line to submit source code updates as pull requests from a virtual machine running on a public computer.
-- III. Utilize Cloud Shell and its built-in code editor for development tasks, sending source code updates as pull requests.
+- A. Run the Pub/Sub emulator and use a publisher service to send a predefined set of test messages to it.
+- B. Run the Pub/Sub emulator and use a publisher service to send messages captured from production Pub/Sub to it.
+- C. Run the Pub/Sub emulator and use a publisher service to generate and send messages with random payloads.
+- D. Use a publisher service to replay messages captured from production Pub/Sub directly to the application.
 
 <details><summary>Answer &amp; explanation</summary>
 
-**Correct:** III. Utilize Cloud Shell and its built-in code editor for development tasks, sending source code updates as pull requests.
+**Correct:** A. Run the Pub/Sub emulator and use a publisher service to send a predefined set of test messages to it.
 
-**III. Utilize Cloud Shell and its built-in code editor for development tasks, sending source code updates as pull requests.**
+**Correct Answer**
 
-Here's why this is the best choice:
+**A. Run the Pub/Sub emulator and use a publisher service to send a predefined set of test messages to it.**
 
-  * **Accessibility:** Cloud Shell is readily available from any modern web browser, eliminating the need to install software locally.
+**Exam Reasoning Explanation**
 
-  * **Cloud Integration:** Cloud Shell provides integrated access to your GCP project's resources, including Cloud Storage, Cloud Build, and your Git repository.
+The integration test needs to exercise message delivery through a Pub/Sub topic and subscription. The emulator provides that path locally. A predefined set of synthetic messages lets you check the application’s behavior against expected results without copying production card data. 
 
-  * **Security:** Your code stays within the secure Google Cloud environment. You don't risk storing sensitive source code on a public computer.
+**Key Exam Clues**
 
-  * **Familiar Tools:** Cloud Shell's code editor and command-line tools provide a familiar development experience.
+  * **Its unit tests have passed** means the next test should exercise the boundary between the application and Pub/Sub.
 
-**Why other options have issues:**
+  * **Consumes credit card data** favors synthetic test records that match the expected message format.
 
-  * **I. Public Computer (Basic Text Editor + Git):**
+  * **Before deploying the application to Google Cloud** points to running the integration locally with the emulator. 
 
-    * **Security Risk:** Storing or cloning the project on a public computer compromises the security of your source code.
+**Why This Is Correct**
 
-    * **Limited Tools:** Basic text editors may lack the features you need for effective development.
+Create a topic and subscription in the emulator, point the publisher and consumer at the emulator, and publish the predefined messages. The test can verify that the application receives each test case through its subscription and handles it as expected. The same cases can be rerun to reproduce a failure. 
 
-  * **II. Public Computer (VM + Text Editor + Git):**
+**Why the Other Options Are Not the Best Fit**
 
-    * **Complexity:** Requires setting up a VM, which adds overhead and time pressure to your task.
+  * **Option B — Technically Possible but Not Best.** The emulator exercises the correct integration path, but replaying production messages brings real card data into the test environment. Synthetic messages can cover the same formats and cases. 
 
-    * **Security Risk:** Still introduces the security concerns of storing code on a public machine.
+  * **Option C — Technically Possible but Not Best.** Random payloads can uncover unexpected cases. A predefined set gives this integration test consistent coverage of known cases and makes failures easier to reproduce. 
 
-  * **IV. Cloud Storage Mount with Versioning:**
+  * **Option D — Incorrect.** Sending messages directly to the application bypasses delivery through the Pub/Sub subscription, which is the integration under test. It also uses production card data. 
 
-    * **Not ideal for Git:** While versioning helps, managing a Git project this way is cumbersome and prone to errors.
+**Exam Trap**
 
-    * **Local Editing:** Still requires a capable code editor on the public computer.
+The strongest distractor also uses the emulator. Check the source of the messages. A curated synthetic set can reproduce production message formats and known edge cases using test data.
 
-**Reference:**
+**Foundation Concept**
 
-<https://cloud.google.com/shell/docs>
+An emulator provides a local service endpoint. A test fixture provides a known input and expected result. Together they let you exercise the service interface and verify the application’s behavior. 
+
+**Real-World Connection**
+
+A CI job could publish two synthetic records to an emulated topic. One has all required fields and the other is missing a required field. The job verifies that the consumer processes the first and handles the second through its validation path. 
+
+**Memory Hook**
+
+Emulate the service. Control the messages. Check the outcome.
+
+**30-Second Exam Takeaway**
+
+For a predeployment Pub/Sub integration test, use the emulator to exercise the topic-to-subscription path. Publish known synthetic inputs so the test can assert expected behavior and reproduce failures. 
+
+**Official References**
+
+  * [Google Cloud — Test Pub/Sub applications locally with the emulator](https://docs.cloud.google.com/pubsub/docs/emulator)
+
+  * [Google Cloud — Publish messages to topics](https://docs.cloud.google.com/pubsub/docs/publisher)
+
+  * [GoogleTest — Principles of repeatable testing](https://google.github.io/googletest/primer.html)
+
+  * [Google Cloud — Professional Cloud Developer exam guide](https://services.google.com/fh/files/misc/professional_cloud_developer_exam_guide_english.pdf)
 
 </details>
 
 ---
 
-### Exam 1 · Q49
+### Exam 2 · Q16
 
-**To efficiently scan container images for Common Vulnerabilities and Exposures (CVEs) without impeding software development agility using managed services, which approach should you take?**
+Your startup uses Git to manage a Node.js application that relies on Cloud Storage and Cloud Build. Over the weekend, your manager asks you to make an urgent website update, and you’re the only developer available. You need access to Google Cloud, but your work laptop is unavailable. Company policy prohibits storing source code locally on a non-corporate computer. How should you set up your development environment?
 
-- A. Activate the Container Analysis API to conduct vulnerability scans on images stored in Artifact Registry, enabling seamless integration of vulnerability scanning into the container image management workflow.
-- D. Utilize Cloud Monitoring to evaluate the outcomes of Cloud Build and identify if a vulnerable version has been utilized, which may provide insights into potential vulnerabilities but does not offer direct vulnerability scanning of container images.
-- C. Restrict the usage of non-commercially supported base images within your development environment, which is a proactive measure but does not address the need for automated vulnerability scanning.
-- B. Establish a Cloud Run service triggered by code check-ins to scan the code for CVEs, which may offer continuous monitoring but might not directly address vulnerabilities within container images.
+- A. Use Cloud Shell Editor to make the update, then submit the changes through the team’s pull request workflow.
+- B. Mount a versioned Cloud Storage bucket on the public computer, edit the source there, and point the bucket at the team’s Git repository.
+- C. Run a VM on the public computer and use its text editor and Git CLI to prepare and submit a pull request.
+- D. Use a text editor and the Git CLI on the public computer to prepare and submit a pull request.
 
 <details><summary>Answer &amp; explanation</summary>
 
-**Correct:** A. Activate the Container Analysis API to conduct vulnerability scans on images stored in Artifact Registry, enabling seamless integration of vulnerability scanning into the container image management workflow.
+**Correct:** A. Use Cloud Shell Editor to make the update, then submit the changes through the team’s pull request workflow.
 
-The most efficient approach to scan container images for Common Vulnerabilities and Exposures (CVEs) without impeding software development agility using managed services is:
+**Correct Answer**
 
-**A. Activate the Container Analysis API to conduct vulnerability scans on images stored in Artifact Registry, enabling seamless integration of vulnerability scanning into the container image management workflow.**
+**A. Use Cloud Shell Editor to make the update, then submit the changes through the team’s pull request workflow.**
 
-Explanation:
+**Exam Reasoning Explanation**
 
-  * Option A suggests activating the Container Analysis API to conduct vulnerability scans on images stored in Artifact Registry. This approach directly addresses the need for automated vulnerability scanning of container images within the container image management workflow. It seamlessly integrates vulnerability scanning without impeding software development agility.
+The decisive requirement is where the Git working copy resides. Cloud Shell runs on a Google-managed VM that you access through a browser. Cloning the repository within that session keeps the working copy on the remote VM while preserving the team’s Git workflow. 
 
-  * Option B involves establishing a Cloud Run service triggered by code check-ins to scan the code for CVEs. While continuous monitoring is valuable, this approach does not directly address vulnerabilities within container images, which are a crucial aspect of container security.
+**Key Exam Clues**
 
-  * Option C proposes restricting the usage of non-commercially supported base images within the development environment as a proactive measure. While this is important for security, it does not automate vulnerability scanning of container images, which is necessary for efficient and timely detection of vulnerabilities.
+  * **Your work laptop is unavailable** calls for a development environment you can access remotely.
 
-  * Option D suggests utilizing Cloud Monitoring to evaluate the outcomes of Cloud Build and identify if a vulnerable version has been utilized. While this provides insights into potential vulnerabilities, it does not offer direct vulnerability scanning of container images as requested.
+  * **Prohibits storing source code locally** makes the location of the checkout decisive.
 
-Therefore, Option A provides the most efficient approach by seamlessly integrating vulnerability scanning into the container image management workflow using managed services.
+  * **Uses Git** means the fix should go through the existing repository and review process.
 
-**References:**
+**Why This Is Correct**
 
-[https://cloud.google.com/container-registry/docs/get-image-vulnerabilities#viewing_vulnerabilities_and_other_occurrences](https://cloud.google.com/container-registry/docs/get-image-vulnerabilities#viewing_vulnerabilities_and_other_occurrences  https://cloud.google.com/container-registry/docs/container-analysis)
+Open Cloud Shell Editor, clone the repository into the Cloud Shell workspace, and make the change on a branch. Push that branch from Cloud Shell and open the pull request on the Git hosting platform.
 
-[https://cloud.google.com/container-registry/docs/container-analysis](https://cloud.google.com/container-registry/docs/get-image-vulnerabilities#viewing_vulnerabilities_and_other_occurrences  https://cloud.google.com/container-registry/docs/container-analysis)
+**Why the Other Options Are Not the Best Fit**
+
+  * **Option B — Incorrect.** Object Versioning retains earlier versions of bucket objects. Enabling it gives you no mechanism to commit the edits to the team’s repository or open a pull request.
+
+  * **Option C — Violates Requirement.** A VM running on the public computer typically stores its virtual disk on that same computer. The checkout is therefore still stored on the non-corporate device.
+
+  * **Option D — Violates Requirement.** Editing a Git checkout in the public computer’s local environment puts the source code on that device.
+
+**Exam Trap**
+
+A VM can be local or remote. Read **“on the public computer”** carefully. A guest VM isolates the environment, but its virtual disk can still reside on the host.
+
+**Foundation Concept**
+
+A development environment has both an interface and a workspace. In Cloud Shell Editor, the browser provides the interface and the remote VM hosts the workspace.
+
+**Real-World Connection**
+
+For a weekend hotfix, a developer can update the affected Node.js route, run the project’s tests in Cloud Shell, and push a hotfix branch for review.
+
+**Memory Hook**
+
+Follow the checkout. Its location determines where the source is stored.
+
+**30-Second Exam Takeaway**
+
+When policy prohibits a local source checkout, use a remote workspace for cloning, editing, testing, and committing. Submit the fix through the team’s normal pull request process.
+
+**Official References**
+
+  * [Google Cloud — How Cloud Shell works](https://docs.cloud.google.com/shell/docs/how-cloud-shell-works)
+
+  * [Google Cloud — Use version control with Cloud Shell Editor](https://docs.cloud.google.com/shell/docs/version-control)
+
+  * [Google Cloud — Cloud Storage Object Versioning](https://docs.cloud.google.com/storage/docs/object-versioning)
+
+  * [Git — How a repository clone creates a checkout](https://git-scm.com/docs/git-clone)
 
 </details>
 
 ---
 
-### Exam 1 · Q58
+### Exam 2 · Q27
 
-**In order to assess whether the web application running on Google Kubernetes Engine is susceptible to cross-site scripting (XSS) attacks or if it utilizes libraries with known vulnerabilities, which service should you employ?**
+You’re migrating an application from Compute Engine to Google Kubernetes Engine (GKE). Before deploying it, you need Cloud Build to build a container image from the source directory’s `Dockerfile` and push it to the `apps` Docker repository in Artifact Registry in `us-central1`.
 
-- I. Google Cloud Armor
-- IV. Error Reporting
-- II. Debugger
-- III. Web Security Scanner
+You’re considering two build configurations.
 
-<details><summary>Answer &amp; explanation</summary>
+**Configuration 1**
+    
+          1.  steps:
+      2.   - name: 'gcr.io/cloud-builders/gcloud'
+      3.     args: ['app', 'deploy']
+      4.     timeout: '1600s'
 
-**Correct:** III. Web Security Scanner
+**Configuration 2**
+    
+          1.  steps:
+      2.   - name: 'gcr.io/cloud-builders/docker'
+      3.     args: ['build', '-t', 'us-central1-docker.pkg.dev/$PROJECT_ID/apps/app-name', '.']
+      4.   - name: 'gcr.io/cloud-builders/docker'
+      5.     args: ['push', 'us-central1-docker.pkg.dev/$PROJECT_ID/apps/app-name']
 
-**The most suitable option in this case is:**
+Which two actions should you take? **(Choose two.)**
 
-  * **III. Web Security Scanner**
-
-**Explanation:**
-
-  * **Designed for Vulnerability Detection:** Web Security Scanner is specifically designed to find web application vulnerabilities, including XSS and those caused by outdated libraries with known flaws.
-
-  * **Active Assessment:** It thoroughly examines your application, simulating attacks and analyzing the results to uncover potential attack vectors.
-
-  * **Comprehensive Reports:** It provides detailed reports outlining vulnerabilities, making it easier to focus your remediation efforts.
-
-**Why Other Options Are Less Ideal:**
-
-  * **I. Google Cloud Armor:** Google Cloud Armor is a Web Application Firewall (WAF). While important for defense, it mainly protects against already-known attack patterns. It doesn't actively scan for new vulnerabilities like a dedicated security scanner.
-
-  * **II. Debugger:** A debugger is a development tool used to troubleshoot code problems. It's not designed for proactive vulnerability detection.
-
-  * **IV. Error Reporting:** Error logs can sometimes reveal issues caused by XSS attempts, but this is more of an indirect and reactive approach. Monitoring errors is helpful, but doesn't replace a proactive vulnerability scanner.
-
-Ref:
-
-<https://cloud.google.com/security-command-center/docs/concepts-web-security-scanner-overview>
-
-</details>
-
----
-
-### Exam 1 · Q59
-
-**You have developed a new application and aim to deploy it on Cloud Run without utilizing a Dockerfile. Your organization mandates that all container images are stored in a centrally managed container repository. Which approach should you take to construct your container using Google Cloud services? (Select two.)**
-
-- I. Upload your source code to Artifact Registry.
-- III. Utilize the pack build command through pack CLI.
-- IV. Incorporate the --source flag within the gcloud run deploy CLI command.
-- V. Add the --platform=kubernetes flag within the gcloud run deploy CLI command.
-- II. Initiate a Cloud Build job for image pushing.
+- A. Save Configuration 1 as `cloudbuild.yaml` in the application source directory.
+- B. Save Configuration 2 as `cloudbuild.yaml` in the application source directory.
+- C. Run the following command from the application source directory:
+      
+            1. gcloud artifacts docker tags add \
+        2.   "us-central1-docker.pkg.dev/$PROJECT_ID/apps/app-name:build" \
+        3.   "us-central1-docker.pkg.dev/$PROJECT_ID/apps/app-name:latest"
+- D. Run the following command from the application source directory:
+      
+            1. gcloud run deploy app-name \
+        2.   --image="us-central1-docker.pkg.dev/$PROJECT_ID/apps/app-name"
+- E. Run `gcloud builds submit` from the application source directory.
 
 <details><summary>Answer &amp; explanation</summary>
 
-**Correct:** III. Utilize the pack build command through pack CLI. **|** IV. Incorporate the --source flag within the gcloud run deploy CLI command.
+**Correct:** B. Save Configuration 2 as `cloudbuild.yaml` in the application source directory. **|** E. Run `gcloud builds submit` from the application source directory.
 
-The two correct answers are:
+**Correct Answer**
 
-  * **III. Utilize the pack build command through the pack CLI.**
+**B. Save Configuration 2 as**`**cloudbuild.yaml**`**in the application source directory.**
 
-  * **IV. Incorporate the --source flag within the gcloud run deploy CLI command.**
+**E. Run**`**gcloud builds submit**`**from the application source directory.**
 
-Here's why these choices work together, and why the others aren't suitable:
+**Exam Reasoning Explanation**
 
-**III. Using the pack build command:**
+The task ends when the built image is available in Artifact Registry. Configuration 2 defines the Docker build and push steps. Submitting the build from the source directory starts those steps in Cloud Build.
 
-  * **Buildpacks:** This command leverages Cloud Native Buildpacks, which automatically examine your source code and detect the appropriate language/framework. Buildpacks then handle the construction of the container image for you, eliminating the need for a Dockerfile.
+**Key Exam Clues**
 
-  * **Pushing to Repository:** The `pack build` command can directly push the built container image to a supported registry, like Artifact Registry, satisfying your organization's central repository requirement.
+  * **Build a container image** calls for building from the source and `Dockerfile`.
 
-**IV. Using the gcloud run deploy --source flag:**
+  * **Push it to Artifact Registry** means the image tag and push target must use the repository’s URI.
 
-  * **Direct Source Deployment:** This flag allows you to deploy your application code directly to Cloud Run. Cloud Build will be triggered under the hood, utilizing Buildpacks to create a container image from your source code.
+  * **Cloud Build** calls for submitting the source and build configuration to the managed build service.
 
-  * **Automated Repository Storage:** Cloud Build automatically stores the resulting image in a compatible container repository (such as Artifact Registry).
+**Why This Is Correct**
 
-**Why other options aren't correct:**
+**Option B** defines two steps. The first builds and tags the image with its Artifact Registry URI. The second pushes that image to the repository. **Option E** starts the build using `cloudbuild.yaml`, the default configuration filename. The build service account needs permission to write to the repository.
 
-  * **I. Upload your source code to Artifact Registry.** While Artifact Registry is the right place to store images, simply uploading source code does not create a container image.
+**Why the Other Options Are Not the Best Fit**
 
-  * **II. Initiate a Cloud Build job for image pushing.** You'd need a container image to begin with for Cloud Build to push; this option doesn't address image creation.
+  * **Option A — Different Use Case.** `gcloud app deploy` targets App Engine. It does not publish the specified image for the GKE migration.
 
-  * **V. Add the --platform=kubernetes flag within the gcloud run deploy CLI command.** This flag is used to manage Cloud Run deployments for Kubernetes environments and isn't relevant to building a container image without a Dockerfile.
+  * **Option C — Different Use Case.** Adding a tag changes how an existing Artifact Registry image is referenced. The command does not build an image from source.
 
-References:
+  * **Option D — Different Use Case.** `gcloud run deploy --image` deploys an existing image to Cloud Run. It assumes the image is already available.
 
-<https://cloud.google.com/blog/products/containers-kubernetes/google-cloud-now-supports-buildpacks>
+**Exam Trap**
 
-</details>
+Check which image URI plays which role. `gcr.io/cloud-builders/docker` is Google’s builder image. `us-central1-docker.pkg.dev/...` is the destination for the application image.
 
----
+**Foundation Concept**
 
-### Exam 2 · Q2
+The build file defines the steps. The submit command starts the build. The registry stores the resulting image for a later deployment.
 
-**How should you configure the load testing for a set of REST API endpoints deployed to Cloud Run, meeting Google-recommended best practices?**
+**Real-World Connection**
 
-- II. Employ an unmanaged instance group to deploy an image with cURL installed. Configure cURL within the image to execute a test plan, running one instance per VM to initiate load from multiple parallel threads and source IP addresses.
-- IV. Download a container image of a distributed load testing framework on Cloud Shell. Sequentially launch multiple instances of the container on Cloud Shell to augment the load on the API.
-- I. Utilize a managed instance group to deploy an image with cURL installed. Configure cURL within the image to execute a test plan, running one instance per VM to initiate load from multiple parallel threads and source IP addresses.
-- III. Implement a distributed load testing framework on a private Google Kubernetes Engine (GKE) cluster. Scale by deploying additional Pods as necessary to generate more traffic and support concurrent users.
+A release pipeline can publish the image to Artifact Registry during its build stage, then use that image’s digest in a separate GKE deployment stage.
 
-<details><summary>Answer &amp; explanation</summary>
+**Memory Hook**
 
-**Correct:** III. Implement a distributed load testing framework on a private Google Kubernetes Engine (GKE) cluster. Scale by deploying additional Pods as necessary to generate more traffic and support concurrent users.
+Define the build, submit the source, push the image.
 
-Here's a breakdown of the options and why the best choice aligns with Google's recommended practices:
+**30-Second Exam Takeaway**
 
-**Correct Option:**
+When asked to build and publish an image for GKE, look for a Cloud Build configuration that builds from the `Dockerfile` and pushes to Artifact Registry, plus the command that submits the build.
 
-  * **III. Implement a distributed load testing framework on a private Google Kubernetes Engine (GKE) cluster. Scale by deploying additional Pods as necessary to generate more traffic and support concurrent users.**
+**Official References**
 
-**Justification:**
+  * Build and push an image in separate Cloud Build steps. [docs.cloud.google.com](https://docs.cloud.google.com/build/docs/building/build-containers)
 
-  * **Scalability:** GKE is inherently designed for scalability, especially for load testing purposes. Adding pods dynamically allows you to simulate realistic user loads, including spikes.
+  * `gcloud builds submit` defaults to `cloudbuild.yaml`. [docs.cloud.google.com](https://docs.cloud.google.com/sdk/gcloud/reference/builds/submit)
 
-  * **Distributed Testing:** Load testing frameworks are best leveraged in a distributed manner, ensuring that the load generated mimics real-world scenarios with traffic originating from diverse sources. GKE's flexibility facilitates this.
+* The Artifact Registry tag command operates on an existing image. [docs.cloud.google.com](https://docs.cloud.google.com/sdk/gcloud/reference/artifacts/docker/tags/add)
 
-  * **Manageability:** GKE provides managed infrastructure, simplifying cluster configuration and maintenance, allowing you to focus on your test plans.
-
-  * **Google Best Practices:** Aligns with Google's advice to use tools like JMeter in a distributed setup for thorough Cloud Run load testing.
-
-**Why Other Options Are Not Ideal:**
-
-  * **I. Utilizing a managed instance group to deploy an image with cURL installed...**
-
-    * **Inefficient Scaling:** Managed instance groups are not as easily scalable as GKE for quick load ramp-up and ramp-down.
-
-    * **Limited Distribution:** Load generated will originate from similar IP addresses, unlike real user scenarios.
-
-  * **II. Employ an unmanaged instance group to deploy an image with cURL installed...**
-
-    * **Even less scalable than option I** and has the same distribution issue.
-
-    * **Management Overhead:** Unmanaged instance groups require more effort for configuration and maintenance.
-
-  * **IV. Download a container image of a distributed load testing framework on Cloud Shell...**
-
-    * **Resource Constraints:** Cloud Shell instances have limited resources for extensive load testing.
-
-    * **Sequential Launch:** Launching containers sequentially doesn't reflect realistic traffic patterns.
-
-**References:**
-
-[https://cloud.google.com/architecture/distributed-load-testing-using-gke#build_the_](https://cloud.google.com/architecture/distributed-load-testing-using-gke#build_the_c)[container_image](https://cloud.google.com/architecture/distributed-load-testing-using-gke#build_the_ccontainer_image)
-
-</details>
-
----
-
-### Exam 2 · Q3
-
-**In the process of parsing a log file containing timestamp, account number (string), and transaction amount (number) columns, you aim to efficiently compute the sum of transaction amounts for each unique account number. Which data structure is best suited for this task?**
-
-- IV. A comma-delimited string
-- III. A two-dimensional array
-- I. A linked list
-- II. A hash table
-
-<details><summary>Answer &amp; explanation</summary>
-
-**Correct:** II. A hash table
-
-**II. A hash table**
-
-  * **Efficient Lookups:** Hash tables offer near-constant time lookups based on keys (in this case, the account number). This is critical for quickly finding existing entries or adding new ones as you parse the log file.
-
-  * **Natural Key-Value Fit:** The 'account number' (key) and its corresponding 'total transaction amount' (value) map perfectly to the key-value structure of a hash table.
-
-**Why Other Options Are Less Ideal:**
-
-  * **I. A linked list** Searching for the right account number in a linked list would be linear (O(n)), meaning it gets slower as the number of accounts grows.
-
-  * **III. A two-dimensional array** While an array could work, it's less efficient than a hash table for lookups if the account numbers are not known beforehand or aren't sequential.
-
-  * **IV. A comma-delimited string** Storing data this way would make calculations and lookups extremely inefficient. Strings are not ideal for structured data.
-
-Reference:  
-<https://open4tech.com/array-vs-linked-list-vs-hash-table/>
-
-</details>
-
----
-
-### Exam 2 · Q6
-
-**Your company's development teams wish to incorporate various open-source operating systems into their Docker builds. As images are generated and published in containers within your company's environment, you need to conduct scans for Common Vulnerabilities and Exposures (CVEs) without hindering software development agility. Additionally, you prefer employing managed services whenever possible. What's the best course of action?**
-
-- II. Develop a Cloud Function triggered by code check-ins to perform CVE scans on the code.
-- III. Restrict the usage of non-commercially supported base images within your development environment.
-- I. Activate the Vulnerability scanning feature within Artifact Registry.
-- IV. Utilize Cloud Monitoring to scrutinize Cloud Build's output and detect if a vulnerable version has been utilized.
-
-<details><summary>Answer &amp; explanation</summary>
-
-**Correct:** I. Activate the Vulnerability scanning feature within Artifact Registry.
-
-**I. Activate the Vulnerability scanning feature within Artifact Registry.**
-
-Here's why this stands out as the most suitable option:
-
-  * **Purpose-Built:** Artifact Registry's vulnerability scanning feature (Artifact Analysis) is specifically designed to scan container images for known CVEs. It aligns directly with your core requirement.
-
-  * **Seamless Integration:** It works seamlessly with container images stored in Artifact Registry, fitting naturally into your existing workflow.
-
-  * **Minimal Disruption:** Activating this scanning feature does not require significant changes to the development process, maintaining agility.
-
-  * **Managed Service:** Utilizing this feature within Artifact Registry aligns with your stated preference for managed services.
-
-**Why Other Options are Less Ideal:**
-
-  * **II. Develop a Cloud Function triggered by code check-ins to perform CVE scans on the code.** Code-level CVE scans are important, but they won't identify vulnerabilities introduced by dependencies in the container image.
-
-  * **III. Restrict the usage of non-commercially supported base images within your development environment.** This improves security posture but might be overly restrictive and could hinder development flexibility. Not all vulnerabilities stem from lack of commercial support.
-
-  * **IV. Utilize Cloud Monitoring to scrutinize Cloud Build's output and detect if a vulnerable version has been utilized.** Cloud Monitoring is useful for general logging and alerting but lacks the specialized CVE scanning capabilities.
-
-**References:**  
-[https://docs.docker.com/engine/scan/](https://docs.docker.com/engine/scan/  https://cloud.google.com/container-analysis/docs/os-overview)
-
-[https://cloud.google.com/container-analysis/docs/os-overview](https://docs.docker.com/engine/scan/  https://cloud.google.com/container-analysis/docs/os-overview)
-
-</details>
-
----
-
-### Exam 2 · Q11
-
-**As part of updating Cloud Build steps to align with best practices, you're tasked with integrating a vulnerability scan for the built container image. The scan results should seamlessly integrate into your Google Cloud deployment pipeline without causing disruptions to other teams' processes. What's the recommended approach?**
-
-- III. Enable the Container Scanning API in Artifact Registry to scan the built container images for vulnerabilities.
-- IV. Integrate Artifact Registry with your Aqua Security instance to perform vulnerability scans on the built container images.
-- II. Upload the built container images to your Docker Hub instance and conduct vulnerability scans.
-- I. Enable Binary Authorization and configure it to attest that no vulnerabilities exist in the container image.
-
-<details><summary>Answer &amp; explanation</summary>
-
-**Correct:** III. Enable the Container Scanning API in Artifact Registry to scan the built container images for vulnerabilities.
-
-**Correct Option:**
-
-**III. Enable the Container Scanning API in Artifact Registry to scan the built container images for vulnerabilities.**
-
-**Explanation:**
-
-  * **Native Integration:** The Container Scanning API is a built-in feature of Artifact Registry, providing a seamless and integrated vulnerability scanning experience within Google Cloud.
-
-  * **Minimal Disruption:** Adding a vulnerability scan in Artifact Registry is unlikely to disrupt other teams' workflows, as it's a natural extension of storing images.
-
-  * **Actionable Results:** Container Scanning can be configured to generate findings viewable in Security Command Center, providing insights and the ability to potentially block deployments based on vulnerability severity.
-
-**Why other options are less ideal:**
-
-  * **I. Binary Authorization:** While critical, Binary Authorization relies on attestations. Vulnerability scanning would be the mechanism to generate such attestations but isn't a vulnerability scanner itself.
-
-  * **II. Docker Hub Scanning:** This involves pushing images to an external repository and adds another dependency outside of GCP.
-
-  * **IV. Aqua Security Integration:** While Aqua Security is a robust tool, it introduces another external system to manage and adds complexity to your pipeline.
-
-**References:**  
-<https://cloud.google.com/container-analysis/docs/automated-scanning-howto#view_the_image_vulnerabilities>
-
-</details>
-
----
-
-### Exam 2 · Q17
-
-**You are monitoring a web application deployed on Google Kubernetes Engine, developed in Go. An increase in CPU and memory usage has been observed. How can you determine which sections of the source code are consuming the most CPU and memory resources?**
-
-- III. Integrate OpenTelemetry and Trace export packages into your application to create the trace provider. Examine the latency data for your application on the Trace overview page to identify bottleneck areas.
-- IV. Develop a Cloud Logging query to collect the web application's logs. Create a Python script to compute the difference between the timestamps from the beginning and end of the application's longest functions to identify time-intensive functions.
-- I. Install the Snapshot Debugger agent in your VM. Capture debug snapshots of the functions with the longest execution time. Analyze the call stack frame to identify the local variables at that level in the stack.
-- II. Incorporate the Cloud Profiler package into your application and initialize the Profiler agent. Review the generated flame graph in the Google Cloud console to pinpoint time-intensive functions.
-
-<details><summary>Answer &amp; explanation</summary>
-
-**Correct:** II. Incorporate the Cloud Profiler package into your application and initialize the Profiler agent. Review the generated flame graph in the Google Cloud console to pinpoint time-intensive functions.
-
-**Correct Answer:**
-
-  * **II. Incorporate the Cloud Profiler package into your application and initialize the Profiler agent. Review the generated flame graph in the Google Cloud console to pinpoint time-intensive functions.**
-
-**Justification:**
-
-  * **Specific to Application Profiling:** Cloud Profiler is a continuous profiling tool designed explicitly to identify performance bottlenecks in applications running on production environments like Google Kubernetes Engine.
-
-  * **Optimized for GKE:** It has seamless integration with GKE, minimizing setup complexity.
-
-  * **Flame Graphs:** Flame graphs are an effective visual representation for pinpointing resource-heavy code sections, making analysis efficient.
-
-**Why Other Options Are Less Suitable:**
-
-  * **I. Install the Snapshot Debugger agent in your VM...**
-
-    * **Debugging vs. Profiling:** Snapshot Debugger is primarily a debugging tool. While it can provide insights into code execution, it's less tailored for continuous resource usage monitoring.
-
-    * **Overhead:** Introducing a debugger can add overhead to a production environment.
-
-  * **III. Integrate OpenTelemetry and Trace export packages...**
-
-    * **Focus on Tracing:** OpenTelemetry is excellent for distributed tracing, which primarily tracks request flows across systems. It's less direct for pinpointing CPU or memory-heavy code sections within the application itself.
-
-  * **IV. Develop a Cloud Logging query to collect the web application's logs...**
-
-    * **Manual and Time-Consuming:** Analyzing logs manually can be effective but is often tedious for pinpointing performance issues. Profilers are more efficient for this specific task.
-
-**References:**
-
-[https://cloud.google.com/profiler/docs](https://cloud.google.com/profiler/docs  https://cloud.google.com/profiler/docs/about-profiler#profiling_agent  https://cloud.google.com/profiler/docs/about-profiler#environment_and_languages)
-
-[https://cloud.google.com/profiler/docs/about-profiler#profiling_agent](https://cloud.google.com/profiler/docs  https://cloud.google.com/profiler/docs/about-profiler#profiling_agent  https://cloud.google.com/profiler/docs/about-profiler#environment_and_languages)
-
-[https://cloud.google.com/profiler/docs/about-profiler#environment_and_languages](https://cloud.google.com/profiler/docs  https://cloud.google.com/profiler/docs/about-profiler#profiling_agent  https://cloud.google.com/profiler/docs/about-profiler#environment_and_languages)
-
-</details>
-
----
-
-### Exam 2 · Q20
-
-**While employing Cloud Build to build and test application source code stored in Cloud Source Repositories, you encounter a requirement for a build tool that isn't available in the Cloud Build environment. What's the recommended course of action?**
-
-- III. Embed the binary in your Cloud Source Repositories repository and reference it in your build scripts.
-- IV. Request the addition of the binary to the Cloud Build environment by submitting a feature request via the Cloud Build public Issue Tracker.
-- II. Develop a custom cloud builder image and specify it in your build steps.
-- I. Fetch the binary from the internet during the build process.
-
-<details><summary>Answer &amp; explanation</summary>
-
-**Correct:** II. Develop a custom cloud builder image and specify it in your build steps.
-
-**II. Develop a custom cloud builder image and specify it in your build steps.**
-
-**Explanation:**
-
-  * **Customization:** Creating a custom cloud builder image gives you complete control over the tools and libraries available in the build environment.
-
-  * **Reproducibility:** The image ensures that builds are consistent and independent of changes in default Cloud Build environments.
-
-  * **Maintainability:** You manage the build tool's installation and version within the image.
-
-**Why Other Options Are Less Ideal:**
-
-  * **I. Fetch the binary from the internet during the build process.** This introduces potential security risks, network dependency, and could make builds less reproducible if the external source changes.
-
-  * **III. Embed the binary in your Cloud Source Repositories repository and reference it in your build scripts.** Bundling a large binary with your source code can increase repository size and potentially complicate build scripts.
-
-  * **IV. Request the addition of the binary...** This is a viable long-term option, but it doesn't give you immediate control and might not be possible if the tool isn't widely used.
-
-**Reference:**
-
-<https://cloud.google.com/cloud-build/docs/configuring-builds/use-community-and-custom-builders#creating_a_custom_builder>
-
-</details>
-
----
-
-### Exam 2 · Q26
-
-**In response to a surge in errors within an application operating on Cloud Run within your production environment, configured to handle messages from Pub/Sub topic A, process them, and then forward them to topic B, what steps should you take to identify the error's cause, utilizing mock messages for testing?**
-
-- IV. Utilize the Google Cloud console to generate mock messages for topic A. Adjust the application's logging level to DEBUG or INFO, then analyze the logs for diagnostic information.
-- III. Set up the Pub/Sub emulator locally. Redirect the production application to interact with local Pub/Sub topics. Generate mock messages for topic A and analyze the resulting logs.
-- II. Utilize the gcloud CLI to generate mock messages for topic A. Adjust the application's logging level to DEBUG or INFO, then analyze the logs for insights.
-- I. Install the Pub/Sub and Cloud Run emulators on your local system. Deploy the application locally, adjusting the logging level to DEBUG or INFO. Generate mock messages for topic A and analyze the application logs.
-
-<details><summary>Answer &amp; explanation</summary>
-
-**Correct:** I. Install the Pub/Sub and Cloud Run emulators on your local system. Deploy the application locally, adjusting the logging level to DEBUG or INFO. Generate mock messages for topic A and analyze the application logs.
-
-The most effective approach to identify the error's cause in your Cloud Run application using mock messages is:
-
-**I. Install the Pub/Sub and Cloud Run emulators on your local system. Deploy the application locally, adjusting the logging level to DEBUG or INFO. Generate mock messages for topic A and analyze the application logs.**
-
-Here's why this approach is the best:
-
-  * **Isolated testing environment:** The emulators allow you to replicate the production environment locally, isolating the issue and eliminating potential interference from other production components.
-
-  * **Controlled testing:** You have complete control over the mock messages generated, enabling you to reproduce specific scenarios that trigger the errors.
-
-  * **Detailed logging:** Adjusting the logging level provides granular insights into the application's behavior during message processing, helping pinpoint the root cause of the errors.
-
-  * **Efficient debugging:** Debugging locally is generally faster and more convenient than troubleshooting in a production environment.
-
-Let's analyze why the other options aren't as suitable:
-
-  * **II. Utilize the gcloud CLI to generate mock messages for topic A.** While this allows you to generate mock messages, it doesn't provide an isolated testing environment, potentially making it difficult to isolate the issue.
-
-  * **III. Set up the Pub/Sub emulator locally. Redirect the production application to interact with local Pub/Sub topics.** This approach involves modifying the production application's configuration, which could introduce risks and disruptions to the live environment.
-
-  * **IV. Utilize the Google Cloud console to generate mock messages for topic A.** Similar to option II, this lacks an isolated testing environment and might not be the most efficient way to reproduce and diagnose the errors.
-
-**By installing the emulators and testing locally, you create a safe and controlled environment to thoroughly investigate the errors and identify their root cause without impacting the production system.**
+  * `gcloud app deploy` targets App Engine. [Google Cloud CLI — Deploy to App Engine](https://docs.cloud.google.com/sdk/gcloud/reference/app/deploy)
 
 </details>
 
@@ -841,1211 +865,1786 @@ Let's analyze why the other options aren't as suitable:
 
 ### Exam 2 · Q28
 
-**After integrating a new application with OpenTelemetry, you aim to monitor the latency of your application requests within Trace. Your goal is to guarantee that a particular request is consistently traced. What is the recommended course of action?**
+Your company uses Google Workspace and runs an internal event-planning web app on a single Compute Engine VM. Employees need to sign in with their company accounts from any location, including outside the corporate network. How should you configure access?
 
-- III. Employ the Trace API to assign custom attributes to the trace.
-- II. Develop a custom script to continuously send requests of this type from your development project.
-- I. Allow a 10-minute interval to confirm that Trace automatically captures these specific requests.
-- IV. Append the X-Cloud-Trace-Context header to the request with the correct parameters.
+- A. Assign the VM a public IP address and configure an ingress firewall rule that accepts traffic only from the corporate proxy’s IP address.
+- B. Assign the VM a public IP address, allow internet traffic, and share a randomly generated subdomain with employees.
+- C. Put an external Application Load Balancer with an HTTPS frontend in front of the VM. Enable Identity-Aware Proxy (IAP) on the backend service and grant access to the company’s Google Workspace domain.
+- D. Establish a site-to-site VPN between the corporate network and the VM’s VPC. Configure routing and firewall rules on both networks.
 
 <details><summary>Answer &amp; explanation</summary>
 
-**Correct:** IV. Append the X-Cloud-Trace-Context header to the request with the correct parameters.
+**Correct:** C. Put an external Application Load Balancer with an HTTPS frontend in front of the VM. Enable Identity-Aware Proxy (IAP) on the backend service and grant access to the company’s Google Workspace domain.
 
-**IV. Append the X-Cloud-Trace-Context header to the request with the correct parameters.**
+**Correct Answer**
 
-Here's why:
+**C. Put an external Application Load Balancer with an HTTPS frontend in front of the VM. Enable Identity-Aware Proxy (IAP) on the backend service and grant access to the company’s Google Workspace domain.**
 
-  * **Forced Tracing:** The `X-Cloud-Trace-Context` header directly instructs Cloud Trace to include the specific request in its traces. This ensures the desired request is traced regardless of other factors or sampling configurations.
+**Exam Reasoning Explanation**
 
-Here's why the other options are less ideal:
+Employees need to prove their identity even when connecting from outside the office. The external HTTPS frontend makes the app reachable, and IAP requires users to sign in and checks whether their accounts are authorized before forwarding requests to the VM.
 
-  * **I. Waiting:** Traces might not automatically capture the request, especially if sampling is in place or the request volume is low.
+**Key Exam Clues**
 
-  * **II. Scripting:** While a script could help, it's not the most efficient way to force tracing for a specific request type.
+  * **Company accounts** identifies the Google Workspace identities the app should accept.
 
-  * **III. Custom Attributes:** Adding attributes helps provide context but doesn't guarantee the request is traced.
+  * **From any location** means access must work independently of the employee’s source IP.
 
-References:
+  * **Single Compute Engine VM** can serve as the application backend behind the load balancer.
 
-<https://cloud.google.com/trace/docs/setup#force-trace>
+**Why This Is Correct**
+
+Enable IAP on the load balancer’s Compute Engine backend service. Grant the company’s Workspace domain the **IAP-secured Web App User** role (`roles/iap.httpsResourceAccessor`) on that backend. Restrict direct access to the VM’s application port so requests pass through the IAP-protected path.
+
+**Why the Other Options Are Not the Best Fit**
+
+  * **Option A — Violates Requirement.** A proxy IP allowlist checks the request’s network source. It neither verifies the employee’s Workspace identity nor supports users connecting directly from elsewhere.
+
+  * **Option B — Incorrect.** A randomly generated hostname can be shared or discovered. Anyone who knows it can reach the publicly exposed app without proving they are an employee.
+
+  * **Option D — Different Use Case.** A site-to-site VPN connects two networks. It provides a route from the corporate network to the VPC, while the app still needs a way to authenticate individual employees.
+
+**Exam Trap**
+
+An internet-reachable URL and an employee-only application can coexist. The load balancer exposes the HTTPS endpoint, and IAP enforces who can use it.
+
+**Foundation Concept**
+
+Authentication establishes who signed in. Authorization determines whether that identity has access to the protected application. IAP applies both checks before forwarding the request.
+
+**Real-World Connection**
+
+An employee opening the event planner from home signs in with their corporate Google account. A visitor opening the same URL with a personal account is denied by the IAP policy.
+
+**Memory Hook**
+
+Workspace sign-in → IAP access check → application.
+
+**30-Second Exam Takeaway**
+
+When remote employees need to sign in to a Compute Engine web app with Google Workspace accounts, put an IAP-protected HTTPS endpoint in front of the VM and grant access to the intended Workspace identities.
+
+**Official References**
+
+  * Enable IAP on a Compute Engine backend and grant access to a Workspace domain. [ Enable IAP for Compute Engine](https://docs.cloud.google.com/iap/docs/enabling-compute-howto)
+
+  * Protect the application-serving port from direct requests that can bypass IAP. [ Identity-Aware Proxy overview](https://docs.cloud.google.com/iap/docs/concepts-overview)
+
+  * Filter inbound traffic by source IP range. [ VPC firewall rules](https://docs.cloud.google.com/firewall/docs/firewalls)
+
+  * Connect networks using site-to-site IPsec. [ Cloud VPN overview](https://docs.cloud.google.com/network-connectivity/docs/vpn/concepts/overview)
 
 </details>
 
 ---
 
-### Exam 2 · Q48
+### Exam 2 · Q32
 
-**Your API backend operates across multiple cloud providers, and you need to analyze the network latency of your API. Which two actions should you take? (Select two.)**
+Your team uses Cloud Build to promote a Node.js application on App Engine from staging to production. The application uses photos organized in several directories in the `webphotos-staging` Cloud Storage bucket. The photos must be available in `webphotos-prod` when the production release goes live. You want to automate the transfer, and the promotion step uses Cloud Build’s default dependency ordering.
 
-- I. Utilize Zipkin collector to gather data efficiently.
-- V. Employ Cloud Profiler to identify performance bottlenecks and generate reports.
-- IV. Leverage Cloud Debugger to analyze network latency issues.
-- II. Implement Fluentd agent to collect data seamlessly.
-- III. Use Cloud Trace for generating comprehensive latency reports.
+You’re considering these two build steps.
+
+**Step 1**
+    
+          1.  - name: 'gcr.io/cloud-builders/gcloud'
+      2.   args: ['storage', 'cp', '--recursive', 'gs://webphotos-staging', 'gs://webphotos-prod']
+      3.   waitFor: ['-']
+
+**Step 2**
+    
+          1.  - name: 'gcr.io/cloud-builders/gcloud'
+      2.   args: ['cp', '-A', 'gs://webphotos-staging', 'gs://webphotos-prod']
+      3.   waitFor: ['-']
+
+What should you do?
+
+- A. Add Step 1 to `cloudbuild.yaml` before the production promotion step.
+- B. Configure the application’s startup command in `app.yaml` to move the photos from `webphotos-staging` to `webphotos-prod`.
+- C. Add Step 2 to `cloudbuild.yaml` before the production promotion step.
+- D. Manually copy the photos from `webphotos-staging` to `webphotos-prod` before each promotion.
 
 <details><summary>Answer &amp; explanation</summary>
 
-**Correct:** I. Utilize Zipkin collector to gather data efficiently. **|** III. Use Cloud Trace for generating comprehensive latency reports.
+**Correct:** A. Add Step 1 to `cloudbuild.yaml` before the production promotion step.
 
-* **I. Utilize Zipkin collector to gather data efficiently.**
+**Correct Answer**
 
-    * **Distributed Tracing:** Zipkin is designed explicitly for tracing requests across distributed systems, including those spanning multiple cloud providers. It's compatible with various frameworks and protocols.
+**A. Add Step 1 to**`**cloudbuild.yaml**`**before the production promotion step.**
 
-    * **Latency Analysis:** Zipkin captures detailed timing data about each "span" within a request, crucial for network latency analysis.
+**Exam Reasoning Explanation**
 
-  * **III. Use Cloud Trace for generating comprehensive latency reports.**
+Make the photo copy part of the release pipeline. The recursive copy transfers objects across all the source directories. The promotion step waits for earlier steps to succeed, so a failed copy blocks the release.
 
-    * **Trace Analysis:** Cloud Trace ingests trace data (including from Zipkin) and provides powerful visualization and analysis tools specifically tailored to investigating latency issues.
+**Key Exam Clues**
 
-    * **Cross-Cloud Visibility:** If parts of your backend are on GCP, Cloud Trace will integrate with them natively.
+  * **Several directories** calls for a recursive copy.
 
-**Why Other Options Are Less Ideal**
+  * **Available when the production release goes live** makes the transfer a prerequisite for promotion.
 
-  * **II. Implement Fluentd agent ...** While Fluentd is a versatile log aggregator, it's not focused on distributed tracing. It would require custom processing to extract the latency data you need.
+  * **Automate the transfer** points to the existing Cloud Build pipeline.
 
-  * **IV. Leverage Cloud Debugger ...** Debugger is primarily for debugging running code, not for tracing distributed request paths and measuring network time specifically.
+**Why This Is Correct**
 
-  * **V. Employ Cloud Profiler ...** Profiler focuses on code-level performance issues, not end-to-end network latency.
+The `gcloud` builder runs `gcloud storage cp --recursive` to copy the photos between buckets. Give the build service account permission to read and list source objects and write destination objects. The command copies the photos while keeping the staging objects available.
 
-**Reference:**
+**Why the Other Options Are Not the Best Fit**
 
-[https://cloud.google.com/trace/docs/zipkin](https://cloud.google.com/trace/docs/zipkin  https://cloud.google.com/trace/docs/zipkin#frequently_asked_questions)
+  * **Option B — Different Use Case.** App Engine startup runs when application instances start. That puts the transfer in the application lifecycle, where it could run repeatedly, and moving the photos would remove the staging copies.
 
-[https://cloud.google.com/trace/docs/zipkin#frequently_asked_questions](https://cloud.google.com/trace/docs/zipkin  https://cloud.google.com/trace/docs/zipkin#frequently_asked_questions)
+  * **Option C — Incorrect.** The arguments invoke `gcloud cp`, which lacks the required `storage` command group. In `gcloud storage cp`, `-A` copies all object versions. Recursion requires `--recursive`.
 
-**⚠️ Note:** Cloud Trace still accepts Zipkin data, but Zipkin is a legacy path: OpenTelemetry (which absorbed OpenCensus) is now the recommended instrumentation. If an OpenTelemetry option is offered, prefer it over Zipkin. Cloud Debugger was shut down in 2023.
+  * **Option D — Technically Possible but Not Best.** A manual copy can make the photos available, but it leaves an operator responsible for completing the same prerequisite on every release.
+
+**Exam Trap**
+
+`waitFor: ['-']` starts the copy step when the build starts. The **promotion step’s** default dependency behavior makes it wait for the copy to succeed.
+
+**Foundation Concept**
+
+A release dependency needs two things: a step that prepares it and a dependency rule that prevents promotion until preparation succeeds.
+
+**Real-World Connection**
+
+If the build service account loses write access to `webphotos-prod`, the copy step fails. The production promotion waits for a successful build run with the required access restored.
+
+**Memory Hook**
+
+Copy release assets first. Promote after the copy succeeds.
+
+**30-Second Exam Takeaway**
+
+When production needs Cloud Storage assets at launch, add a recursive bucket-to-bucket copy to the release pipeline and make successful completion a prerequisite for promotion.
+
+**Official References**
+
+  * Verify `--recursive` and distinguish it from `-A`. [Google Cloud CLI — gcloud storage cp](https://docs.cloud.google.com/sdk/gcloud/reference/storage/cp)
+
+  * Confirm the current equivalent of `gsutil cp`. [ Transition from gsutil to gcloud storage](https://docs.cloud.google.com/storage/docs/gsutil-transition-to-gcloud)
+
+  * Verify step ordering and the meaning of `waitFor`. [Configure Cloud Build step order](https://docs.cloud.google.com/build/docs/configuring-builds/configure-build-step-order)
+
+  * Verify when an App Engine startup command runs. [ App Engine ](https://docs.cloud.google.com/appengine/docs/standard/reference/app-yaml?utm_source=chatgpt.com)[app.yaml reference](https://docs.cloud.google.com/appengine/docs/standard/reference/app-yaml)
 
 </details>
 
 ---
 
-### Exam 2 · Q51
+### Exam 2 · Q53
 
-**Your team is responsible for crafting services operating on Google Kubernetes Engine. Storing your team's code in a GitHub repository, you're aiming to swiftly pinpoint bugs in the code prior to deployment to production. Your objective is to streamline developer feedback and optimize the process through automation. What's the recommended course of action?**
+Your team develops services for Google Kubernetes Engine (GKE) and keeps its code in an existing Cloud Source Repositories repository. You want to automate pre-production validation so developers receive fast feedback on code defects.
 
-- III. Leverage Spinnaker to automate the deployment of container images to the production environment.
-- IV. Employ Cloud Build to automate the creation of container images from code, initiated by forked versions.
-- I. Employ Spinnaker to automate the creation of container images from code, triggered by Git tags.
-- II. Utilize Cloud Build to automate the creation of container images from code, activated by Git tags.
+Which automation should you implement?
+
+- A. Configure Cloud Build to build container images when matching Git tags are pushed to the repository.
+- B. Configure Spinnaker to deploy container images automatically to the production environment.
+- C. Configure Cloud Build to build container images automatically from forks of the repository.
+- D. Configure Spinnaker to build container images when matching Git tags are pushed to the repository.
 
 <details><summary>Answer &amp; explanation</summary>
 
-**Correct:** II. Utilize Cloud Build to automate the creation of container images from code, activated by Git tags.
+**Correct:** A. Configure Cloud Build to build container images when matching Git tags are pushed to the repository.
 
-**II. Utilize Cloud Build to automate the creation of container images from code, activated by Git tags.**
+**Correct Answer**
 
-Here's why:
+**A. Configure Cloud Build to build container images when matching Git tags are pushed to the repository.**
 
-  * **Focus on Pre-Deployment Testing:** The goal here is to catch bugs **before** code reaches production. Cloud Build excels at automating image creation, a key part of a pre-deployment testing and validation pipeline.
+**Exam Reasoning Explanation**
 
-  * **Git Tag Integration:** Tagging in source control often signifies a release candidate. Using Git tags to trigger Cloud Build ensures the image built reflects a potentially releasable state of your code, ideal for testing.
+The team needs a continuous integration workflow that validates a specific source revision before production deployment. Cloud Build supports tag-push triggers for Cloud Source Repositories. The triggered build can run automated tests and package the image only after validation succeeds.
 
-  * **Streamlined Workflow:** Cloud Build offers a well-integrated workflow for building container images directly from connected repositories such as GitHub, promoting efficiency for developers.
+**Key Exam Clues**
 
-Let's analyze why other options are less optimal:
+  * **“Existing Cloud Source Repositories repository”** identifies a source that Cloud Build can integrate with directly.
 
-  * **I. Employ Spinnaker...** Spinnaker is primarily a continuous delivery (CD) platform focused on deployment automation. While it can integrate image building tasks, its strength lies in managing deployments, not pre-deployment testing feedback.
+  * **“Before production deployment”** places validation in the build and test stage.
 
-  * **III. Leverage Spinnaker...** Again, Spinnaker's core competency is deployment, making it less ideal for the bug-identification stage that happens earlier in the pipeline.
+  * **“Fast feedback”** favors a repository event that starts validation automatically.
 
-  * **IV. Employ Cloud Build...forked versions.** Building images from forked versions could introduce inconsistencies and make it harder to track the connection between code and image for testing purposes. Using Git tags provides a more controlled and predictable workflow.
+**Why This Is Correct**
 
-**⚠️ Note:** For fast developer feedback, building and testing on every commit or push is the usual practice; Git tags normally mark releases. The real lesson is Cloud Build (CI) rather than Spinnaker (CD).
+Configure a Cloud Build trigger for a tag pattern such as `candidate-*`. In the build configuration, run tests before the image build and publish steps. A failed test fails the build, and developers can inspect the results in the build logs.
+
+**Why the Other Options Are Not the Best Fit**
+
+  * **Option B — Violates Requirement.** Automating production deployment handles release delivery. As described, the pipeline lacks a validation step that catches defects before deployment.
+
+  * **Option C — Incorrect.** The native Cloud Source Repositories integration supports branch-push and tag-push events. Creating a fork is not a trigger event. A fork would need to be connected as a source and configured with a supported trigger.
+
+  * **Option D — Technically Possible but Not Best.** Spinnaker can orchestrate a release and integrate with a CI system such as Cloud Build. Cloud Build already provides the repository trigger and build execution needed here.
+
+**Exam Trap**
+
+A successful image build can catch compilation or packaging failures. Behavioral defects require automated tests in the build configuration. If developers also need feedback on ordinary commits, configure a branch-push trigger for those changes.
+
+**Foundation Concept**
+
+Continuous integration validates a source revision and produces a tested artifact. Continuous delivery takes that artifact through the release process.
+
+**Real-World Connection**
+
+A developer pushes the tag `candidate-2.4.0`. Cloud Build checks out that revision and runs unit and integration tests. If the tests pass, it builds and publishes an image that a later GKE deployment can use.
+
+**Memory Hook**
+
+The Git event starts validation. Passing tests let the artifact move forward.
+
+**30-Second Exam Takeaway**
+
+Use Cloud Build triggers to automate builds and tests before deploying to GKE. For an existing Cloud Source Repositories repository, use tag pushes for release candidates and branch pushes when you want feedback on ordinary commits.
+
+**Official References**
+
+  * [Google Cloud — Automate builds from Cloud Source Repositories ](https://docs.cloud.google.com/source-repositories/docs/integrating-with-cloud-build)
+
+  * [Google Cloud — Cloud Build triggers and repository availability ](https://docs.cloud.google.com/build/docs/triggers)
+
+  * [**Google Cloud — GitOps-style continuous delivery with Cloud Build and GK**](https://docs.cloud.google.com/kubernetes-engine/docs/tutorials/gitops-cloud-build)
+
+  * [Spinnaker — Continuous integration system integrations ](https://spinnaker.io/docs/setup/other_config/ci/)
+
+**⚠️ Note:** "Fast feedback on code defects" usually means building and testing on every push, with a branch-push trigger. Git tags normally mark release candidates. A is still the best option offered: the real lesson is Cloud Build (CI, with tests in the build) over Spinnaker (CD), and repository events over forks.
 
 </details>
 
 ---
 
-### Exam 2 · Q54
+### Exam 2 · Q56
 
-**In the process of adding unit tests to your application, you aim to assert that published Pub/Sub messages are processed by your subscriber in the correct order. Your priority is to ensure the unit tests are cost-effective and reliable. What approach should you take?**
+Your team uses Visual Studio Code and IntelliJ IDEA. You want to make it easier for developers to build, test, and debug applications for Google Kubernetes Engine (GKE) from their existing IDEs.
 
-- IV. Utilize the Pub/Sub emulator for testing purposes.
-- II. Establish a topic and subscription for each tester.
-- I. Implement a mocking framework for testing.
-- III. Introduce a filter by tester to the subscription.
+Which tool should you use?
+
+- A. Use Cloud Shell Editor to edit application code and Kubernetes configuration files in the browser.
+- B. Use a Gemini Enterprise Agent Platform Workbench instance to process data and deploy machine learning models.
+- C. Install Cloud Code in VS Code and IntelliJ IDEA to develop and debug applications for GKE.
+- D. Use the Cloud Shell terminal to manage Google Cloud infrastructure and applications from the command line.
 
 <details><summary>Answer &amp; explanation</summary>
 
-**Correct:** IV. Utilize the Pub/Sub emulator for testing purposes.
+**Correct:** C. Install Cloud Code in VS Code and IntelliJ IDEA to develop and debug applications for GKE.
 
-Here's the breakdown of why the best option is:
+**Correct Answer**
 
-**IV. Utilize the Pub/Sub emulator for testing purposes.**
+**C. Install Cloud Code in VS Code and IntelliJ IDEA to develop and debug applications for GKE.**
 
-Here's why this approach is the most suitable:
+**Exam Reasoning Explanation**
 
-  * **Cost-Effectiveness:** The Pub/Sub emulator runs locally, eliminating costs associated with using the actual Google Cloud Pub/Sub service during testing.
+The deciding requirement is integration with the team’s existing IDEs. Cloud Code provides a VS Code extension and an IntelliJ plugin that bring Kubernetes development workflows into both editors.
 
-  * **Isolation:** The emulator provides a controlled testing environment, allowing you to focus on message order verification without external interference.
+**Key Exam Clues**
 
-  * **Control:** You can easily manipulate message order and timing in the emulator, enabling thorough testing of your subscriber's logic.
+  * **“Visual Studio Code and IntelliJ IDEA”** identifies the two environments the tool must support.
 
-  * **Reliability:** The emulator offers a consistent and predictable environment for unit testing, enhancing test reliability.
+  * **“Build, test, and debug applications for GKE”** points to Kubernetes-aware development tooling.
 
-**Why Other Options Are Less Ideal:**
+  * **“From their existing IDEs”** makes local IDE integration the deciding factor.
 
-  * **I. Implement a mocking framework for testing.**
+**Why This Is Correct**
 
-    * Mocking can be useful for certain aspects of subscriber testing but may struggle to fully replicate Pub/Sub behavior and message ordering in a complex system.
+Cloud Code helps developers edit Kubernetes manifests, run and deploy applications to a Kubernetes cluster, and debug them from the IDE. The team can use the same workflow with GKE while keeping its existing editor choices.
 
-  * **II. Establish a topic and subscription for each tester.**
+**Why the Other Options Are Not the Best Fit**
 
-    * This approach introduces provisioning and management overhead within the production Pub/Sub service and can become costly with a large number of testers.
+  * **Option A — Technically Possible but Not Best.** Cloud Shell Editor supports browser-based development and includes Cloud Code. Using the browser editor does not add the integration to the team’s existing VS Code and IntelliJ installations.
 
-  * **III. Introduce a filter by tester to the subscription.**
+  * **Option B — Different Use Case.** Agent Platform Workbench provides Jupyter-based environments for data science and machine learning workflows. It does not supply the required GKE development integration for the two IDEs.
 
-    * Filtering adds complexity and may not be a sca
+  * **Option D — Different Use Case.** Cloud Shell provides a browser-accessible terminal for commands such as `gcloud` and `kubectl`. The terminal alone does not provide in-IDE development and debugging.
+
+**Exam Trap**
+
+Cloud Shell Editor and Cloud Code overlap because the editor includes Cloud Code. Identify where the team wants to work. Here, both development environments are already in use.
+
+**Foundation Concept**
+
+Cloud Code is the IDE integration. Cloud Shell is the hosted command-line environment, and Cloud Shell Editor is its browser-based editor.
+
+**Real-World Connection**
+
+One developer uses VS Code and another uses IntelliJ IDEA. Both install Cloud Code and use the project’s Kubernetes manifests to run and debug the same service on a GKE development cluster.
+
+**Memory Hook**
+
+For GKE development inside VS Code or IntelliJ, think Cloud Code.
+
+**30-Second Exam Takeaway**
+
+When a question asks for Kubernetes development and debugging in an existing IDE, choose Cloud Code. Choose Cloud Shell for terminal-based administration or Cloud Shell Editor for a browser-based workspace.
+
+**Official References**
+
+  * [Google Cloud — Cloud Code extensions and supported IDEs ](https://docs.cloud.google.com/code/docs)
+
+  * [Google Cloud — Cloud Shell and Cloud Shell Editor ](https://docs.cloud.google.com/shell/docs)
+
+  * [Google Cloud — Introduction to Agent Platform Workbench ](https://docs.cloud.google.com/gemini-enterprise-agent-platform/notebooks/workbench/introduction)
 
 </details>
 
 ---
 
-### Exam 2 · Q58
+### Exam 3 · Q2
 
-**You are preparing to test the Pub/Sub integration of your application, which reads credit card data from a Pub/Sub subscription. After completing code and unit testing, what is the recommended approach for testing the Pub/Sub integration before deploying to Google Cloud?**
+Your Cloud Run service calls a custom authentication service and stores transactional data in Spanner. You need to verify that the application can sustain **5,000 read transactions per second** and **1,000 write transactions per second**. The load-testing infrastructure must scale automatically, and you need to identify which component causes delays under load.
 
-- IV. Establish a service for message publication and deploy the Pub/Sub emulator. Publish a predefined set of testing messages from the publishing service to the emulator for testing
-- III. Implement a service for message publication and deploy the Pub/Sub emulator. Capture the messages from Pub/Sub in the production environment and publish them to the emulator for testing.
-- II. Set up a service to publish messages to your application. Capture the messages from Pub/Sub in the production environment and replay them through the publishing service for testing.
-- I. Develop a service for message publication and deploy the Pub/Sub emulator. Generate random content in the publishing service and publish it to the emulator for testing.
+Which approach should you use?
+
+- A. Use Cloud Scheduler and Cloud Tasks to generate 60,000 task executions per minute for 10 minutes. Analyze the results in Cloud Monitoring.
+- B. Launch a single Compute Engine VM from a Cloud Marketplace LAMP image. Generate test traffic with ApacheBench and investigate latency with Cloud Trace.
+- C. Deploy a request-generating test harness to Cloud Run. Use VPC Flow Logs in Cloud Logging to investigate performance.
+- D. Run distributed load tests with Locust or Apache JMeter on an autoscaling Google Kubernetes Engine (GKE) cluster. Use Cloud Trace to identify bottlenecks.
 
 <details><summary>Answer &amp; explanation</summary>
 
-**Correct:** IV. Establish a service for message publication and deploy the Pub/Sub emulator. Publish a predefined set of testing messages from the publishing service to the emulator for testing
+**Correct:** D. Run distributed load tests with Locust or Apache JMeter on an autoscaling Google Kubernetes Engine (GKE) cluster. Use Cloud Trace to identify bottlenecks.
 
-**IV. Establish a service for message publication and deploy the Pub/Sub emulator. Publish a predefined set of testing messages from the publishing service to the emulator for testing**
+**Correct Answer**
 
-Here's the reasoning:
+**D. Run distributed load tests with Locust or Apache JMeter on an autoscaling Google Kubernetes Engine (GKE) cluster. Use Cloud Trace to identify bottlenecks.**
 
-  * **Isolation:** Using the Pub/Sub emulator within a local or isolated testing environment protects your production environment from unintended consequences and experimental data.
+**Exam Reasoning Explanation**
 
-  * **Control:** Predefined test messages allow you to test specific scenarios, edge cases, and potential error conditions relevant to your credit card processing logic.
+The test needs to generate the required mix of reads and writes without the load generator becoming the bottleneck. Distributed workers on GKE provide scalable test capacity. Cloud Trace shows where sampled requests spend time across the service’s dependencies.
 
-  * **Reproducibility:** Having a controlled set of test messages makes the testing process more reproducible, aiding in debugging and ensuring consistent results.
+**Key Exam Clues**
 
-**Why other options are less ideal:**
+  * **“5,000 read transactions per second”** and **“1,000 write transactions per second”** require measuring successful throughput for each operation separately.
 
-  * **I. Random Content:** While testing with random data can be useful, it might not cover all the important scenarios for your credit card data processing.
+  * **“Must scale automatically”** applies to the load generators as well as the infrastructure hosting them.
 
-  * **II & III. Using Production Messages:** Relying on messages from production introduces these risks:
+  * **“Which component causes delays”** calls for timing data from individual steps along the request path.
 
-    * **Data Exposure:** Sensitive credit card data may be exposed in test environments.
+**Why This Is Correct**
 
-    * **Inconsistency:** Production message patterns might not be suitable for your test cases.
+Configure GKE to scale load-generator Pods and add node capacity as needed. Run the test through the normal authentication path and measure successful transactions, latency, and errors. Instrument the calls to the authentication service and Spanner so Cloud Trace can show how much time each step contributes.
 
-    * **Potential Impact:** Replaying messages could interfere with real production operations.
+**Why the Other Options Are Not the Best Fit**
 
-**Reference:**
+  * **Option A — Technically Possible but Not Best.** A single Cloud Tasks queue dispatches at most 500 tasks per second. The proposed rate of 60,000 per minute would require multiple queues, and the dispatch count alone does not verify successful read and write throughput.
 
-<https://cloud.google.com/pubsub/docs/emulator>
+  * **Option B — Violates Requirement.** ApacheBench can send concurrent requests, and Cloud Trace can help diagnose latency. The single VM still has fixed capacity, so the load generator can become the bottleneck and the test infrastructure cannot autoscale as configured.
+
+  * **Option C — Technically Possible but Not Best.** A Cloud Run test harness can generate requests, but VPC Flow Logs summarize network flows. They do not show how much of an application request was spent in authentication or a Spanner transaction.
+
+**Exam Trap**
+
+Concurrent requests from one machine can produce substantial load. Autoscaling requires the test infrastructure to add capacity as demand increases.
+
+**Foundation Concept**
+
+Load-test results show throughput, latency, and errors across the workload. Distributed traces explain where individual sampled requests spent their time.
+
+**Real-World Connection**
+
+The team ramps both transaction rates toward their targets. If write throughput levels off while latency rises, it compares authentication and Spanner spans to see where requests are waiting.
+
+**Memory Hook**
+
+Scale the generators, count successful transactions, and trace the delays.
+
+**30-Second Exam Takeaway**
+
+Use distributed workers on autoscaling GKE to generate the required read and write mix. Verify successful throughput for each operation and use Cloud Trace spans to isolate bottlenecks.
+
+**Official References**
+
+  * [Google Cloud — Horizontal Pod autoscaling on GKE ](https://docs.cloud.google.com/kubernetes-engine/docs/concepts/horizontalpodautoscaler)
+
+  * [Google Cloud — Distributed tracing on Cloud Run ](https://docs.cloud.google.com/run/docs/trace)
+
+  * [Google Cloud — Cloud Tasks quotas and dispatch limits ](https://docs.cloud.google.com/tasks/docs/quotas)
+
+  * [**Apache HTTP Server — ApacheBench and request concurrency**](https://httpd.apache.org/docs/current/programs/ab.html)
 
 </details>
 
 ---
 
-### Exam 3 · Q8
+### Exam 3 · Q3
 
-**While leveraging Cloud Build for Docker image creation, you're tasked with integrating unit and integration tests into the build process. In the event of a failure, you aim for clear identification of the failing stage in the build history. What's the optimal strategy to achieve this?**
+Your development teams build Docker images using several open-source Linux distributions. You need to scan the finished images for known vulnerabilities when the teams publish them to your company’s registry. You want a managed solution that lets teams keep their existing build workflows and choice of base images.
 
-- IV. Construct a Cloud Build build configuration file featuring distinct cloud builder steps for compiling and executing unit and integration tests.
-- III. Develop a Cloud Build build configuration file to trigger a separate cloud build pipeline dedicated to unit and integration tests.
-- I. Embed RUN commands within the Dockerfile to execute unit and integration tests.
-- II. Craft a Cloud Build build configuration file with a unified build step for compiling unit and integration tests.
+What should you do?
+
+- A. Trigger a Cloud Run function on each source-code check-in and have it scan the repository for CVEs.
+- B. Review Cloud Build output in Cloud Monitoring to determine whether a build used vulnerable software.
+- C. Restrict Docker builds to base images that have commercial support.
+- D. Enable automatic vulnerability scanning with Artifact Analysis for the Artifact Registry repositories where the teams publish their images.
 
 <details><summary>Answer &amp; explanation</summary>
 
-**Correct:** IV. Construct a Cloud Build build configuration file featuring distinct cloud builder steps for compiling and executing unit and integration tests.
+**Correct:** D. Enable automatic vulnerability scanning with Artifact Analysis for the Artifact Registry repositories where the teams publish their images.
 
-**IV. Construct a Cloud Build build configuration file featuring distinct cloud builder steps for compiling and executing unit and integration tests.**
+**Correct Answer**
 
-Let's break down why it's the best choice:
+**D. Enable automatic vulnerability scanning with Artifact Analysis for the Artifact Registry repositories where the teams publish their images.**
 
-  * **Granular Test Stages:** Separate build steps provide a clear demarcation between the unit and integration test stages, making it easier to pinpoint the specific source of a failure.
+**Exam Reasoning Explanation**
 
-  * **Targeted Actions:** Each step can have its own dependencies, configuration, and commands tailored to the type of test being executed.
+The scan must examine the finished image, including the packages inherited from its base image and those added during the build. Artifact Analysis scans new images as they are pushed to Artifact Registry, so teams can keep their existing build workflows.
 
-  * **Readable Build History:** The Cloud Build history will clearly display the success or failure status of each individual test stage.
+**Key Exam Clues**
 
-  * **Flexibility:** You can easily add more test stages or modify the order without affecting the overall build.
+  * **“Finished images”** identifies the built artifact as the scan target.
 
-**Why Other Options Are Less Ideal:**
+  * **“When the teams publish them”** points to automatic scanning on push.
 
-  * **I. Embed RUN commands within the Dockerfile** Cluttering the Dockerfile compromises readability and can create maintenance challenges. Unit and integration tests should ideally be decoupled from the core image build process.
+  * **“Existing build workflows and choice of base images”** favors a managed scanner that supports multiple Linux distributions.
 
-  * **II. Craft a Cloud Build build configuration file ... unified build step** This approach lumps the tests together, hindering your ability to pinpoint the root cause of a failure.
+**Why This Is Correct**
 
-  * **III. Develop a Cloud Build build configuration file to trigger a separate cloud build pipeline ...** This adds unnecessary complexity and potential build time overhead due to managing separate pipelines.
+Enable the Container Scanning API in the project and ensure scanning is enabled for the relevant Artifact Registry repositories. Artifact Analysis checks supported packages in newly pushed images against vulnerability data. It reports findings, including CVE IDs where available, against the image digest.
 
-Ref:
+**Why the Other Options Are Not the Best Fit**
 
-<https://cloud.google.com/build/docs/build-config-file-schema:>
+  * **Option A — Different Use Case.** A source scan can catch some dependency issues early. It cannot reliably establish which operating system packages ended up in the built image.
+
+  * **Option B — Different Use Case.** Build output can show whether a build completed or report findings from a scanner that already ran. Reviewing that output does not scan the image.
+
+  * **Option C — Violates Requirement.** Restricting base images limits the teams’ choices. Commercial support also gives no assurance that a published image has been scanned for known vulnerabilities.
+
+**Exam Trap**
+
+Automatic scanning is keyed to the image digest. Adding a new tag to the same image does not trigger a fresh scan.
+
+**Foundation Concept**
+
+Artifact Registry stores the image. Artifact Analysis reports known vulnerabilities in supported packages. A separate enforcement policy determines whether findings should block deployment.
+
+**Real-World Connection**
+
+One team publishes a Debian-based image and another publishes an Alpine-based image. With automatic scanning enabled, both teams can review findings for supported packages in Artifact Registry after pushing their images.
+
+**Memory Hook**
+
+Push the image to Artifact Registry. Review its findings in Artifact Analysis.
+
+**30-Second Exam Takeaway**
+
+Use Artifact Analysis automatic scanning when you need managed vulnerability checks on images published to Artifact Registry. Check the supported distributions and package types to confirm coverage for your base images.
+
+**Official References**
+
+  * [Google Cloud — Enable automatic vulnerability scanning ](https://docs.cloud.google.com/artifact-analysis/docs/enable-automatic-scanning)
+
+  * [Google Cloud — Container scanning and supported packages ](https://docs.cloud.google.com/artifact-analysis/docs/container-scanning-overview)
+
+  * [Google Cloud — Transition from Container Registry to Artifact Registry ](https://docs.cloud.google.com/artifact-registry/docs/transition/transition-from-gcr)
 
 </details>
 
 ---
 
-### Exam 3 · Q11
+### Exam 3 · Q6
 
-**In the context of developing an online gaming platform on Google Kubernetes Engine (GKE), where users are experiencing extended loading times for specific URL requests, what is the recommended approach to identify performance bottlenecks and pinpoint HTTP requests with significant latency?**
+Your team uses a Git repository, Cloud Build, and Artifact Registry for its CI/CD pipeline. Each new Git tag triggers Cloud Build to run unit tests, build a Docker container image, and publish it to Artifact Registry. The final pipeline stage must release the image to a production Google Kubernetes Engine (GKE) cluster.
 
-- III. Integrate your microservices with the OpenTelemetry tracing package. Update application code to dispatch traces to Trace for thorough inspection and analysis. Generate an analysis report within Trace to evaluate user requests comprehensively.
-- II. Enhance your microservices to log HTTP request methods and URL paths to STDOUT. Utilize the logs router to forward container logs to Cloud Logging. Implement filters within Cloud Logging to assess the latency of user requests across various methods and URL paths.
-- IV. Deploy tcpdump on your GKE nodes and initiate it to capture network traffic over an extended duration for data collection. Subsequently, analyze the captured data files employing Wireshark to uncover the root cause of high latency.
-- I. Configure GKE workload metrics through kubectl, directing all Pods to transmit metrics to Cloud Monitoring. Utilize Cloud Monitoring to craft a custom dashboard showcasing application metrics, facilitating the identification of performance bottlenecks within the GKE cluster.
+The release must keep the service available, automatically validate the candidate before it serves user traffic, and support a quick rollback if problems arise. Which deployment approach should you use?
+
+- A. Trigger another Cloud Build job to deploy the image with `kubectl`, then have engineers run canary checks before expanding the rollout.
+- B. Trigger a Spinnaker pipeline to run an A/B test with two live user groups, then promote the candidate if it performs better.
+- C. Trigger another Cloud Build job to deploy the image with `kubectl` and mirror production requests to the candidate for shadow testing.
+- D. Trigger a Spinnaker pipeline to run automated canary analysis with test traffic, then promote the candidate only if it passes.
 
 <details><summary>Answer &amp; explanation</summary>
 
-**Correct:** III. Integrate your microservices with the OpenTelemetry tracing package. Update application code to dispatch traces to Trace for thorough inspection and analysis. Generate an analysis report within Trace to evaluate user requests comprehensively.
+**Correct:** D. Trigger a Spinnaker pipeline to run automated canary analysis with test traffic, then promote the candidate only if it passes.
 
-**Correct Option: III. Integrate your microservices with the OpenTelemetry tracing package. Update application code to dispatch traces to Trace for thorough inspection and analysis. Generate an analysis report within Trace to evaluate user requests comprehensively.**
+**Correct Answer**
 
-**Explanation:**
+**D. Trigger a Spinnaker pipeline to run automated canary analysis with test traffic, then promote the candidate only if it passes.**
 
-  * **Distributed Tracing:** OpenTelemetry is specifically designed for distributed tracing in microservices environments. It provides fine-grained visibility into request paths, timings, and potential bottlenecks across services.
+**Exam Reasoning Explanation**
 
-  * **Cloud Trace Integration:** Trace is natively integrated with Google Cloud, offering a powerful visualization and analysis platform tailored for tracing data.
+The deciding requirement is that automated validation must control whether the candidate reaches users. Spinnaker can compare the candidate with the stable version and use the result to gate promotion. The stable version continues serving users during the test.
 
-  * **Targeted Analysis:** Traces allow you to pinpoint slow parts of your system specifically related to user-facing HTTP requests, giving you the most relevant data.
+**Key Exam Clues**
 
-**Why other options are less ideal:**
+  * **“Keep the service available”** means the stable version should continue serving while the candidate is evaluated.
 
-  * **I. GKE Workload Metrics:** While useful for general cluster health, these metrics are less granular for pinpointing latency at the individual HTTP request level.
+  * **“Automatically validate the candidate before it serves user traffic”** calls for test traffic and an automated pass/fail decision.
 
-  * **II. Log Analysis:** While logs can help, analyzing raw HTTP logs for latency is less efficient and provides less granular insights than distributed traces.
+  * **“Support a quick rollback”** favors keeping the stable version ready so traffic can be switched back quickly.
 
-  * **IV. tcpdump:** Network packet analysis can be helpful but is very low-level. It is less efficient for quickly understanding bottlenecks within a complex microservices application.#
+**Why This Is Correct**
 
-**Reference:**
+Spinnaker’s Canary Analysis stage uses Kayenta to compare metrics from the candidate and a baseline. Configure the pipeline to send test traffic to both, evaluate metrics such as error rate and latency, and promote the candidate only after a passing result. If the check fails, the pipeline stops promotion. Keeping the stable version available during the rollout also lets you redirect traffic quickly if problems surface after promotion.
 
-<https://cloud.google.com/trace/docs/setup#when-to-instrument>
+**Why the Other Options Are Not the Best Fit**
+
+  * **Option A — Violates Requirement.** `kubectl` can deploy and roll back a Kubernetes workload. This option assigns the canary checks to engineers, leaving validation manual.
+
+  * **Option B — Violates Requirement.** One of the live user groups receives responses from the candidate during the A/B test, before pre-release validation is complete.
+
+  * **Option C — Technically Possible but Not Best.** Shadow testing sends copies of production requests to the candidate while users continue to receive stable responses. The described job would still need automated evaluation, a promotion decision, and rollback orchestration.
+
+**Exam Trap**
+
+A production canary often receives traffic from a small percentage of users. When validation must happen before user exposure, run the canary analysis with controlled test traffic first.
+
+**Foundation Concept**
+
+A canary is a limited deployment of a candidate version. An automated canary analysis compares that version with a baseline and produces a result the release pipeline can use to decide whether to proceed.
+
+**Real-World Connection**
+
+A GKE delivery pipeline can run synthetic requests against both versions and compare their latency and error rates. Readiness checks help ensure the candidate can accept traffic at promotion, and keeping stable replicas running gives the team a fast way to restore service if metrics worsen afterward.
+
+**Memory Hook**
+
+Test the candidate, compare it with the baseline, and promote on a pass.
+
+**30-Second Exam Takeaway**
+
+Choose Spinnaker’s automated canary analysis when a GKE release must pass validation before reaching users. Use test traffic for that validation and keep the stable version available for a quick rollback.
+
+**Official References**
+
+  * [**Spinnaker — Canary Analysis and Kubernetes rollback stages.**](https://spinnaker.io/docs/reference/pipeline/stages/)
+
+  * [Spinnaker — How canary judgment works. ](https://spinnaker.io/docs/guides/user/canary/judge/)
+
+  * [Kubernetes — Canary deployments and rollback. ](https://kubernetes.io/docs/tutorials/stateless-application/canary-deployment/)
+
+  * [Kubernetes Gateway API — HTTP request mirroring. ](https://gateway-api.sigs.k8s.io/guides/user-guides/http-request-mirroring/)
 
 </details>
 
 ---
 
-### Exam 3 · Q16
+### Exam 3 · Q9
 
-**In a distributed microservices architecture, you aim to assess the performance and system resource utilization of a Java-based microservice. What steps should you take?**
+Your Cloud Build pipeline performs several tasks, including copying files to Compute Engine VMs. One build step generates a flat file that multiple later steps need to read during the same build run.
 
-- IV. Utilize OpenTelemetry to instrument the service for measuring service latency, and subsequently, generate custom metrics in Cloud Monitoring.
-- I. Employ Cloud Profiler to instrument the service, enabling measurement of CPU utilization and method-level execution times.
-- II. Utilize Debugger to instrument the service for error investigation purposes.
-- III. Employ Cloud Trace to instrument the service, facilitating the measurement of request latency.
+Where should the pipeline store the generated file?
+
+- A. Use `curl` to send the file contents to a separate web server with an HTTP `POST`. Have later build steps retrieve the contents with an HTTP `GET`.
+- B. Write the file contents to Compute Engine instance metadata. Have later build steps retrieve the contents from that metadata.
+- C. Upload the file to a Cloud Storage object with `gcloud storage cp`. Have later build steps download the same object.
+- D. Write the file under `/workspace`. Have later build steps read it from the same path.
 
 <details><summary>Answer &amp; explanation</summary>
 
-**Correct:** I. Employ Cloud Profiler to instrument the service, enabling measurement of CPU utilization and method-level execution times.
+**Correct:** D. Write the file under `/workspace`. Have later build steps read it from the same path.
 
-The correct answer for assessing the **performance** and **system resource utilization** of a Java-based microservice in a distributed architecture is
+**Correct Answer**
 
-**Option I: Employ Cloud Profiler to instrument the service, enabling measurement of CPU utilization and method-level execution times**.
+**D. Write the file under**`**/workspace**`**. Have later build steps read it from the same path.**
 
-Why Option I is correct:
+**Exam Reasoning Explanation**
 
-  * **Cloud Profiler** is specifically designed to assess **CPU utilization** , memory allocation, and method-level execution times. It continuously samples the application to identify performance bottlenecks and inefficient code paths, making it highly suitable for monitoring system resource utilization in your Java microservice.
+The file is shared within one Cloud Build run. Cloud Build provides `/workspace` as a shared volume, so each step can access files written there by earlier steps without transferring them to another service.
 
-Why other options are incorrect:
+**Key Exam Clues**
 
-  * **Option II: Utilize Debugger for error investigation** :
+  * **“One build step generates a flat file”** identifies a file-based handoff.
 
-    * Cloud Debugger is used to track down issues in the code without stopping the service. However, it focuses on debugging and inspecting code rather than performance assessment or system resource utilization. It doesn't provide insights into CPU or memory usage.
+  * **“Multiple later steps”** means separate builder containers need a shared path.
 
-  * **Option III: Employ Cloud Trace to measure request latency** :
+  * **“During the same build run”** makes build-scoped storage sufficient.
 
-    * Cloud Trace is useful for tracking request latency across services, but it does not give detailed insights into resource utilization (e.g., CPU or memory). Its primary focus is on tracing the flow of requests and measuring how long it takes for services to respond, not on performance profiling.
+**Why This Is Correct**
 
-  * **Option IV: Utilize OpenTelemetry to measure service latency and generate custom metrics** :
+Cloud Build mounts `/workspace` into the build steps and retains its contents for the duration of the build. Write the file to a path such as `/workspace/generated.txt` and have each consuming step read that path after the generating step completes.
 
-    * OpenTelemetry (the successor of OpenCensus) is used for **distributed tracing** and **latency** monitoring, not directly for CPU or method-level performance analysis. While useful for tracking the flow of requests and generating metrics, it doesn’t provide deep insights into resource utilization like Cloud Profiler does.
+**Why the Other Options Are Not the Best Fit**
 
-In conclusion, **Cloud Profiler (Option I)** is the correct choice for your performance assessment and resource utilization needs.
+  * **Option A — Technically Possible but Not Best.** A web server could persist the contents, but it adds a network dependency and requires the pipeline to manage access to that server.
 
-**Reference:**
+  * **Option B — Different Use Case.** Compute Engine metadata supplies key-value settings to VMs. The file needs to pass between Cloud Build steps, so using VM metadata would add an unnecessary dependency on the deployment target.
 
-<https://cloud.google.com/profiler/docs>
+  * **Option C — Technically Possible but Not Best.** Cloud Storage is useful when a file must outlive the build or be shared across builds. Within one run, it adds an upload, downloads, and storage permissions.
+
+**Exam Trap**
+
+Each build step runs in its own container. Put files needed by later steps in a shared volume such as `/workspace`. If steps can run concurrently, use `waitFor` to make the consuming step wait for the file to be generated.
+
+**Foundation Concept**
+
+`/workspace` is shared across steps in one build. Files that must survive the build need persistent storage.
+
+**Real-World Connection**
+
+A generation step writes a deployment manifest to `/workspace/deployment.txt`. A validation step checks it, and a later deployment step reads the same file to determine which files to copy to the VMs.
+
+**Memory Hook**
+
+Same build, shared file, `/workspace`.
+
+**30-Second Exam Takeaway**
+
+Use `/workspace` to pass files between Cloud Build steps in the same run. Make sure the producing step completes before dependent steps read the file.
+
+**Official References**
+
+  * [Google Cloud — Pass data between Cloud Build steps ](https://docs.cloud.google.com/build/docs/configuring-builds/pass-data-between-steps)
+
+  * [Google Cloud — Cloud Build configuration schema and step dependencies ](https://docs.cloud.google.com/build/docs/build-config-file-schema)
+
+  * [Google Cloud — Compute Engine VM metadata ](https://docs.cloud.google.com/compute/docs/metadata/overview)
+
+  * [Google Cloud — Transition from gsutil to gcloud storage ](https://docs.cloud.google.com/storage/docs/gsutil-transition-to-gcloud)
 
 </details>
 
 ---
 
-### Exam 3 · Q18
+### Exam 3 · Q10
 
-**You're assessing developer tools to facilitate Google Kubernetes Engine adoption and integration within your development ecosystem, which encompasses VS Code and IntelliJ. What's the recommended approach?**
+You use Cloud Build to prepare new container images for Google Kubernetes Engine (GKE). The pipeline builds the application from source, runs unit and integration tests in separate steps, and pushes the image to Artifact Registry. The Python web application uses this Dockerfile:
+    
+          1. FROM python:3.7-alpine
+      2. COPY . /app
+      3. WORKDIR /app
+      4. RUN pip install -r requirements.txt
+      5. CMD ["gunicorn", "-w", "4", "main:app"]
 
-- IV. Utilize Cloud Shell for managing infrastructure and applications via the command line.
-- III. Implement a Cloud Notebook instance for data ingestion, processing, and model deployment.
-- II. Utilize the Cloud Shell integrated Code Editor for editing code and configuration files.
-- I. Employ Cloud Code for application development.
+Builds are taking longer than expected. Which two changes should you make to reduce build time? **(Choose two.)**
+
+- A. Configure Cloud Build to run on a machine type with more vCPUs.
+- B. Store the application source in Cloud Storage and add a build step to download it with `gcloud storage cp`.
+- C. Change the base image to `ubuntu:latest` and install Python 3.7 with the operating system’s package manager.
+- D. Make a previously built image available to Docker and reference it with `--cache-from` in the Cloud Build configuration.
+- E. Run a private Docker registry on a Compute Engine VM in your VPC and push the finished images there.
 
 <details><summary>Answer &amp; explanation</summary>
 
-**Correct:** I. Employ Cloud Code for application development.
+**Correct:** A. Configure Cloud Build to run on a machine type with more vCPUs. **|** D. Make a previously built image available to Docker and reference it with `--cache-from` in the Cloud Build configuration.
 
-**I. Employ Cloud Code for application development.** Here's why this is the best choice, followed by explanations of why the other options aren't as suitable:
+**Correct Answer**
 
-  * **Cloud Code: The Ideal Fit** Cloud Code is purpose-built to enhance the developer experience within Google Kubernetes Engine (GKE) environments. It offers extensions for popular IDEs like VS Code and IntelliJ, providing:
+**A. Configure Cloud Build to run on a machine type with more vCPUs.**
 
-    * Kubernetes-aware coding assistance (e.g., code completion, snippets)
+**D. Make a previously built image available to Docker and reference it with**`**--cache-from**`**in the Cloud Build configuration.**
 
-    * Easy debugging for applications running within the cluster
+**Exam Reasoning Explanation**
 
-    * Deployment workflows from within the IDE
+The two changes address different sources of build time. More vCPUs can shorten CPU-bound build and test steps. Docker layer caching avoids repeating work when a layer’s inputs match a previous build.
 
-    * Integrated management of cluster resources
+**Key Exam Clues**
 
-  * **Other Options: Their Limitations**
+  * **“Unit and integration tests in separate steps”** identifies work that can benefit from more CPU when it is compute-bound.
 
-    * **II. Cloud Shell Integrated Code Editor:** The Cloud Shell code editor is better suited for quick edits and configuration file changes but lacks the depth and Kubernetes-specific features of Cloud Code for full-fledged application development.
+  * **“New container images”** suggests repeated builds in which some Docker layers may stay the same.
 
-    * **III. Cloud Notebook Instance:** Cloud Notebooks are designed primarily for data analysis and machine learning tasks. While they can be used in conjunction with GKE, they are not the primary tool for building and deploying applications onto Kubernetes.
+  * **“**`**RUN pip install -r requirements.txt**`**”** identifies a dependency installation step whose output can be cached.
 
-    * **IV. Cloud Shell:** Cloud Shell is powerful for command-line interaction with GKE (using kubectl, etc.). However, it doesn't provide the rich IDE experience, extensions, and code assistance of Cloud Code.
+**Why This Is Correct**
 
-**Reference:**
+**A** lets you select a higher-vCPU Cloud Build machine type, such as `E2_HIGHCPU_8`. Compare total build duration because a nondefault machine type can add startup time in the default pool. **D** lets Docker reuse valid layers from a prior image. Make that image available to the builder, then pass it to `--cache-from`.
 
-<https://cloud.google.com/code/docs>
+**Why the Other Options Are Not the Best Fit**
+
+  * **Option B — Technically Possible but Not Best.** Downloading the source from Cloud Storage changes how the build obtains its inputs. It adds a transfer and leaves image building and testing unchanged.
+
+  * **Option C — Technically Possible but Not Best.** The Python base image already includes the interpreter. Installing Python separately adds build work, and `ubuntu:latest` can change between builds. Python 3.7 in this legacy Dockerfile has reached end of life.
+
+  * **Option E — Technically Possible but Not Best.** Hosting a registry on a VM changes the image destination and adds maintenance. It does not accelerate compilation or tests, and it does not enable layer reuse on its own.
+
+**Exam Trap**
+
+The Dockerfile copies the entire source tree before running `pip install`. A source change can invalidate the dependency layer even when `requirements.txt` is identical. To improve cache reuse, copy `requirements.txt` and install dependencies before copying the remaining source.
+
+**Foundation Concept**
+
+Cloud Build machine sizing affects how quickly work executes. Docker’s layer cache affects how much work needs to execute.
+
+**Real-World Connection**
+
+A team measures step durations and finds that tests are CPU-bound and dependency installation repeats after source-only changes. It increases build-worker CPU and places dependency installation before the source copy so Docker can reuse that layer.
+
+**Memory Hook**
+
+Give CPU-bound steps more CPU. Reuse layers with unchanged inputs.
+
+**30-Second Exam Takeaway**
+
+Use a higher-vCPU Cloud Build machine for compute-bound work and `--cache-from` for repeat Docker builds. Put stable dependency steps before frequently changing source layers.
+
+**Official References**
+
+  * [Google Cloud — Increase vCPU for Cloud Build runs ](https://docs.cloud.google.com/build/docs/optimize-builds/increase-vcpu-for-builds)
+
+  * [Google Cloud — Best practices for speeding up builds ](https://docs.cloud.google.com/build/docs/optimize-builds/speeding-up-builds)
+
+  * [Docker — Optimize cache usage in builds ](https://docs.docker.com/build/cache/optimize/)
+
+  * [Python — Version support status ](https://devguide.python.org/versions/)
 
 </details>
 
 ---
 
-### Exam 3 · Q37
+### Exam 3 · Q15
 
-**As a developer managing three Google Kubernetes Engine clusters on Google Cloud, you need to enable your team to switch between clusters seamlessly while adhering to Google-recommended best practices. What is the best approach to configure access to multiple clusters?**
+Your team maintains a legacy .NET Framework application that runs on Windows Server and changes infrequently. A recent update must pass through test, staging, and production with the same operating system, runtime, and dependencies. You want to keep deployment costs down and avoid repeating host setup in each environment. Company policy requires the application to run directly on VMs. What should you do?
 
-- IV. Advise the developers to open three terminals on their workstation and utilize `**kubectl config**` to set up access to each cluster.
-- I. Request the developers to utilize Cloud Shell and execute `**gcloud container clusters get-credential**` to switch to another cluster.
-- II. Define the clusters, users, and contexts in a configuration file, and distribute the file to developers, instructing them to employ `**kubectl config**` to incorporate cluster, user, and context details.
-- III. Instruct the developers to install the gcloud CLI on their workstations and execute `**gcloud container clusters get-credentials**` to switch to another cluster.
+- A. Migrate the application to modern .NET, deploy it to Cloud Run, and use revisions to represent each environment.
+- B. Deploy the application with Microsoft Web Deploy to Compute Engine VMs created from the latest patched Windows Server image in each environment.
+- C. Use Cloud Build to package the application for Google Kubernetes Engine (GKE), with a separate namespace for each environment.
+- D. Use Cloud Build to create a versioned custom Compute Engine image for each release build. Promote the same image through test, staging, and production.
 
 <details><summary>Answer &amp; explanation</summary>
 
-**Correct:** II. Define the clusters, users, and contexts in a configuration file, and distribute the file to developers, instructing them to employ `**kubectl config**` to incorporate cluster, user, and context details.
+**Correct:** D. Use Cloud Build to create a versioned custom Compute Engine image for each release build. Promote the same image through test, staging, and production.
 
-**Correct Option:**
+**Correct Answer**
 
-  * **II. Define the clusters, users, and contexts in a configuration file, and distribute the file to developers, instructing them to employ kubectl config to incorporate cluster, user, and context details.**
+**D. Use Cloud Build to create a versioned custom Compute Engine image for each release build. Promote the same image through test, staging, and production.**
 
-**Justification:**
+**Exam Reasoning Explanation**
 
-  * **Centralized Management:** Maintaining a single configuration file (often named `kubeconfig`) streamlines cluster access for your entire team and keeps configurations consistent.
+The team needs to reproduce the Windows host as well as the application. A custom VM image captures the tested operating system, runtime, and installed dependencies in one artifact. Building it once avoids repeating host setup at each stage.
 
-  * **kubectl Standard:** This approach leverages the standard `kubectl` tool designed for managing Kubernetes resources across clusters.
+**Key Exam Clues**
 
-  * **Best Practice:** Aligns with Google's recommendations and Kubernetes documentation for configuring access to multiple clusters.
+  * **“Same operating system, runtime, and dependencies”** points to an artifact that includes the application and its host baseline.
 
-**Why Other Options Are Less Ideal:**
+  * **“Avoid repeating host setup”** favors promoting one image through the pipeline.
 
-  * **I. Request the developers to utilize Cloud Shell...**
+  * **“Run directly on VMs”** points to a Compute Engine OS image.
 
-    * **Impractical:** Cloud Shell sessions are transient, requiring repeated configuration and are less suitable for ongoing development work.
+**Why This Is Correct**
 
-    * **Local Tooling:** Developers often need to interact with clusters from their local development environments.
+Use Cloud Build to orchestrate preparation of a Windows build VM with the application, .NET Framework runtime, and required dependencies. Prepare the VM for imaging with `GCESysprep`, then create a named custom image from its boot disk. Reference that exact image version in each environment so production boots from the artifact that passed testing.
 
-  * **III. Instruct the developers to install the gcloud CLI...**
+**Why the Other Options Are Not the Best Fit**
 
-    * **Not a switching mechanism on its own:** Running `gcloud container clusters get-credentials` is how each developer adds a GKE cluster's entry to their own kubeconfig, and it is a valid, Google-documented approach. Note that gcloud is not an "extra" dependency: GKE authentication in kubeconfig relies on the gcloud-based `gke-gcloud-auth-plugin` anyway. The bank prefers a shared, consistent definition of clusters and contexts that developers switch between with `kubectl config use-context`.
+  * **Option A — Violates Requirement.** Cloud Run runs the application in a container. Migrating to modern .NET also adds implementation work.
 
-  * **IV. Advise the developers to open three terminals...**
+  * **Option B — Technically Possible but Not Best.** Web Deploy can synchronize application content and IIS configuration. Selecting the latest Windows image independently at each stage can introduce differences in OS patches or installed dependencies.
 
-    * **Inefficient:** Manually switching context in separate terminals is cumbersome and less manageable than a centralized configuration file.
+  * **Option C — Violates Requirement.** GKE namespaces organize Kubernetes workloads. The application would still run in a container.
 
-**Reference:**  
-<https://kubernetes.io/docs/tasks/access-application-cluster/configure-access-multiple-clusters/>
+**Exam Trap**
 
-**⚠️ Note:** This is a best-of-the-options judgement. GKE documentation recommends that each developer run `gcloud container clusters get-credentials` (which writes the contexts into their own kubeconfig) and switch with `kubectl config use-context`. A shared kubeconfig should not embed credentials; GKE kubeconfig user entries call the gcloud auth plugin.
+Selecting the latest image at every stage can resolve to a different image between testing and production. Pin the exact image version that passed testing.
+
+**Foundation Concept**
+
+A custom Compute Engine OS image is a reusable boot disk artifact. It captures the installed application and its host dependencies so new VMs start from the same baseline.
+
+**Real-World Connection**
+
+Record the image version in the release pipeline and use it in each environment’s VM configuration. Supply environment-specific settings, such as database endpoints, at deployment time so the same tested image can move through every stage.
+
+**Memory Hook**
+
+Bake the Windows image once. Promote that exact version.
+
+**30-Second Exam Takeaway**
+
+For a legacy Windows application that must run directly on VMs, build a versioned custom Compute Engine image. Promote the same image through every environment to preserve the tested OS, runtime, and dependencies.
+
+**Official References**
+
+  * [Google Cloud — Create custom Windows Server images. ](https://docs.cloud.google.com/compute/docs/instances/windows/creating-windows-os-image)
+
+  * [Google Cloud — Cloud Build builders and Google Cloud CLI steps. ](https://docs.cloud.google.com/build/docs/cloud-builders)
+
+  * [Microsoft Learn — Web Deploy and IIS synchronization. ](https://learn.microsoft.com/en-us/iis/publish/using-web-deploy/introduction-to-web-deploy)
+
+  * [Google Cloud — Container deployment on GKE and Cloud Run. ](https://docs.cloud.google.com/kubernetes-engine/docs/concepts/gke-and-cloud-run)
 
 </details>
 
 ---
 
-### Exam 3 · Q38
+### Exam 3 · Q29
 
-**In the development process of a Cloud Function triggered by Cloud Storage events, your team seeks to streamline testing and development while adhering to Google-recommended best practices. Which method should you employ?**
+Company policy requires every source file used in a build to begin with a copyright comment. A Cloud Build trigger starts a build when developers push commits. You need a custom step that checks each source file and adds the approved comment wherever it is missing. The corrected files are needed only by later steps in the same build. What should you do?
 
-- III. Set up the Functions Framework library and configure the Cloud Function on a local environment. Duplicate the function and modify the new version. Use curl to test the updated version locally.
-- II. Duplicate the Cloud Function and refactor the code to trigger on HTTP requests. Test the updated version by invoking the HTTP endpoint and assess functionality using mock requests.
-- IV. Duplicate the Cloud Function in the Google Cloud console and edit the source code of the new function using the in-line editor. Adapt your web application to call the new function and test the updated version in production.
-- I. Develop a new Cloud Function triggered by Cloud Audit Logs detecting the cloudfunctions.functions.sourceCodeSet operation in the original Cloud Function. Evaluate functionality using mock requests.
+- A. Run a custom builder that checks and updates the source files in `/workspace`, then commits and pushes the changes to the source repository.
+- B. Run a custom builder that checks and updates source files in a Cloud Storage bucket, then commits and pushes the changes to the source repository.
+- C. Run a custom builder that checks and updates the source files in `/workspace`, where later build steps can read the corrected files.
+- D. Run a custom builder that checks and updates source files in a Cloud Storage bucket, then writes the corrected files back to that bucket.
 
 <details><summary>Answer &amp; explanation</summary>
 
-**Correct:** III. Set up the Functions Framework library and configure the Cloud Function on a local environment. Duplicate the function and modify the new version. Use curl to test the updated version locally.
+**Correct:** C. Run a custom builder that checks and updates the source files in `/workspace`, where later build steps can read the corrected files.
 
-**Correct Answer:**
+**Correct Answer**
 
-  * **III. Set up the Functions Framework library and configure the Cloud Function on a local environment. Duplicate the function and modify the new version. Use curl to test the updated version locally.**
+**C. Run a custom builder that checks and updates the source files in**`**/workspace**`**, where later build steps can read the corrected files.**
 
-**Justification:**
+**Exam Reasoning Explanation**
 
-  * **Local Development:** The Functions Framework allows you to emulate Cloud Function behavior directly on your local machine, accelerating development and testing cycles.
+Cloud Build places the source checkout in `/workspace` before the first step runs. That directory is shared across build steps, so the custom builder can edit the checkout in place and the next step can read the corrected files.
 
-  * **Isolation:** Testing changes locally before deploying them to the cloud environment minimizes the risk of introducing errors in production.
+**Key Exam Clues**
 
-  * **Ease of Testing:** Using `curl` or other HTTP tools lets you easily send mock requests and verify your function's behavior.
+  * **“When developers push commits”** points to a repository trigger that supplies the source checkout.
 
-**Why Other Options Are Less Ideal:**
+  * **“Adds the approved comment wherever it is missing”** calls for a step that edits the checked-out files.
 
-  * **I. Develop a new Cloud Function triggered by Cloud Audit Logs...**
+  * **“Only by later steps in the same build”** defines how long the changes need to persist.
 
-    * **Complexity:** While feasible, setting up another Cloud Function just for testing introduces unnecessary complexity and overhead.
+**Why This Is Correct**
 
-  * **II. Duplicate the Cloud Function and refactor the code to trigger on HTTP requests...**
+Use a container image that runs a script to inspect files in `/workspace` and prepend the approved comment where needed. Put this step before the steps that consume the source. Cloud Build retains changes to `/workspace` for the duration of the build, so those steps see the corrected files directly.
 
-    * **Limited Testing:** This approach can be useful for basic HTTP testing, but it doesn't fully simulate the Cloud Storage event trigger behavior.
+**Why the Other Options Are Not the Best Fit**
 
-  * **IV. Duplicate the Cloud Function in the Google Cloud console ...**
+  * **Option A — Technically Possible but Not Best.** Editing `/workspace` satisfies the build requirement. Committing and pushing adds a repository write and can trigger another build.
 
-    * **Production Risk:** Testing directly in a production environment is risky and strongly discouraged. It could lead to unexpected behavior for users.
+  * **Option B — Technically Possible but Not Best.** This adds both a Cloud Storage copy of the source and a repository write. Later steps already have access to the build checkout.
 
-**References:**
+  * **Option D — Technically Possible but Not Best.** A bucket can store the corrected files, but later steps would have to retrieve them explicitly. The triggered build already provides a shared workspace.
 
-[https://cloud.google.com/functions/docs/running/function-frameworks](https://cloud.google.com/functions/docs/running/function-frameworks  https://cloud.google.com/functions/docs/running/calling#cloudevent_functions  https://cloud.google.com/functions/docs/running/overview#choosing_an_abstraction_layer  https://cloud.google.com/functions/docs/writing/write-event-driven-functions   https://cloud.google.com/functions/docs/calling/storage)
+**Exam Trap**
 
-[https://cloud.google.com/functions/docs/running/calling#cloudevent_functions](https://cloud.google.com/functions/docs/running/function-frameworks  https://cloud.google.com/functions/docs/running/calling#cloudevent_functions  https://cloud.google.com/functions/docs/running/overview#choosing_an_abstraction_layer  https://cloud.google.com/functions/docs/writing/write-event-driven-functions   https://cloud.google.com/functions/docs/calling/storage)
+Each build step runs in its own container. Write changes to `/workspace` or another shared volume so they survive when the step’s container exits.
 
-[https://cloud.google.com/functions/docs/running/overview#choosing_an_abstraction_layer](https://cloud.google.com/functions/docs/running/function-frameworks  https://cloud.google.com/functions/docs/running/calling#cloudevent_functions  https://cloud.google.com/functions/docs/running/overview#choosing_an_abstraction_layer  https://cloud.google.com/functions/docs/writing/write-event-driven-functions   https://cloud.google.com/functions/docs/calling/storage)
+**Foundation Concept**
 
-[https://cloud.google.com/functions/docs/writing/write-event-driven-functions ](https://cloud.google.com/functions/docs/running/function-frameworks  https://cloud.google.com/functions/docs/running/calling#cloudevent_functions  https://cloud.google.com/functions/docs/running/overview#choosing_an_abstraction_layer  https://cloud.google.com/functions/docs/writing/write-event-driven-functions   https://cloud.google.com/functions/docs/calling/storage)
+A build step can use a custom container image to run a task. `/workspace` is the default shared volume for source files and intermediate files within that build.
 
-[https://cloud.google.com/functions/docs/calling/storage](https://cloud.google.com/functions/docs/running/function-frameworks  https://cloud.google.com/functions/docs/running/calling#cloudevent_functions  https://cloud.google.com/functions/docs/running/overview#choosing_an_abstraction_layer  https://cloud.google.com/functions/docs/writing/write-event-driven-functions   https://cloud.google.com/functions/docs/calling/storage)
+**Real-World Connection**
+
+Run the header check before compilation, testing, and packaging. If build steps run in parallel, declare the header check as a dependency for each step that consumes the corrected files.
+
+**Memory Hook**
+
+Edit in `/workspace`. Later steps see the changes.
+
+**30-Second Exam Takeaway**
+
+For source corrections needed only within one Cloud Build run, use a custom builder to edit the files in `/workspace`. The shared volume carries those changes forward to subsequent steps.
+
+**Official References**
+
+  * [Google Cloud — Pass files between Cloud Build steps. ](https://docs.cloud.google.com/build/docs/configuring-builds/pass-data-between-steps)
+
+  * [Google Cloud — Use custom builders in Cloud Build. ](https://docs.cloud.google.com/build/docs/configuring-builds/use-community-and-custom-builders)
+
+[Google Cloud — Configure repository triggers and source checkout. ](https://docs.cloud.google.com/build/docs/automating-builds/create-manage-triggers)
+
+  * [Google Cloud — Build step configuration and dependencies. ](https://docs.cloud.google.com/build/docs/build-config-file-schema)
 
 </details>
 
 ---
 
-### Exam 3 · Q48
+### Exam 3 · Q58
 
-**Your company stores its source code in a GitHub repository. The company aims to build and test the code with each source code commit to the repository, seeking a managed solution with minimal operational overhead. Which method should they use?**
+You are adding automated tests for a Pub/Sub subscriber that applies account updates. Each test must publish a known sequence of updates for one account and assert that the subscriber applies them in that order. You want repeatable tests that avoid Pub/Sub service charges. What should you do?
 
-- IV. Implement a source code commit trigger to send a message to a Cloud Pub/Sub topic, subsequently activating an App Engine service to build the source code.
-- II. Deploy Jenkins via the Google Cloud Platform Marketplace, set up to monitor source code commits.
-- I. Utilize Cloud Build with a trigger configured for each source code commit.
-- III. Employ a Compute Engine virtual machine instance with an open-source continuous integration tool, configured to monitor source code commits.
+- A. Create a dedicated topic and ordered subscription in a Google Cloud test project for each developer. Publish the test updates to the developer’s topic.
+- B. Mock the Pub/Sub subscriber client. Have the mock pass the updates to the application’s handler in the expected order.
+- C. Run the publisher and subscriber against the local Pub/Sub emulator. Enable message ordering on the test subscription and use one ordering key for the test sequence.
+- D. Use a shared Pub/Sub topic and add a subscription filter that matches a developer ID attribute on the test messages.
 
 <details><summary>Answer &amp; explanation</summary>
 
-**Correct:** I. Utilize Cloud Build with a trigger configured for each source code commit.
+**Correct:** C. Run the publisher and subscriber against the local Pub/Sub emulator. Enable message ordering on the test subscription and use one ordering key for the test sequence.
 
-**I. Utilize Cloud Build with a trigger configured for each source code commit.**
+**Correct Answer**
 
-Here's why this is the best choice:
+**C. Run the publisher and subscriber against the local Pub/Sub emulator. Enable message ordering on the test subscription and use one ordering key for the test sequence.**
 
-  * **Managed Service:** Cloud Build is a serverless CI/CD solution from Google Cloud, minimizing operational burden compared to self-managing CI tools.
+**Exam Reasoning Explanation**
 
-  * **Integration:** Cloud Build connects directly to GitHub (as well as GitLab and Bitbucket) repositories, simplifying setup.
+The test needs to exercise the path from publication to processing. The Pub/Sub emulator supports publishing, subscribing, and ordered delivery locally, so the test can exercise that path without calling the hosted service.
 
-  * **Flexibility:** Cloud Build can be customized for various build and test scenarios.
+**Key Exam Clues**
 
-**Why Other Options Are Less Ideal:**
+  * **“Publish a known sequence”** means the test should exercise the publisher and subscriber together.
 
-  * **II. Deploy Jenkins via the Google Cloud Platform Marketplace ...** Jenkins is a versatile CI tool, but deploying it through the Marketplace still involves managing a VM, updates, etc., increasing operational overhead.
+  * **“Updates for one account”** provides a natural ordering key. Use the same account ID for every update in the sequence.
 
-  * **III. Employ a Compute Engine virtual machine instance ...** This approach has the most operational overhead, requiring provisioning, OS maintenance, and CI tool configuration.
+  * **“Applies them in that order”** means the assertion should check the sequence of completed updates.
 
-  * **IV. Implement a source code commit trigger to send a message ...** While feasible, this introduces more moving parts (Pub/Sub, App Engine), adding complexity compared to the direct Cloud Build integration.
+  * **“Avoid Pub/Sub service charges”** favors running the test against the local emulator.
+
+**Why This Is Correct**
+
+Create a topic and an ordering-enabled subscription in the emulator. Publish the test messages in sequence with the same ordering key, then assert the order in which the subscriber applies them. If the handler dispatches asynchronous work, checking completed updates can reveal reordering after delivery.
+
+**Why the Other Options Are Not the Best Fit**
+
+  * **Option A — Technically Possible but Not Best.** Dedicated cloud resources isolate developers’ tests, but they require provisioning and cleanup. Test traffic also counts toward Pub/Sub usage.
+
+  * **Option B — Different Use Case.** A mock works for a unit test of the handler. In this setup, the mock supplies the order itself, so the test never exercises publication and ordered delivery through Pub/Sub.
+
+  * **Option D — Different Use Case.** A subscription filter selects messages by attribute. Ordered delivery requires a common ordering key and an ordering-enabled subscription.
+
+**Exam Trap**
+
+The word “unit” can make a mock look like the best choice. Testing the handler with supplied inputs is a unit test. Publishing messages and observing the subscriber’s results calls for a local integration test.
+
+**Foundation Concept**
+
+Pub/Sub ordering applies within an ordering key. In the managed service, messages for a given key must also be published in the same region. The subscriber is responsible for preserving processing order if it sends the work to separate asynchronous tasks.
+
+**Real-World Connection**
+
+Publish three updates with sequence numbers `1`, `2`, and `3` using the same account ID as the ordering key. Have the test assert that the subscriber applied the updates in the sequence `[1, 2, 3]`.
+
+**Memory Hook**
+
+The ordering key groups the messages. The assertion checks the work.
+
+**30-Second Exam Takeaway**
+
+Use the Pub/Sub emulator to test ordered publication and delivery locally. Enable ordering, publish with a shared key, and verify the order in which the subscriber applies the updates.
+
+**Official References**
+
+  * [Pub/Sub emulator — Local testing and support for message ordering. ](https://docs.cloud.google.com/pubsub/docs/emulator)
+
+  * [Pub/Sub message ordering — Ordering keys, subscription settings, and subscriber behavior. ](https://docs.cloud.google.com/pubsub/docs/ordering)
+
+  * [Pub/Sub subscription filters — Message selection by attribute. ](https://docs.cloud.google.com/pubsub/docs/subscription-message-filter)
+
+  * [Pub/Sub pricing — Publish and subscribe throughput. ](https://cloud.google.com/pubsub/pricing)
 
 </details>
 
 ---
 
-### Exam 3 · Q50
+### Exam 4 · Q10
 
-**You are setting up a continuous integration pipeline with Cloud Build to automate the deployment of new container images to Google Kubernetes Engine (GKE). The pipeline includes building the application from its source code, running unit and integration tests separately, and pushing the container to Container Registry. The application operates on a Python web server.**
+Your team is adding unit tests for a Cloud Run function, and you are responsible for implementing them. The function’s source code is stored in an existing Cloud Source Repositories repository. Only one designated service account has permission to deploy the function. How should you configure the process so that deployment can occur only after the unit tests pass?
 
-**The Dockerfile provided is as follows:**
-
-- I. Select a virtual machine (VM) size with higher CPU for Cloud Build runs.
-- V. Store application source code on Cloud Storage, and configure the pipeline to use gsutil to download the source code.
-- II. Deploy a Container Registry on a Compute Engine VM in a VPC, and utilize it to store the final images.
-- IV. Change the base image in the Dockerfile to ubuntu:latest, and install Python 3.7 using a package manager utility.
-- III. Cache the Docker image for subsequent builds using the --cache-from argument in your build config file.
+- A. Run Cloud Build as the designated service account. Run the unit tests first, and deploy the function from the same build if the tests pass.
+- B. Run the unit tests in Cloud Build. After the tests pass, have a developer deploy the function.
+- C. Run Cloud Build as the designated service account. Deploy the function first, and run the unit tests after deployment succeeds.
+- D. Configure Cloud Build to deploy the function and send you a deployment approval request after the unit tests pass.
 
 <details><summary>Answer &amp; explanation</summary>
 
-**Correct:** I. Select a virtual machine (VM) size with higher CPU for Cloud Build runs. **|** III. Cache the Docker image for subsequent builds using the --cache-from argument in your build config file.
+**Correct:** A. Run Cloud Build as the designated service account. Run the unit tests first, and deploy the function from the same build if the tests pass.
 
-I. **Select a virtual machine (VM) size with higher CPU for Cloud Build runs:**
+**Correct Answer**
 
-  * **Cloud Build allows you to specify machine type and size for your builds.**
+**A. Run Cloud Build as the designated service account. Run the unit tests first, and deploy the function from the same build if the tests pass.**
 
-  * **Choosing a VM size with higher CPU can speed up build times, especially for CPU-intensive tasks like building Docker images.**
+**Exam Reasoning Explanation**
 
-  * **This option can improve build performance and reduce overall pipeline execution time.**
+The pipeline must enforce two conditions. The source revision being deployed must pass its unit tests, and the deployment must run as the one account authorized to deploy it. A single Cloud Build workflow ties those conditions together.
 
-II. **Deploy a Container Registry on a Compute Engine VM in a VPC, and utilize it to store the final images:**
+**Key Exam Clues**
 
-  * Google Container Registry (GCR) is a managed Docker container registry that integrates well with Google Cloud Platform services like Cloud Build and GKE.
+  * **“Only one designated service account”** identifies the required build execution identity.
 
-  * GCR provides secure, reliable, and scalable storage for Docker images without the need to manage infrastructure.
+  * **“Only after the unit tests pass”** makes successful testing a prerequisite for deployment.
 
-  * Deploying a separate Container Registry on Compute Engine adds unnecessary complexity and maintenance overhead compared to using GCR directly.
+**Why This Is Correct**
 
-III. **Cache the Docker image for subsequent builds using the --cache-from argument in your build config file:**
+Set the designated service account on the Cloud Build trigger. Configure the deployment step to depend on the test step. Have the test runner return a failure status when a test fails so Cloud Build stops before deployment.
 
-  * **Cloud Build supports caching Docker images to improve build performance.**
+**Why the Other Options Are Not the Best Fit**
 
-  * **By caching Docker images, subsequent builds can reuse layers from previous builds, reducing build times.**
+  * **Option B — Incorrect.** Running the tests in Cloud Build verifies the code, but the option assigns deployment to a developer. The scenario grants deployment permission only to the designated service account.
 
-  * **This option helps optimize build times and improve pipeline efficiency.**
+  * **Option C — Violates Requirement.** The designated account can deploy the function, but running tests afterward allows untested code to go live.
 
-IV. **Change the base image in the Dockerfile to ubuntu:latest, and install Python 3.7 using a package manager utility:**
+  * **Option D — Different Use Case.** Cloud Build’s built-in approval controls when a pending build starts. The approval request leaves the deployment step’s dependency on successful tests and its execution identity unspecified.
 
-  * Changing the base image to Ubuntu and installing Python 3.7 using a package manager utility like apt can introduce compatibility issues.
+**Exam Trap**
 
-  * The Docker image might not match the runtime environment of Google Kubernetes Engine, which typically uses container-optimized OS images.
+Check whether the test result controls the deployment step. A test result reported after deployment can reveal a defect after the code is already live.
 
-  * It's generally recommended to use base images specifically designed for container environments to ensure compatibility and security.
+**Foundation Concept**
 
-V. **Store application source code on Cloud Storage, and configure the pipeline to use gsutil to download the source code:**
+Cloud Build steps normally wait for preceding steps to succeed. The `waitFor` field can make a dependency explicit when a build contains multiple independent steps.
 
-  * Storing application source code on Cloud Storage and using gsutil to download it adds unnecessary complexity to the pipeline.
+**Real-World Connection**
 
-  * Cloud Build provides native integration with source code repositories like Cloud Source Repositories or GitHub.
+A commit to the release branch triggers Cloud Build to test and deploy the same source revision. The release team limits who can modify the trigger or use the deployment service account to keep that path enforceable.
 
-  * Leveraging native integrations simplifies pipeline configuration and management.
+**Memory Hook**
 
-Considering the requirements and best practices, the most suitable options would be:
+The test result controls when deployment runs. The service account controls whether it has permission to run.
 
-  * **I. Select a virtual machine (VM) size with higher CPU for Cloud Build runs.**
+**30-Second Exam Takeaway**
 
-  * **III. Cache the Docker image for subsequent builds using the --cache-from argument in your build config file.**
+Make a successful test run a dependency of the deployment step. Configure the trigger to run as the account authorized to deploy the tested revision.
 
-These options optimize build performance and efficiency without introducing unnecessary complexity or potential compatibility issues.
+**Official References**
 
-References:  
-[https://cloud.google.com/build/docs/optimize-builds/increase-vcpu-for-builds https://cloud.google.com/build/docs/optimize-builds/building-leaner-containers#building_leaner_containers](https://cloud.google.com/build/docs/optimize-builds/increase-vcpu-for-builds   https://cloud.google.com/build/docs/optimize-builds/building-leaner-containers#building_leaner_containers  https://cloud.google.com/build/docs/optimize-builds/speeding-up-builds#using_a_cached_docker_image)
+  * [**Google Cloud — Configuring the order of build steps.**](https://docs.cloud.google.com/build/docs/configuring-builds/configure-build-step-order)
 
-[https://cloud.google.com/build/docs/optimize-builds/speeding-up-builds#using_a_cached_docker_image](https://cloud.google.com/build/docs/optimize-builds/increase-vcpu-for-builds   https://cloud.google.com/build/docs/optimize-builds/building-leaner-containers#building_leaner_containers  https://cloud.google.com/build/docs/optimize-builds/speeding-up-builds#using_a_cached_docker_image)
+  * [Google Cloud — Create and manage build triggers. ](https://docs.cloud.google.com/build/docs/automating-builds/create-manage-triggers)
+
+  * [Google Cloud — Deploying to Cloud Run functions. ](https://docs.cloud.google.com/build/docs/deploying-builds/deploy-functions)
+
+  * [Google Cloud — Gate builds on approval. ](https://docs.cloud.google.com/build/docs/securing-builds/gate-builds-on-approval)
 
 </details>
 
 ---
 
-### Exam 3 · Q51
+### Exam 4 · Q12
 
-**To migrate an independent Java application operating on an on-premises Linux virtual machine (VM) to Google Cloud cost-effectively without employing the lift-and-shift method, the plan is to modernize the application by converting it to a container. How should this task be accomplished?**
+You are building a Java web application whose backend must call Google Cloud APIs on behalf of signed-in users. Each user must authorize access with their own Google Account. Which workflow should the application implement?
 
-- I. Employ Migrate to Containers to transition the VM to your Google Kubernetes Engine (GKE) cluster as a container.
-- IV. Utilize Jib to construct a Docker image from your source code, subsequently uploading it to Artifact Registry. Then, deploy the application within a GKE cluster and perform testing.
-- III. Use Migrate to Virtual Machines to transfer the VM to a Compute Engine instance, and leverage Cloud Build for container conversion.
-- II. Export the VM as a raw disk and import it as an image. Then, instantiate a Compute Engine instance from the imported image.
+- A. Redirect the user to Google to sign in and approve the requested permissions. Receive an authorization code in the redirect. Store the code in a browser cookie. Have the browser present that code when calling Google Cloud APIs.
+- B. Redirect the user to Google to sign in and approve the requested permissions. Receive an authorization code at the application’s callback. Exchange the code for an access token from the backend. Use the access token to call Google Cloud APIs.
+- C. Ask the user for their Google Account username and password. Store the username and a SHA hash of the password in the application database. Send the username and hash in the `Authorization` header of HTTPS requests to Google Cloud APIs.
+- D. Ask the user for their Google Account username and password. Submit the credentials to Google over HTTPS and request an access token. Receive the token after Google validates the credentials. Use the token to call Google Cloud APIs.
 
 <details><summary>Answer &amp; explanation</summary>
 
-**Correct:** IV. Utilize Jib to construct a Docker image from your source code, subsequently uploading it to Artifact Registry. Then, deploy the application within a GKE cluster and perform testing.
+**Correct:** B. Redirect the user to Google to sign in and approve the requested permissions. Receive an authorization code at the application’s callback. Exchange the code for an access token from the backend. Use the access token to call Google Cloud APIs.
 
-**The most appropriate approach for modernizing the Java application by converting it into a container on Google Cloud would be option IV:**
+**Correct Answer**
 
-**IV. Utilize Jib to construct a Docker image from your source code, subsequently uploading it to Artifact Registry. Then, deploy the application within a GKE cluster and perform testing.**
+**B. Redirect the user to Google to sign in and approve the requested permissions. Receive an authorization code at the application’s callback. Exchange the code for an access token from the backend. Use the access token to call Google Cloud APIs.**
 
-**Explanation:**
+**Exam Reasoning Explanation**
 
-  1. Jib: Jib is a tool provided by Google for building Docker and OCI images for Java applications without needing to write a Dockerfile or manage Docker daemon. Jib integrates seamlessly with Maven or Gradle, making it easy to build container images directly from your Java source code.
+The backend needs delegated access under the user’s identity. In the OAuth 2.0 authorization code flow, Google handles sign-in and consent, and the backend obtains a scoped access token for API calls.
 
-  2. **Artifact Registry** : Artifact Registry is a managed service provided by Google Cloud for storing and managing container images. Once the Docker image is built using Jib, you can upload it to Artifact Registry for secure storage and distribution.
+**Key Exam Clues**
 
-  3. **Deploy to GKE** : Google Kubernetes Engine (GKE) is a managed Kubernetes service provided by Google Cloud. Once the Docker image is stored in Artifact Registry, you can deploy it to GKE for container orchestration. GKE offers scalability, reliability, and ease of management for running containerized applications.
+  * **“Java web application”** identifies a server-side client that can handle the callback and exchange the code.
 
-Options I, II, and III are not the best fit for modernizing the application as described:
+  * **“On behalf of signed-in users”** requires delegated access under each user’s identity.
 
-I. Migrate to Containers is a tool for modernizing and migrating workloads to containers and Kubernetes, but it's typically used for more complex applications that may require additional refactoring or integration with Kubernetes features. For a simple Java application, using Jib and deploying to GKE directly would be more straightforward and cost-effective.
+  * **“Authorize access with their own Google Account”** points to Google’s sign-in and consent flow.
 
-II. Exporting the VM as a raw disk and importing it as an image to instantiate a Compute Engine instance doesn't involve containerization. While it can migrate the application to Google Cloud, it doesn't achieve the modernization goal of running the application in a containerized environment.
+**Why This Is Correct**
 
-III. Migrate to Virtual Machines is a tool for migrating VMs to Compute Engine instances, but it doesn't inherently involve containerization. Leveraging Cloud Build for container conversion might add unnecessary complexity compared to using Jib directly for building Docker images.
+The application sends the user to Google’s authorization endpoint with the required OAuth scopes. Google returns the authorization code to the registered redirect URI. The Java backend exchanges the code at Google’s token endpoint and presents the resulting access token in the `Authorization: Bearer` header.
 
-**Reference:**
+**Why the Other Options Are Not the Best Fit**
 
-<https://cloud.google.com/blog/products/application-development/introducing-jib-build-java-docker-images-better>
+  * **Option A — Incorrect.** The sign-in and consent steps are valid. The authorization code must be redeemed at the token endpoint before the application can call the API with an access token. Storing the code in a cookie does not perform that exchange.
+
+  * **Option C — Incorrect.** A username and password hash are not valid OAuth credentials for Google Cloud API calls. Collecting and storing them also exposes user credentials to the application.
+
+  * **Option D — Incorrect.** Google’s web-server OAuth flow uses an authorization code for the initial token exchange. Sending a user’s password over HTTPS does not make it a supported exchange.
+
+**Exam Trap**
+
+The authorization code arrives through the browser redirect, which can make it look like the final credential. Its destination is the token endpoint. The resulting access token is the credential the API receives.
+
+**Foundation Concept**
+
+OAuth scopes limit what the application can request on the user’s behalf. The user’s IAM permissions still determine whether the requested operation is allowed on the Google Cloud resource.
+
+**Real-World Connection**
+
+An internal Java portal can show engineers the Google Cloud resources they’re authorized to view. After an engineer grants consent, the portal’s backend uses that engineer’s access token for the API calls.
+
+**Memory Hook**
+
+Send the code to the token endpoint. Send the access token to the API.
+
+**30-Second Exam Takeaway**
+
+For server-side API calls under a user’s identity, use the OAuth 2.0 authorization code flow. Let Google handle sign-in and consent, redeem the code on the backend, and make API requests with the access token.
+
+**Official References**
+
+  * [Google for Developers — Using OAuth 2.0 for Web Server Applications. ](https://developers.google.com/identity/protocols/oauth2/web-server)
+
+  * [Google Cloud — Authentication for Google Cloud APIs and services. ](https://docs.cloud.google.com/docs/authentication)
+
+  * [**IETF — Best Current Practice for OAuth 2.0 Security, RFC 9700.**](https://www.rfc-editor.org/rfc/rfc9700.html)
 
 </details>
 
 ---
 
-### Exam 3 · Q60
+### Exam 4 · Q15
 
-**You manage an application hosted on a production Google Kubernetes Engine (GKE) cluster, deploying updates through Cloud Deploy. As you anticipate frequent code modifications, you need tools to test these changes locally. These tools should:**
+You want to deploy a new application to Cloud Run, and the source code has no Dockerfile. Your organization requires the built image to be published to its designated central Artifact Registry Docker repository, which is separate from Cloud Run’s default source-deployment repository. Which two approaches build and publish the image to the required repository? **(Choose two.)**
 
-  * **Automate testing of local changes.**
-
-  * **Ensure local deployment mirrors production deployment.**
-
-**Which tools should you select to test container building and execution on your local machine with minimal resource usage?**
-
-- I. Docker Compose and dockerd
-- III. Minikube and Skaffold
-- II. Terraform and kubeadm
-- IV. kaniko and Tekton
+- A. Submit a Cloud Build job that uses buildpacks and publishes the image to the central repository.
+- B. Upload the application’s source code directly to the central Artifact Registry Docker repository.
+- C. Run `gcloud run deploy` with `--platform=kubernetes` to build the container image.
+- D. Run `pack build` with Google Cloud buildpacks and publish the image to the central repository.
+- E. Run `gcloud run deploy` with `--source` and leave the image destination unset.
 
 <details><summary>Answer &amp; explanation</summary>
 
-**Correct:** III. Minikube and Skaffold
+**Correct:** A. Submit a Cloud Build job that uses buildpacks and publishes the image to the central repository. **|** D. Run `pack build` with Google Cloud buildpacks and publish the image to the central repository.
 
-**Correct Option:** **III. Minikube and Skaffold**
+**Correct Answer**
 
-**Explanation:**
+**A. Submit a Cloud Build job that uses buildpacks and publishes the image to the central repository.**
 
-  * **Minikube:** This provides a lightweight, single-node Kubernetes cluster on your local machine, replicating a production-like environment for testing.
+**D. Run**`**pack build**`**with Google Cloud buildpacks and publish the image to the central repository.**
 
-  * **Skaffold:** Skaffold handles local container builds, pushes them to a registry, and deploys them to the Minikube cluster. It also automates rebuilds/redeploys whenever you make local code changes. This combination is optimized for developer experience and resource efficiency during local testing.
+**Exam Reasoning Explanation**
 
-**Why other options are less suitable:**
+Each approach must meet two requirements: build a runnable image from source without a Dockerfile, and publish that image to a specific repository. Both buildpack workflows let you specify the destination image URI.
 
-  * **I. Docker Compose and dockerd:** Docker Compose helps with container orchestration but doesn't fully emulate a Kubernetes environment, making it less ideal for ensuring your local deployment mirrors production. `dockerd` focuses on image management rather than the full deployment process.
+**Key Exam Clues**
 
-  * **II. Terraform and kubeadm:** This combination focuses on infrastructure provisioning (GKE cluster creation) rather than streamlined local development and testing workflows.
+  * **“No Dockerfile”** points to buildpacks for building the container from source.
 
-  * **IV. kaniko and Tekton:** Kaniko is useful for building container images within a Kubernetes cluster, and Tekton provides a CI/CD framework. While powerful, they are heavier solutions than necessary for optimized local development and testing.
+  * **“Designated central Artifact Registry Docker repository”** means the build output must go to a specific destination.
+
+  * **“Build and publish”** requires both image creation and upload.
+
+**Why This Is Correct**
+
+  * **Option A:** `gcloud builds submit --pack image=IMAGE_URI` runs the build in Cloud Build and publishes the result to the Artifact Registry repository named in `IMAGE_URI`.
+
+  * **Option D:** With a Google Cloud buildpack builder, `pack build --publish IMAGE_URI` builds from source and publishes the image directly to the specified repository.
+
+**Why the Other Options Are Not the Best Fit**
+
+  * **Option B — Incorrect.** An Artifact Registry Docker repository stores container images. The application source still needs a build step to produce an image.
+
+  * **Option C — Outdated.** The legacy `--platform=kubernetes` flag selected a Kubernetes deployment target. It leaves the build method and image destination unspecified.
+
+  * **Option E — Violates Requirement.** `--source` can build the application without a Dockerfile. With the image destination unset, Cloud Run stores the image in its default `cloud-run-source-deploy` repository.
+
+**Exam Trap**
+
+The current Cloud Run CLI supports combining `--source` with `--image` to specify an Artifact Registry destination. Option E leaves `--image` unset, so the default repository applies.
+
+**Foundation Concept**
+
+Buildpacks detect the application runtime and dependencies and turn source code into a runnable container image. The image URI identifies where to publish that image and what Cloud Run can deploy.
+
+**Real-World Connection**
+
+A release pipeline can use Cloud Build with buildpacks to publish a commit-tagged image to the central repository. It can then deploy that exact image to Cloud Run by digest.
+
+**Memory Hook**
+
+Buildpacks create the image. The image URI selects the repository.
+
+**30-Second Exam Takeaway**
+
+For a Dockerfile-free build with an explicit registry destination, use `gcloud builds submit --pack image=IMAGE_URI` or `pack build --publish IMAGE_URI`. When evaluating a Cloud Run source deployment, check whether the command specifies the image destination.
+
+**Official References**
+
+  * [Google Cloud — Build sources to containers. ](https://docs.cloud.google.com/run/docs/building/containers)
+
+  * [Google Cloud — Deploy services from source code. ](https://docs.cloud.google.com/run/docs/deploying-source-code)
+
+  * [**Google Cloud CLI — gcloud run deploy.**](https://docs.cloud.google.com/sdk/gcloud/reference/run/deploy)
 
 </details>
 
 ---
 
-### Exam 4 · Q3
+### Exam 4 · Q16
 
-**You've developed an application intended for Cloud Run, where log records are currently being stored as text in local files. To optimize maintenance and ensure logs are directed to Cloud Logging, what approach is recommended?**
+Your company operates an ecommerce site in one region and plans to expand internationally. You need a relational database and a schema that can handle growing transaction volume. The `Transactions` table must store every customer transaction and enforce uniqueness for each `TransactionId` and `CustomerId` pair. Which design should you choose?
 
-- I. Integrate the Cloud Logging library into your codebase and utilize it for logging purposes.
-- II. Direct logs to Standard Output (stdout) and Standard Error (stderr) streams using your programming language's logger.
-- IV. Set up a cron job to transfer the log files to Cloud Storage once per day for archival purposes.
-- III. Make the log files accessible via a public URL like www.mycompany.com/logs, manually download them, and then upload to Cloud Storage.
+- A. Use Cloud SQL with a composite primary key of (`TransactionId`, `CustomerId`). Generate `TransactionId` as a random UUID.
+- B. Use Spanner with a composite primary key of (`TransactionId`, `CustomerId`). Generate `TransactionId` as a random UUID.
+- C. Use Cloud SQL with a composite primary key of (`TransactionId`, `CustomerId`). Generate `TransactionId` as a sequential integer.
+- D. Use Spanner with a composite primary key of (`TransactionId`, `CustomerId`). Generate `TransactionId` as a sequential integer.
 
 <details><summary>Answer &amp; explanation</summary>
 
-**Correct:** II. Direct logs to Standard Output (stdout) and Standard Error (stderr) streams using your programming language's logger.
+**Correct:** B. Use Spanner with a composite primary key of (`TransactionId`, `CustomerId`). Generate `TransactionId` as a random UUID.
 
-Correct answer
+**Correct Answer**
 
-**II. Use your programming language logger to write logs to Standard output (stdout) and Standard error (stderr) streams.**
+**B. Use Spanner with a composite primary key of (**`**TransactionId**`**,**`**CustomerId**`**). Generate**`**TransactionId**`**as a random UUID.**
 
-Justifications:
+**Exam Reasoning Explanation**
 
-I. This is incorrect. While it's technically possible to use the library, that would result in a lot of code to maintain.  
-II. This is correct. Cloud Run has direct integration to Cloud Logging via stdout and stderr.  
-III. This is incorrect. This task would have to be performed manually. Also this approach isn’t the most secure.  
-IV. This is incorrect. While data can be copied to Cloud Storage buckets, this doesn't help us with our goal of storing log data within Cloud Logging.
+The design needs to scale at two levels. Spanner provides a relational database with a path from regional to multi-region deployment. A random leading key distributes transaction inserts across its key space as write volume grows.
 
-**References:**
+**Key Exam Clues**
 
-[https://cloud.google.com/run/docs/logging#container-logs](%0d https:/cloud.google.com/run/docs/logging#container-logs)
+  * **“Expand internationally”** favors a database with regional and multi-region configurations.
 
-[https://cloud.google.com/logging/docs/reference/libraries](%0d https:/cloud.google.com/logging/docs/reference/libraries%0d)
+  * **“Growing transaction volume”** makes write distribution important.
+
+  * **“Each**`**TransactionId**`**and**`**CustomerId**`**pair”** calls for a composite key that permits multiple transactions per customer.
+
+**Why This Is Correct**
+
+Spanner organizes rows by primary-key range. Using a random version 4 UUID for the leading `TransactionId` spreads inserts across those ranges and reduces the risk of a write hotspot. The composite primary key rejects duplicate pairs.
+
+**Why the Other Options Are Not the Best Fit**
+
+  * **Option A — Technically Possible but Not Best.** Cloud SQL can store UUIDs and enforce the composite key. Its read replicas can offload queries, while transaction writes still go to the primary instance.
+
+  * **Option C — Technically Possible but Not Best.** Sequential IDs can identify transactions in Cloud SQL. The application still relies on a single primary instance for writes as transaction volume grows.
+
+  * **Option D — Technically Possible but Not Best.** Spanner fits the expansion plan, but a sequential leading key directs new inserts to the same end of the key space and can create a write hotspot.
+
+**Exam Trap**
+
+`CustomerId` can appear in many transaction rows. The composite primary key enforces uniqueness of the pair. If `TransactionId` must also be unique across customers, enforce that with a separate uniqueness constraint.
+
+**Foundation Concept**
+
+Column order serves two purposes. The full key identifies the row, and the leading column has the strongest influence on where Spanner places new rows.
+
+**Real-World Connection**
+
+An ecommerce team can start with a regional Spanner instance and move to a multi-region configuration as it enters new markets. The same UUID-based transaction key continues to distribute inserts as checkout traffic grows.
+
+**Memory Hook**
+
+The full key identifies the row. The first key column drives write distribution.
+
+**30-Second Exam Takeaway**
+
+For a relational workload that needs to scale globally, evaluate Spanner. On a high-write table, use a well-distributed leading key such as a random version 4 UUID to reduce hotspot risk.
+
+**Official References**
+
+  * [Google Cloud — Spanner schema design best practices. ](https://docs.cloud.google.com/spanner/docs/schema-design)
+
+  * [**Google Cloud — Spanner regional, dual-region, and multi-region configurations.**](https://docs.cloud.google.com/spanner/docs/instance-configurations)
+
+  * [Google Cloud — About replication in Cloud SQL. ](https://docs.cloud.google.com/sql/docs/postgres/replication)
 
 </details>
 
 ---
 
-### Exam 4 · Q6
+### Exam 4 · Q17
 
-**What action should you take to ensure that the Cloud Function is deleted even if the test fails during the automated testing process?**
+Your team notices a spike in errors from a Cloud Run application in its production project. The application consumes messages from Pub/Sub topic A, processes them, and publishes the results to topic B. You have mock messages available. How should you use them to investigate the errors?
 
-- I. Change the order of the steps to delete the Cloud Function before performing the test.
-- IV. Have the Cloud Build test step set its outcome in an environment variable called result and return 0. Add a final step after the Cloud Function deletion that checks whether the environment variable contains the expected results.
-- II. Include a waitFor option in the Cloud Build step that deletes the Cloud Function test step as a required preceding step.
-- III. Have the Cloud Build step write the Cloud Function results to a file and return 0. Add a step after the Cloud Function deletion that checks whether the file contains the expected results and fails if it doesn't.
+- A. Publish the mock messages to topic A using the `gcloud` CLI. Set the application’s logging level to `DEBUG` or `INFO`, then inspect its logs.
+- B. Publish the mock messages to topic A using the Google Cloud console. Set the application’s logging level to `DEBUG` or `INFO`, then inspect its logs.
+- C. Start the Pub/Sub emulator on your workstation and configure the production application to use its local topics. Publish the mock messages to local topic A, then inspect the application logs.
+- D. Start the Pub/Sub emulator and run the application locally in Cloud Code’s Cloud Run emulator. Set logging to `DEBUG` or `INFO`, publish the mock messages to local topic A, and inspect the logs.
 
 <details><summary>Answer &amp; explanation</summary>
 
-**Correct:** III. Have the Cloud Build step write the Cloud Function results to a file and return 0. Add a step after the Cloud Function deletion that checks whether the file contains the expected results and fails if it doesn't.
+**Correct:** D. Start the Pub/Sub emulator and run the application locally in Cloud Code’s Cloud Run emulator. Set logging to `DEBUG` or `INFO`, publish the mock messages to local topic A, and inspect the logs.
 
-**Correct Answer:**
+**Correct Answer**
 
-**III. Have the Cloud Build step write the Cloud Function results to a file and return 0. Add a step after the Cloud Function deletion that checks whether the file contains the expected results and fails if it doesn't.**
+**D. Start the Pub/Sub emulator and run the application locally in Cloud Code’s Cloud Run emulator. Set logging to**`**DEBUG**`**or**`**INFO**`**, publish the mock messages to local topic A, and inspect the logs.**
 
-**Why:**
+**Exam Reasoning Explanation**
 
-  * By default, Cloud Build stops the build as soon as a step fails, so a failing test step would skip the deletion step.
+Reproduce the message flow in an isolated environment. Running both the application and Pub/Sub locally lets you replay the same inputs, inspect the processing path, and check the output while keeping test traffic out of production.
 
-  * If the test step always returns 0 and records its outcome in a file, the deletion step always runs.
+**Key Exam Clues**
 
-  * All steps share the `/workspace` directory, so the final step can read the file, check the results and fail the build if the test did not pass. Cleanup happens and the build still reports the test failure.
+  * **“Production project”** makes isolating test traffic important.
 
-**Why the other options are wrong:**
+  * **“Consumes messages from Pub/Sub topic A”** and **“publishes the results to topic B”** identify the input and output to reproduce locally.
 
-  * **I.** Deleting the Cloud Function before the test means there is nothing left to test.
+  * **“Mock messages available”** gives you controlled inputs you can replay while investigating the failure.
 
-  * **II.** `waitFor` only controls ordering and parallelism. If the test step fails, the build still stops and the deletion step never runs.
+**Why This Is Correct**
 
-  * **IV.** Environment variables set inside one step do not persist to later steps (each step runs in its own container), so the final step cannot read the outcome. Only files in `/workspace` are shared between steps.
+Create topics A and B and a subscription to topic A in the Pub/Sub emulator. Point the local application’s Pub/Sub clients to the emulator and publish the mock messages with a supported client library. Use the application logs and output on local topic B to narrow down where processing fails.
 
-**Note:** Cloud Build steps now also support `allowFailure` and `allowExitCodes`, which let the build continue after a failed test step. If such an option is offered, it is a cleaner design.
+**Why the Other Options Are Not the Best Fit**
 
-**Documentation:**
+  * **Option A — Technically Possible but Not Best.** The `gcloud` CLI can publish to managed Pub/Sub. Publishing to production topic A can trigger the live application and send test results downstream through topic B.
 
-  * Build configuration file schema: <https://cloud.google.com/build/docs/build-config-file-schema>
+  * **Option B — Technically Possible but Not Best.** The console can also publish to the production topic. The mock messages would enter the same live subscription and processing path.
 
-  * Cloud Build: <https://cloud.google.com/build/docs/automating-builds/create-manage-triggers>
+  * **Option C — Incorrect.** The emulator listens on the workstation’s loopback interface by default. A production Cloud Run instance cannot reach that endpoint through its own loopback address. Reconfiguring the production service also changes its live message flow.
+
+**Exam Trap**
+
+Mock messages still trigger real processing when published to a live topic. Choosing the console or CLI changes how you publish, while the destination determines which subscribers receive the messages.
+
+**Foundation Concept**
+
+Cloud Code runs the application locally, and the Pub/Sub emulator provides the local messaging API. This setup can reproduce application-level message handling. Managed features such as Pub/Sub IAM require separate verification.
+
+**Real-World Connection**
+
+Replay a known-good message and one with a missing field. Compare the logs and check which message produces an output on local topic B to isolate the failing processing stage.
+
+**Memory Hook**
+
+Local app, local topics, repeatable inputs.
+
+**30-Second Exam Takeaway**
+
+For a Cloud Run application that consumes and publishes Pub/Sub messages, reproduce both sides of the message flow locally. Replay mock inputs and use logs and output messages to locate the failure.
+
+**Official References**
+
+  * [Google Cloud — Test a Cloud Run service locally. ](https://docs.cloud.google.com/run/docs/testing/local)
+
+  * [Google Cloud — Testing apps locally with the Pub/Sub emulator. ](https://docs.cloud.google.com/pubsub/docs/emulator)
+
+  * [Google Cloud — Publish messages to Pub/Sub topics. ](https://docs.cloud.google.com/pubsub/docs/publisher)
 
 </details>
 
 ---
 
-### Exam 4 · Q8
+### Exam 4 · Q26
 
-**You are developing an application with a microservices architecture that includes Cloud Run, Bigtable, and Pub/Sub. To create a minimally viable product, you want to complete the testing and debugging process quickly and at minimal cost. What is the best approach?**
+Your team is developing a Cloud Run function that responds to Cloud Storage events. You want to shorten the edit-and-test cycle while verifying how the function handles those events. Which approach follows Google Cloud’s recommended practices?
 
-- D. Use Cloud Code for developing, deploying, and testing microservices, and review logs with Cloud Logging.
-- C. Use Cloud Build to set up a pipeline, adding stages for unit testing and manual approval, then deploy the code to your Google Cloud project.
-- B. Use emulators to locally test cloud resources, then deploy the code to your Google Cloud project.
-- A. Use Cloud Shell Editor and Cloud Shell for deployment, and test the application using the Google Cloud Console in the project.
+- A. Install the Functions Framework and run a local copy of the function. Edit the copy and use `curl` to send mock Cloud Storage events to it.
+- B. Duplicate the function in the Google Cloud console and edit the copy in the source editor. Update the web application to invoke the copy and test it in production.
+- C. Create a second function that reacts to Cloud Audit Logs for the original function’s `cloudfunctions.functions.sourceCodeSet` operation. Send mock requests to the second function to evaluate its behavior.
+- D. Duplicate the function and rewrite the copy as an HTTP-triggered function. Edit the copy and send mock requests to its HTTP endpoint.
 
 <details><summary>Answer &amp; explanation</summary>
 
-**Correct:** B. Use emulators to locally test cloud resources, then deploy the code to your Google Cloud project.
+**Correct:** A. Install the Functions Framework and run a local copy of the function. Edit the copy and use `curl` to send mock Cloud Storage events to it.
 
-The correct answer is
+**Correct Answer**
 
-**B. Use emulators to locally test cloud resources, then deploy the code to your Google Cloud project.**
+**A. Install the Functions Framework and run a local copy of the function. Edit the copy and use**`**curl**`**to send mock Cloud Storage events to it.**
 
-Explanation:
+**Exam Reasoning Explanation**
 
-Using **emulators** is the best approach for quick and cost-effective testing of cloud services in a development environment. Google Cloud provides emulators for services like **Bigtable** and **Pub/Sub** that allow you to simulate the behavior of these resources on your local machine without incurring cloud costs. By testing your application locally with emulators, you can debug and validate its functionality before deploying to Google Cloud, saving both time and expenses in the early stages of development.
+The behavior under test is how the function processes a Cloud Storage event. The Functions Framework runs the same event handler locally, so you can edit the code and replay representative events without a cloud deployment for every change.
 
-Justifications for Incorrect Options:
+**Key Exam Clues**
 
-  * **Option A: Use Cloud Shell Editor and Cloud Shell for deployment, and test the application using the Google Cloud Console in the project**  
-While Cloud Shell provides a development environment, testing entirely in the cloud could incur higher costs due to resource usage. This option is less suitable for minimizing costs during the MVP phase compared to using local emulators.
+  * **“Responds to Cloud Storage events”** identifies the event format the test should preserve.
 
-  * **Option C: Use Cloud Build to set up a pipeline, adding stages for unit testing and manual approval, then deploy the code to your Google Cloud project**  
-While CI/CD pipelines are valuable, setting up a full Cloud Build pipeline for an MVP may be unnecessary overhead. Emulators offer a simpler and more cost-effective solution for early-stage testing.
+  * **“Shorten the edit-and-test cycle”** favors running the function locally and reusing mock inputs.
 
-  * **Option D: Use Cloud Code for developing, deploying, and testing microservices, and review logs with Cloud Logging**  
-Cloud Code is helpful for microservices development but involves deploying to Google Cloud for testing, which can incur additional costs. Emulators provide a more cost-efficient local testing option.
+  * **“Verify how the function handles those events”** points to testing the existing handler signature.
 
-**Relevant Documentation:**
+**Why This Is Correct**
 
-For more information on using emulators in Google Cloud, refer to:
+Start the local Functions Framework with the function’s entry point and CloudEvent signature. Use `curl` to send a representative event to the local endpoint. For an object upload, use the event type `google.cloud.storage.object.v1.finalized` and include the bucket and object details in the payload.
 
-  * [Google Cloud Bigtable Emulator](https://cloud.google.com/bigtable/docs/emulator)
+**Why the Other Options Are Not the Best Fit**
 
-  * [Google Cloud Pub/Sub Emulator](https://cloud.google.com/ruby/docs/reference/google-cloud-pubsub/latest/EMULATOR)
+  * **Option B — Technically Possible but Not Best.** The console can edit and redeploy a function, but this workflow requires cloud deployments and a production application change for testing.
+
+  * **Option C — Incorrect.** `cloudfunctions.functions.sourceCodeSet` is an IAM permission associated with source-code administration. The audit activity it relates to describes changes to a function, which is a different input from a Cloud Storage object event.
+
+  * **Option D — Technically Possible but Not Best.** An HTTP-triggered copy can accept mock requests, but rewriting the handler changes the interface the team needs to test.
+
+**Exam Trap**
+
+`curl` sends HTTP requests, and HTTP can carry a CloudEvent. The Functions Framework can decode that event and pass it to the original event handler.
+
+**Foundation Concept**
+
+Local testing verifies how the handler processes an event. A deployed integration test verifies that Cloud Storage and Eventarc deliver the event with the expected permissions and configuration.
+
+**Real-World Connection**
+
+Keep sample events for a valid upload and an unexpected object name. Replay both locally after each change and check that the function processes the expected object and handles the other case correctly.
+
+**Memory Hook**
+
+Keep the event handler. Replay the event locally.
+
+**30-Second Exam Takeaway**
+
+For rapid iteration on a Cloud Storage-triggered function, run its existing CloudEvent handler locally with the Functions Framework and send representative CloudEvents with `curl`.
+
+**Official References**
+
+  * [Google Cloud — Local functions development. ](https://docs.cloud.google.com/run/docs/local-dev-functions)
+
+  * [Google Cloud — Cloud Run function triggers. ](https://docs.cloud.google.com/run/docs/function-triggers)
+
+  * [Google Cloud — Cloud Run functions audit logging. ](https://docs.cloud.google.com/functions/docs/monitoring/audit-logging)
+
+  * [Google Cloud — Deploy and edit a Cloud Run function using the console. ](https://docs.cloud.google.com/run/docs/quickstarts/functions/deploy-functions-console)
 
 </details>
 
 ---
 
-### Exam 4 · Q9
+### Exam 4 · Q34
 
-**Your company recently deployed a new API to the App Engine Standard environment. However, during testing, the API isn't functioning as anticipated. You aim to continuously monitor the application to diagnose potential issues within the application code without necessitating redeployment. Which tool is most suitable for this purpose?**
+You are developing a Cloud Run web application and pushing changes to an existing Cloud Source Repositories repository. You already have a Cloud Build YAML configuration that builds the container image and runs `gcloud run deploy`. You want to deploy new code efficiently. What should you configure next?
 
-- IV. Implement Cloud Debugger logpoints to dynamically insert log statements into the running application code for real-time debugging.
-- III. Make use of Cloud Debugger snapshots to capture and analyze application state and variables at specific points in time.
-- II. Employ Cloud Monitoring to track and monitor the health and performance metrics of the deployed API.
-- I. Utilize Cloud Trace to trace and analyze request latency and performance across the application.
+- A. Create a Cloud Build trigger that runs the YAML configuration when changes are pushed to the development branch.
+- B. Create a Cloud Build webhook trigger that runs the YAML configuration when its endpoint receives an HTTP POST request.
+- C. Configure the repository to publish push notifications to a Pub/Sub topic, then create a Pub/Sub trigger that runs the YAML configuration.
+- D. Schedule a cron job to run `gcloud builds submit` once every 24 hours.
 
 <details><summary>Answer &amp; explanation</summary>
 
-**Correct:** IV. Implement Cloud Debugger logpoints to dynamically insert log statements into the running application code for real-time debugging.
+**Correct:** A. Create a Cloud Build trigger that runs the YAML configuration when changes are pushed to the development branch.
 
-**Correct Option:**
+**Correct Answer**
 
-  * **IV. Implement Cloud Debugger logpoints to dynamically insert log statements into the running application code for real-time debugging.**
+**A. Create a Cloud Build trigger that runs the YAML configuration when changes are pushed to the development branch.**
 
-**Reasoning:**
+**Exam Reasoning Explanation**
 
-  * **Dynamic Logging:** Cloud Debugger logpoints provide the most appropriate approach in this scenario because they allow you to add detailed log statements directly into your running code without the need for code changes or redeployment. This enables you to gather real-time insights into the application's behavior and pinpoint the root cause of the unexpected issues.
+The build and deployment steps are already defined. The remaining task is to connect them to the source change that should start a release. A native repository trigger handles that event directly and filters it by branch.
 
-**Incorrect Options and Why:**
+**Key Exam Clues**
 
-  * **I. Utilize Cloud Trace to trace and analyze request latency and performance across the application.**
+  * **“Pushing changes to an existing Cloud Source Repositories repository”** identifies the event and its source.
 
-    * While Cloud Trace is valuable, it focuses on tracing requests and uncovering latency bottlenecks within a distributed system. It's less suited for diagnosing issues within the code itself without changes.
+  * **“Already have a Cloud Build YAML configuration”** means you can reuse the build and deployment steps.
 
-  * **II. Employ Cloud Monitoring to track and monitor the health and performance metrics of the deployed API.**
+  * **“Deploy new code efficiently”** favors starting the workflow as soon as a relevant push occurs.
 
-    * Cloud Monitoring provides insights into the API's overall health and resource usage. It's helpful for general health checks but doesn't offer the granular code-level debugging needed in this case.
+**Why This Is Correct**
 
-  * **III. Make use of Cloud Debugger snapshots to capture and analyze application state and variables at specific points in time.**
+Select **Push to a branch** as the trigger event, specify the development branch, and point the trigger to the YAML file. On a matching push, Cloud Build checks out the commit that triggered the build and runs the configured steps.
 
-    * Although Cloud Debugger snapshots are useful for debugging, they provide a static view of the application's state at a given moment. Logpoints offer a more dynamic and real-time perspective, which is better suited to finding issues in a continuously running application.
+**Why the Other Options Are Not the Best Fit**
 
-**Supporting Documentation:**
+  * **Option B — Technically Possible but Not Best.** The webhook needs a system to send an HTTP POST when the repository changes. Cloud Build can receive the branch-push event directly.
 
-  * **Cloud Debugger (Logpoints, retired):** <https://cloud.google.com/blog/products/gcp/add-log-statements-to-your-application-on-the-fly-with-stackdriver-debugger-logpoints/>
+  * **Option C — Technically Possible but Not Best.** Cloud Source Repositories can publish push notifications to Pub/Sub, and Cloud Build can respond to them. This adds a topic and notification configuration to a workflow the native trigger already supports.
 
-  * **Cloud Trace:** <https://cloud.google.com/trace>
+  * **Option D — Technically Possible but Not Best.** A daily schedule can delay deployment until the next run and can start a build even when the code hasn’t changed.
 
-  * **Cloud Monitoring:** <https://cloud.google.com/monitoring>
+**Exam Trap**
 
-**⚠️ Note:** Cloud Debugger (logpoints and snapshots) was shut down in May 2023, and its open-source successor Snapshot Debugger is archived and unsupported. The bank keys logpoints because the question predates the shutdown; today you would add structured logging and redeploy, or use Cloud Trace and Cloud Profiler.
+The YAML defines what the build does. The trigger defines when it runs. An existing build file needs an event configuration to run automatically.
+
+**Foundation Concept**
+
+A branch trigger ties the build to a specific source revision. That lets the pipeline associate the container image and deployment with the triggering commit.
+
+**Real-World Connection**
+
+Tag the image with Cloud Build’s $COMMIT_SHA, push it to Artifact Registry, and deploy that image to Cloud Run. The tag makes it easier to trace a deployed revision back to its source.
+
+**Memory Hook**
+
+The push starts the pipeline. The YAML runs it.
+
+**30-Second Exam Takeaway**
+
+When Cloud Build already has a deployment configuration and supports the source repository directly, create a branch-push trigger that points to the existing file.
+
+**Official References**
+
+  * [Google Cloud — Automating builds from Cloud Source Repositories. ](https://docs.cloud.google.com/source-repositories/docs/integrating-with-cloud-build)
+
+  * [Google Cloud — Deploying to Cloud Run using Cloud Build. ](https://docs.cloud.google.com/build/docs/deploying-builds/deploy-cloud-run)
+
+  * [**Google Cloud — Cloud Build trigger types.**](https://docs.cloud.google.com/build/docs/triggers)
+
+  * [Google Cloud — Pub/Sub notifications for Cloud Source Repositories. ](https://docs.cloud.google.com/source-repositories/docs/pubsub-notifications)
 
 </details>
 
 ---
 
-### Exam 4 · Q21
+### Exam 4 · Q40
 
-**To swiftly assess Pub/Sub integration for each new build of a web application that publishes messages to Pub/Sub, how should local testing be configured?**
+You are deploying a new Go application to Cloud Run. Its source code is already in a Cloud Source Repositories repository. You want a fully managed pipeline that builds and deploys the application whenever a commit is pushed to the release branch. Which approach requires the least operational effort?
 
-- II. Use gcloud to install the Pub/Sub emulator, initiating it with a valid Google Project ID. Configure the local application to use the emulator by exporting the PUBSUB_EMULATOR_HOST variable.
-- I. Enable the Pub/Sub API in the Google Cloud console and configure the local application to call pubsub.googleapis.com.
-- IV. Install Cloud Code in the integrated development environment (IDE), enable Pub/Sub in the Cloud APIs against a valid Google Project ID, and configure the local application to call pubsub.googleapis.com.
-- III. Set the Pub/Sub endpoint to the emulator by executing 'gcloud config set api_endpoint_overrides/pubsub https://pubsubemulator.googleapis.com.com/' before starting the application.
+- A. Create a Cloud Build repository trigger that builds the container image and deploys it to Cloud Run on each matching push.
+- B. Connect the repository through Cloud Run’s built-in continuous deployment setup and select buildpacks.
+- C. Configure Jenkins to build the container image and deploy it to Cloud Run whenever a commit is pushed to the repository.
+- D. Schedule a cron job on developer workstations to periodically run `gcloud run deploy --source` from the working directory.
 
 <details><summary>Answer &amp; explanation</summary>
 
-**Correct:** II. Use gcloud to install the Pub/Sub emulator, initiating it with a valid Google Project ID. Configure the local application to use the emulator by exporting the PUBSUB_EMULATOR_HOST variable.
+**Correct:** A. Create a Cloud Build repository trigger that builds the container image and deploys it to Cloud Run on each matching push.
 
-**II. Use gcloud to install the Pub/Sub emulator, initiating it with a valid Google Project ID. Configure the local application to use the emulator by exporting the PUBSUB_EMULATOR_HOST variable.**
+**Correct Answer**
 
-**Explanation:**
+**A. Create a Cloud Build repository trigger that builds the container image and deploys it to Cloud Run on each matching push.**
 
-  * **Emulator for Local Testing:** The Pub/Sub emulator provides a local environment that mimics the production Pub/Sub service, allowing you to test your integration without interacting with the actual cloud service.
+**Exam Reasoning Explanation**
 
-  * **gcloud for Setup:** gcloud offers a convenient way to manage the installation and initiation of the emulator.
+The deployment must start when code is pushed to the existing repository. Cloud Build supports branch-push triggers for Cloud Source Repositories and can run both the build and deployment steps as a managed service.
 
-  * **PUBSUB_EMULATOR_HOST:** This environment variable ensures your local application correctly targets the emulator instead of the production service during development.
+**Key Exam Clues**
 
-**Why Other Options Are Less Ideal:**
+  * **“Already in a Cloud Source Repositories repository”** identifies the repository the trigger must support.
 
-  * **I. Enable the Pub/Sub API in the Google Cloud console and configure the local application to call pubsub.googleapis.com.** This would connect your local application to the production Pub/Sub service, not ideal for isolated development and testing.
+  * **“Whenever a commit is pushed”** calls for a repository event trigger.
 
-  * **III. Set the Pub/Sub endpoint to the emulator by executing 'gcloud config set api_endpoint_overrides/pubsub**[**https://pubsubemulator.googleapis.com.com/**](https://pubsubemulator.googleapis.com.com/)**' before starting the application.** This endpoint is not valid. The emulator runs locally, and you'd use the `PUBSUB_EMULATOR_HOST` to point to it.
+  * **“Fully managed pipeline”** favors a service that runs the build and deployment without a separate CI server.
 
-  * **IV. Install Cloud Code in the integrated development environment (IDE), enable Pub/Sub in the Cloud APIs against a valid Google Project ID, and configure the local application to call pubsub.googleapis.com.** Cloud Code might provide some tools, but it unnecessarily adds IDE dependencies and, by default, would still connect to the production service.
+**Why This Is Correct**
 
-**Reference:**
+Create a **Push to a branch** trigger in Cloud Build and select the release branch. Configure the build to create the Go container image, publish it to Artifact Registry, and deploy that image as a new Cloud Run revision.
 
-<https://cloud.google.com/pubsub/docs/emulator>
+**Why the Other Options Are Not the Best Fit**
+
+  * **Option B — Incorrect.** Cloud Run’s built-in repository connection flow supports GitHub through Cloud Build, and GitHub, GitLab, and Bitbucket through Developer Connect. For the existing Cloud Source Repositories repository, create the trigger in Cloud Build.
+
+  * **Option C — Technically Possible but Not Best.** Jenkins can automate the workflow, but it adds a separate CI system to configure and maintain.
+
+  * **Option D — Violates Requirement.** The cron job runs on a timer and depends on a workstation’s availability and local checkout. The required trigger is a push to the remote repository.
+
+**Exam Trap**
+
+Buildpacks determine **how the image is built**. The repository trigger determines **when the pipeline runs**. You can use buildpacks inside a Cloud Build pipeline triggered by a push.
+
+**Foundation Concept**
+
+A branch-push trigger ties a build to the commit that started it. The pipeline can then deploy the image built from that commit.
+
+**Real-World Connection**
+
+Tag the image with Cloud Build’s $COMMIT_SHA so the team can trace a deployed Cloud Run revision back to its source commit.
+
+**Memory Hook**
+
+A push starts the trigger. Cloud Build builds and deploys the commit.
+
+**30-Second Exam Takeaway**
+
+For an existing Cloud Source Repositories repository, use a Cloud Build branch-push trigger for continuous deployment to Cloud Run. Configure the pipeline to build, publish, and deploy the resulting image.
+
+**Official References**
+
+  * [Google Cloud — Automating builds from Cloud Source Repositories. ](https://docs.cloud.google.com/source-repositories/docs/integrating-with-cloud-build)
+
+  * [Google Cloud — Deploying to Cloud Run using Cloud Build. ](https://docs.cloud.google.com/build/docs/deploying-builds/deploy-cloud-run)
+
+  * [Google Cloud — Continuously deploy to Cloud Run from a repository. ](https://docs.cloud.google.com/run/docs/continuous-deployment)
 
 </details>
 
 ---
 
-### Exam 4 · Q28
+### Exam 4 · Q43
 
-**To align with your company's IAM tracking procedures and support rapid release cycles with minimal merge conflicts, how should you design a version control system?**
+Your application runs on a production Google Kubernetes Engine (GKE) cluster, and Cloud Deploy handles production releases. Developers need to test frequent source changes on their laptops before pushing commits. The tools must automatically test local changes, build and run the container, and reproduce the Kubernetes deployment workflow with minimal resource overhead. Which tools should you use?
 
-- III. Create a GitHub repository, mirror it to a Cloud Source Repositories repository, and implement trunk-based development.
-- IV. Create a GitHub repository, mirror it to a Cloud Source Repositories repository, and employ feature-based development.
-- I. Establish a Cloud Source Repositories repository and implement trunk-based development.
-- II. Set up a Cloud Source Repositories repository and employ feature-based development.
+- A. Use Docker Compose with the Docker daemon (`dockerd`).
+- B. Use Terraform with `kubeadm`.
+- C. Use `kaniko` with Tekton.
+- D. Use Minikube with Skaffold.
 
 <details><summary>Answer &amp; explanation</summary>
 
-**Correct:** I. Establish a Cloud Source Repositories repository and implement trunk-based development.
+**Correct:** D. Use Minikube with Skaffold.
 
-**Likely Best Solution:**
+**Correct Answer**
 
-**I. Establish a Cloud Source Repositories repository and implement trunk-based development.**
+**D. Use Minikube with Skaffold.**
 
-  * **IAM Tracking:** Cloud Source Repositories integrates well with Google Cloud's IAM auditing and logging, providing a clear audit trail for changes.
+**Exam Reasoning Explanation**
 
-  * **Reduced Merge Conflicts:** Trunk-based development encourages small, frequent commits to the main branch, minimizing the likelihood of large, complex merge conflicts.
+Minikube provides a local Kubernetes cluster that can run the application’s Kubernetes manifests. Skaffold automates the build, test, and deploy loop as developers edit files.
 
-**Consideration if GitHub is Mandated:**
+**Key Exam Clues**
 
-**III. Create a GitHub repository, mirror it to a Cloud Source Repositories repository, and implement trunk-based development.**
+  * **“Before pushing commits”** means the workflow needs to run against local source changes.
 
-  * **Workflow Familiarity:** Allows developers to leverage GitHub if it's their preferred tool.
+  * **“Automatically test local changes”** points to Skaffold’s file-watching development mode.
 
-  * **IAM Tracking:** Mirroring to Cloud Source Repositories ensures IAM auditability within Google Cloud.
+  * **“Reproduce the Kubernetes deployment workflow”** calls for a local Kubernetes target and compatible deployment manifests.
 
-  * **Potential Complexity:** Maintaining synchronization between repositories introduces a slight overhead.
+**Why This Is Correct**
 
-**Why the Feature Branch Options Are Less Ideal:**
+Run `skaffold dev` against the Minikube cluster. Skaffold watches source files and can rebuild the image, run configured tests, and redeploy the application when files change. It can load images directly into Minikube, avoiding a remote registry round trip. Cloud Deploy also uses Skaffold to render and apply Kubernetes manifests, so the two workflows can share compatible configuration.
 
-  * **II. Set up a Cloud Source Repositories repository and employ feature-based development.** Feature branches, while common, increase the potential for larger merge conflicts, especially in rapid release environments.
+**Why the Other Options Are Not the Best Fit**
 
-  * **IV. Create a GitHub repository, mirror it to a Cloud Source Repositories repository, and employ feature-based development.** Adds the complexity of mirroring on top of the merge conflict concerns with feature branches.
+  * **Option A — Different Use Case.** Docker Compose can run containers locally and watch for changes. It uses Compose configuration, so it does not exercise the Kubernetes manifests used for the GKE deployment.
 
-**⚠️ Note:** Cloud Source Repositories is closed to new customers. Today the same goal is met with a GitHub, GitLab or Bitbucket repository connected to Cloud Build (or Secure Source Manager), still using trunk-based development. Expect the bank's key on older exam versions.
+  * **Option B — Different Use Case.** Terraform provisions infrastructure, and `kubeadm` bootstraps a Kubernetes cluster. The pair leaves the file-watching build, test, and deploy loop to other tools.
+
+  * **Option C — Technically Possible but Not Best.** `kaniko` builds container images, and Tekton runs CI/CD tasks on Kubernetes. This combination requires an existing cluster and additional setup to trigger the pipeline from local file changes.
+
+**Exam Trap**
+
+A container running successfully on a laptop only answers part of the question. The local workflow also needs to exercise how Kubernetes deploys that container.
+
+**Foundation Concept**
+
+Minikube supplies the Kubernetes target. Skaffold coordinates the development loop. Cloud Deploy manages releases to the production target.
+
+**Real-World Connection**
+
+Reuse the application’s base Kubernetes manifests and use a Skaffold profile to supply local settings. Developers can test changes on one local node while exercising the same workload definitions used in production.
+
+**Memory Hook**
+
+Minikube runs Kubernetes. Skaffold watches, builds, tests, and deploys.
+
+**30-Second Exam Takeaway**
+
+For automatic pre-commit testing that follows a GKE-style deployment workflow, run `skaffold dev` against Minikube. Share compatible manifests between local development and Cloud Deploy.
+
+**Official References**
+
+  * [Google Cloud — Get started with Skaffold in Cloud Deploy. ](https://docs.cloud.google.com/deploy/docs/using-skaffold/getting-started-skaffold)
+
+  * [Skaffold — Continuous development with skaffold dev. ](https://skaffold.dev/docs/workflows/dev/)
+
+  * [Skaffold — Working with local Kubernetes clusters. ](https://skaffold.dev/docs/environment/local-cluster/)
+
+  * [Docker — Docker Compose overview. ](https://docs.docker.com/compose/)
 
 </details>
 
 ---
 
-### Exam 4 · Q38
+### Exam 4 · Q44
 
-**As a lead developer, you need to recommend a development environment for an organization that recently integrated multiple Google Cloud services within VPC environments secured by VPC Service Controls and Private Service Connect endpoints. Developers use various operating systems, frameworks, and IDEs. Your recommendation should:**
+Your team releases a Python service to Cloud Run from an existing Cloud Source Repositories repository. Cloud Build runs the following pipeline for each release:
+    
+          1. steps:
+      2.   - name: python
+      3.     entrypoint: pip
+      4.     args: ['install', '-r', 'requirements.txt', '--user']
+      5.  
+      6.   - name: gcr.io/cloud-builders/docker
+      7.     args:
+      8.       - build
+      9.       - '-t'
+      10.       - 'us-central1-docker.pkg.dev/${PROJECT_ID}/${_REPO_NAME}/myimage:${SHORT_SHA}'
+      11.       - '.'
+      12.  
+      13.   - name: gcr.io/cloud-builders/docker
+      14.     args:
+      15.       - push
+      16.       - 'us-central1-docker.pkg.dev/${PROJECT_ID}/${_REPO_NAME}/myimage:${SHORT_SHA}'
+      17.  
+      18.   - name: google/cloud-sdk
+      19.     args:
+      20.       - gcloud
+      21.       - run
+      22.       - deploy
+      23.       - 'helloworld-${SHORT_SHA}'
+      24.       - '--image=us-central1-docker.pkg.dev/${PROJECT_ID}/${_REPO_NAME}/myimage:${SHORT_SHA}'
+      25.       - '--region'
+      26.       - 'us-central1'
+      27.       - '--platform'
+      28.       - managed
+      29.       - '--allow-unauthenticated'
 
-  * **Enforce consistent security controls.**
+You want to shorten the release cycle by avoiding unnecessary work in the pipeline. What should you do?
 
-  * **Access Google Cloud resources and applications within the VPC.**
-
-  * **Allow installation of custom tools and utilities in the development environments.**
-
-**What solution should you recommend?**
-
-- D. Use the Cloud Code extension with the organization’s IDEs and enable access to VPC services using Identity-Aware Proxy.
-- B. Use Cloud Workstations with preconfigured base images, and for custom tools and utilities, use custom images that are rebuilt weekly.
-- C. Use the Cloud Code extension with the organization’s IDEs and configure Cloud VPN for VPC access.
-- A. Use Cloud Workstations and allow developers to create custom images as needed.
+- A. Store the built container image in a Cloud Storage bucket in the same region as the Cloud Run service.
+- B. Add `--cache-from` to the `docker build` step and use a previously built image as the cache source.
+- C. Set up a Docker registry in a VPC network and run the pipeline in a Cloud Build private pool connected to that network.
+- D. Remove the step that pushes the newly built container image to Artifact Registry.
 
 <details><summary>Answer &amp; explanation</summary>
 
-**Correct:** B. Use Cloud Workstations with preconfigured base images, and for custom tools and utilities, use custom images that are rebuilt weekly.
+**Correct:** B. Add `--cache-from` to the `docker build` step and use a previously built image as the cache source.
 
-**B. Use Cloud Workstations with preconfigured base images, and for custom tools and utilities, use custom images that are rebuilt weekly.**
+**Correct Answer**
 
-**Explanation:**
+**B. Add**`**--cache-from**`**to the**`**docker build**`**step and use a previously built image as the cache source.**
 
-**Why B is the best choice:**
+**Exam Reasoning Explanation**
 
-  * **Enforces Consistent Security Controls:**
+The release pipeline builds a new image for each commit. When a commit changes only application code, Docker can reuse earlier layers whose inputs are unchanged. Reusing those layers can shorten the build stage and get the new image to Cloud Run sooner.
 
-    * Preconfigured base images ensure that all development environments start with a standardized security baseline.
+**Key Exam Clues**
 
-    * Weekly rebuilds guarantee that the latest security patches and configurations are applied.
+  * “Cloud Build runs the following pipeline for each release” describes a recurring build that can use an earlier image as a cache source.
 
-  * **Access to Google Cloud Resources and Applications within the VPC:**
+  * `${SHORT_SHA}` gives each release a commit-specific image tag.
 
-    * Cloud Workstations provide a secure and isolated development environment that can access VPC resources and applications.
+  * The `--image` argument points Cloud Run to the image published by the preceding `push` step.
 
-    * VPC Service Controls and Private Service Connect ensure that only authorized resources can access the VPC.
+**Why This Is Correct**
 
-  * **Allows Installation of Custom Tools and Utilities:**
+Configure the build to pull a previous successful image from Artifact Registry, then pass that image to `docker build --cache-from`. Docker can reuse matching layers and rebuild the layers affected by the new commit. The first build can proceed without a cache, and subsequent builds still publish and deploy the new `${SHORT_SHA}` image.
 
-    * Custom images enable developers to install specific tools and utilities tailored to their needs, while maintaining security standards.
+**Why the Other Options Are Not the Best Fit**
 
-    * Weekly rebuilds of custom images keep them up-to-date and secure.
+  * **Option A — Different Use Case.** Cloud Storage can hold an image archive. The shown Cloud Run command pulls a container image from Artifact Registry, and storing an archive in the same region provides no Docker layer reuse.
 
-**Why other options are not as suitable:**
+  * **Option C — Technically Possible but Not Best.** A private pool can reach a registry in a VPC. Moving the pipeline there adds infrastructure, and the Docker build would still need a cache configuration to reuse layers.
 
-  * **A. Cloud Workstations with Custom Images:** While this option provides flexibility, it can lead to inconsistencies in security configurations if not managed carefully.
+  * **Option D — Violates Requirement.** In this pipeline, the push publishes the new commit-tagged image before Cloud Run tries to pull it. Removing the push leaves the deployment pointing to an image that the build has only created locally.
 
-  * **C. Cloud Code Extension with Cloud VPN:** This option can be complex to set up and manage, and it may not provide the same level of security and isolation as Cloud Workstations.
+**Exam Trap**
 
-  * **D. Cloud Code Extension with Identity-Aware Proxy:** This option can be more complex to configure and manage than Cloud Workstations, and it may not provide the same level of security and isolation.
+Cloud Build’s top-level `images` field pushes images after all build steps finish. A Cloud Run deploy step in the same build needs the image published before that step runs, so the explicit push serves a purpose here.
 
-By choosing Option B, the organization can balance security, flexibility, and developer productivity.
+**Foundation Concept**
 
-**For more information, refer to the following documentation:**
+Docker caches build layers. A change to an input can invalidate that layer and the layers that follow it. Copying `requirements.txt` and installing Python dependencies before copying application code lets ordinary code changes reuse the dependency layer.
 
-  * Cloud Workstations: <https://cloud.google.com/workstations/docs>
+**Real-World Connection**
 
-  * VPC Service Controls: <https://cloud.google.com/vpc-service-controls/docs>
+Publish a stable cache tag alongside the commit-specific release tag. Use the stable tag to find the previous build’s layers and the commit-specific tag to deploy the intended release.
 
-  * Private Service Connect: <https://cloud.google.com/vpc/docs/private-service-connect>
+**Memory Hook**
+
+Pull the previous image, reuse matching layers, push the new image, then deploy.
+
+**30-Second Exam Takeaway**
+
+Use `--cache-from` with a previous image to speed up repeated Docker builds. Publish the new image to Artifact Registry before the Cloud Run deploy step references it.
+
+**Official References**
+
+  * [Cloud Build guidance on speeding up Docker builds. ](https://docs.cloud.google.com/build/docs/optimize-builds/speeding-up-builds)
+
+  * [Cloud Build workflow for building, pushing, and deploying to Cloud Run. ](https://docs.cloud.google.com/build/docs/deploying-builds/deploy-cloud-run)
+
+  * [Cloud Build guidance on publishing container images during or after a build. ](https://docs.cloud.google.com/build/docs/building/build-containers)
 
 </details>
 
 ---
 
-### Exam 4 · Q46
+### Exam 4 · Q45
 
-**To troubleshoot the performance difference between your locally tested application and its deployed version on a Compute Engine instance with minimal adjustments, what approach is recommended?**
+You have created a Pub/Sub topic for an event-driven application. The application must process messages as they arrive, operate independently of the systems that publish them, and avoid paying for compute while waiting for new messages. Which architecture should you use?
 
-- II. Utilize Cloud Debugger snapshots to examine a specific moment in the application's execution.
-- IV. Integrate logging commands into the application and use Cloud Logging to identify areas of latency.
-- III. Leverage Cloud Profiler to identify the functions within the application that consume the most time.
-- I. File a ticket with Cloud Support to report the performance gap between local and deployed environments.
-
-<details><summary>Answer &amp; explanation</summary>
-
-**Correct:** III. Leverage Cloud Profiler to identify the functions within the application that consume the most time.
-
-The recommended approach for troubleshooting the performance difference between a locally tested application and its deployed version on a Compute Engine instance with minimal adjustments is:
-
-**III. Leverage Cloud Profiler to identify the functions within the application that consume the most time.**
-
-Explanation:
-
-  1. **Identifying Performance Bottlenecks** : Cloud Profiler is a powerful tool designed specifically for analyzing the performance of applications running on Google Cloud Platform. It provides detailed insights into which functions or methods within your application are consuming the most time, helping you identify performance bottlenecks.
-
-  2. **Minimal Adjustments** : Cloud Profiler requires minimal adjustments to your application code or deployment configuration. Once enabled, it automatically profiles your application's performance without requiring significant modifications.
-
-Options I, II, and IV are not the most suitable for this scenario:
-
-I. Filing a ticket with Cloud Support may not be the most efficient or effective approach for troubleshooting performance differences, especially when there are dedicated tools available for performance analysis like Cloud Profiler. Support tickets are typically reserved for addressing technical issues or inquiries that cannot be resolved through self-service methods.
-
-II. While Cloud Debugger can be useful for examining specific moments in the application's execution, it may not provide comprehensive insights into overall performance differences between the local and deployed environments. Cloud Debugger is more focused on debugging specific issues or errors rather than performance analysis.
-
-IV. Integrating logging commands into the application and using Cloud Logging can help identify areas of latency, but it may not provide the detailed insights into performance bottlenecks that Cloud Profiler offers. Logging can be useful for capturing information about application behavior, but it may not be as effective for pinpointing specific performance issues within the codebase.
-
-Therefore, leveraging Cloud Profiler to identify the functions within the application that consume the most time is the recommended approach for troubleshooting performance differences between a locally tested application and its deployed version on a Compute Engine instance with minimal 
-
-**Reference:**
-
-<https://cloud.google.com/profiler/docs/>
-
-</details>
-
----
-
-### Exam 4 · Q47
-
-**As a developer within a large organization utilizing Git for source code management (SCM), you aim to align your team with Google-recommended best practices to enhance software delivery efficiency. Which SCM process should your team adopt?**
-
-- III. Each developer creates a branch for their individual work, commits their changes to their branch, and merges their code into the main branch on a daily basis.
-- IV. Groups of developers create a feature branch from the main branch for their work, commit their changes to their branch, and merge their code into the main branch following approval from the change advisory board.
-- II. Groups of developers copy the repository, commit their changes to their respective repositories, and merge their code into the main repository before each product release.
-- I. Developers commit their code to the main branch before each product release, conduct testing, and initiate rollbacks if integration issues arise.
+- A. Deploy the processing code as a Cloud Run function and configure a Pub/Sub trigger for the existing topic.
+- B. Run the application on Compute Engine and configure a Pub/Sub push subscription to deliver messages to it.
+- C. Run the application on Google Kubernetes Engine (GKE) and use the Pub/Sub API to create a pull subscription that the application reads from.
+- D. Deploy the processing code as a Cloud Run function with a Pub/Sub trigger. Use the Pub/Sub API to create a separate pull subscription that the function reads from when invoked.
 
 <details><summary>Answer &amp; explanation</summary>
 
-**Correct:** III. Each developer creates a branch for their individual work, commits their changes to their branch, and merges their code into the main branch on a daily basis.
+**Correct:** A. Deploy the processing code as a Cloud Run function and configure a Pub/Sub trigger for the existing topic.
 
-**Correct Option:**
+**Correct Answer**
 
-  * **III. Each developer creates a branch for their individual work, commits their changes to their branch, and merges their code into the main branch on a daily basis.**
+**A. Deploy the processing code as a Cloud Run function and configure a Pub/Sub trigger for the existing topic.**
 
-**Justification:**
+**Exam Reasoning Explanation**
 
-  * **Trunk-based development:** Google's DORA research (the "Trunk-based development" capability in Google Cloud's DevOps guidance) identifies short-lived branches merged into the main branch (trunk) at least once a day as a key predictor of high software delivery performance.
+The key decision is what starts the processor. A Pub/Sub trigger invokes the function when a message is published. The publisher only needs to know the topic, and Cloud Run can scale the function to zero when idle.
 
-  * **Small, frequent merges:** Merging daily keeps each change small, so merge conflicts are rare and easy to resolve, and integration problems are found early by CI instead of right before a release.
+**Key Exam Clues**
 
-  * **Fast feedback:** Combined with automated builds and tests on every merge, this keeps the main branch always releasable.
+  * “Process messages as they arrive” points to automatic invocation on message delivery.
 
-**Why Other Options Are Not Ideal:**
+  * “Operate independently of the systems that publish them” points to Pub/Sub decoupling.
 
-  * **I. Developers commit their code to the main branch before each product release...**
+  * “Avoid paying for compute while waiting” points to scale-to-zero execution with request-based billing.
 
-    * **Big-bang integration:** Code is integrated only before a release, so conflicts and integration bugs pile up and are found late, forcing rollbacks.
+**Why This Is Correct**
 
-  * **II. Groups of developers copy the repository...**
+The trigger delivers the published message to the function, which can process the payload directly. With request-based billing and zero minimum instances, the function can scale to zero between bursts. Compute charges are tied to handling requests and the associated instance startup and shutdown.
 
-    * **Long-lived forks:** Merging separate copies only before each release creates large, risky merges and extra coordination.
+**Why the Other Options Are Not the Best Fit**
 
-  * **IV. Groups of developers create a feature branch... following approval from the change advisory board.**
+  * **Option B — Violates Requirement.** A push subscription can deliver messages promptly. The Compute Engine VM still needs to run between messages so its endpoint can receive them, incurring ongoing compute charges.
 
-    * **Long-lived feature branches:** Feature branches that live until a release grow large and conflict-prone.
+  * **Option C — Violates Requirement.** A pull subscription relies on a running subscriber to request messages. As configured, the GKE workload needs a running consumer even when the topic is quiet.
 
-    * **Heavyweight approval:** DORA research found that approval by an external change advisory board slows delivery without improving stability. Lightweight peer review (for example, pull request review) is the recommended alternative.
+  * **Option D — Technically Possible but Not Best.** The trigger already delivers the message payload. A separate pull subscription creates a second delivery path and adds subscriber logic to the function.
 
-**References:**
+**Exam Trap**
 
-  * <https://cloud.google.com/architecture/devops/devops-tech-trunk-based-development>
+Evaluate message delivery and compute billing separately. Pub/Sub push supports prompt delivery, while the destination’s runtime determines whether idle compute is billed.
 
-  * <https://dora.dev/capabilities/trunk-based-development/>
+**Foundation Concept**
 
-  * <https://dora.dev/capabilities/streamlining-change-approval/>
+A pull subscription requires a subscriber to request messages. With push delivery, Pub/Sub initiates the request. A managed trigger uses that incoming event to invoke the processing code.
 
-</details>
+**Real-World Connection**
 
----
+A retailer can publish order events to a topic and use a Cloud Run function to validate each order. The order service publishes the same event regardless of how many downstream processors subscribe.
 
-### Exam 4 · Q48
+**Memory Hook**
 
-**You’re preparing to load test a Cloud Run service using JMeter and need to orchestrate the process and tools for effective testing and analysis. You aim to follow Google’s recommended practices. What steps should you take?**
+Publish to the topic. Let the trigger invoke the function.
 
-- **D.** Set up a **Compute Engine** instance, install **JMeter** on the instance, create a log sink to **BigQuery** , and use **Data Studio** for analysis.
-- **A.** Install **JMeter** on your local machine, set up a log sink to **BigQuery** , and use **Looker** to analyze the test results.
-- **C.** Set up a **Compute Engine** instance, install **JMeter** on the instance, create a log sink to a **Cloud Storage** bucket, and use **Looker** for analysis.
-- **B.** Set up a **Compute Engine** instance, install **JMeter** on the instance, create a log sink to a **Cloud Storage** bucket, and use **Data Studio** for analysis.
+**30-Second Exam Takeaway**
 
-<details><summary>Answer &amp; explanation</summary>
+For near-real-time Pub/Sub processing without an always-running worker, use a Pub/Sub trigger on a Cloud Run function. Keep minimum instances at zero and use request-based billing to avoid idle compute charges.
 
-**Correct:** **D.** Set up a **Compute Engine** instance, install **JMeter** on the instance, create a log sink to **BigQuery** , and use **Data Studio** for analysis.
+**Official References**
 
-The correct answer is 
+  * [Cloud Run Pub/Sub triggers and automatic function invocation.](https://docs.cloud.google.com/run/docs/triggering/pubsub-triggers)
 
-**D. Set up a Compute Engine instance, install JMeter on the instance, create a log sink to BigQuery, and use Data Studio for analysis.**
+  * [Cloud Run request-based billing and minimum-instance charges. ](https://cloud.google.com/run/pricing)
 
-Explanation:
+  * [Pub/Sub push and pull subscription behavior. ](https://docs.cloud.google.com/pubsub/docs/subscriber)
 
-Following Google’s recommended practices for load testing a **Cloud Run** service involves the following key steps:
-
-  1. **Use a dedicated Compute Engine instance for JMeter** : Running JMeter on a Compute Engine instance allows you to scale your load tests independently of your local resources, ensuring consistent and high-performance load testing without impacting your local network or machine.
-
-  2. **Create a log sink to BigQuery** : BigQuery is designed to handle large volumes of log data efficiently, making it ideal for storing and querying log data generated during load testing. Using BigQuery allows for detailed analysis, flexible querying, and seamless integration with other Google Cloud tools.
-
-  3. **Use Data Studio for analysis** : Data Studio (called Data Studio from 2022 to 2026) provides a powerful and user-friendly platform for visualizing BigQuery data. By connecting Data Studio to BigQuery, you can create interactive reports and dashboards to analyze test results and gain insights into performance trends and bottlenecks.
-
-**Justifications for Incorrect Options:**
-
-  * **Option A: Install JMeter on your local machine, set up a log sink to BigQuery, and use Looker to analyze the test results**  
-Running JMeter on a local machine is not recommended for load testing at scale. Using a Compute Engine instance provides more consistent resources and scalability. Looker can also analyze BigQuery data, but Data Studio is the simpler, no-cost choice for ad hoc test reports.
-
-  * **Option B: Set up a Compute Engine instance, install JMeter, create a log sink to a Cloud Storage bucket, and use Data Studio for analysis**  
-Storing logs in **BigQuery** is preferred over Cloud Storage because BigQuery offers efficient querying and analysis capabilities, which are essential for analyzing large volumes of load test data.
-
-  * **Option C: Set up a Compute Engine instance, install JMeter, create a log sink to Cloud Storage, and use Looker for analysis**  
-This approach is incorrect due to both the use of **Cloud Storage** (instead of BigQuery) for logs and **Looker** (instead of Data Studio) for analysis. BigQuery and Data Studio are better suited for handling and visualizing large-scale load testing data.
-
-**⚠️ Note:** For load testing at scale, Google's documented pattern is distributed load generation (Locust or JMeter) on GKE, scaled with Pods. A single Compute Engine VM is only the best of these four options.
-
-</details>
-
----
-
-### Exam 4 · Q52
-
-**In an application utilizing Cloud Spanner as its primary datastore, how can you prevent performance regressions by running automated performance tests for each commit made via Cloud Build, ensuring concurrent test execution for multiple commits?**
-
-- IV. Initiate the Cloud Spanner emulator locally, load necessary data, and shut down the emulator after test execution.
-- I. Generate a new project with a random name for every build, load necessary data, and delete the project post-test execution.
-- II. Establish a new Cloud Spanner instance for each build, load the requisite data, and delete the Cloud Spanner instance after testing.
-- III. Set up a project with a Cloud Spanner instance containing the required data, and modify the Cloud Build build file to restore data to its initial state automatically post-test.
-
-<details><summary>Answer &amp; explanation</summary>
-
-**Correct:** II. Establish a new Cloud Spanner instance for each build, load the requisite data, and delete the Cloud Spanner instance after testing.
-
-The **correct answer is:**
-
-✅ **II. Establish a new Cloud Spanner instance for each build, load the requisite data, and delete the Cloud Spanner instance after testing.**
-
-✅ **Explanation for Correct Option:**
-
-**II. Create a new Cloud Spanner instance per build**
-
-  * This approach ensures **isolation** between test runs from different commits.
-
-  * It **avoids shared-state conflicts** , enables **parallel execution** , and provides a **realistic performance environment** , since you’re testing against **actual Cloud Spanner infrastructure**.
-
-  * You can use **Cloud Build** to script instance creation, schema/data loading, testing, and teardown.
-
-  * Although it incurs cost, it’s optimal for **realistic, scalable, and concurrent performance testing**.
-
-**Official Documentation:**
-
-  * Cloud Spanner performance testing guide: https://cloud.google.com/spanner/docs/performance
-
-  * Cloud Build integration: https://cloud.google.com/build/docs/configuring-builds/run-bash-scripts
-
-  * Instance creation via gcloud: https://cloud.google.com/spanner/docs/instances
-
-❌ **Explanation for Incorrect Options:**
-
-**I. Generate a new project per build**
-
-  * **Creating a new GCP project for each build** is **time-consuming** , involves **org-level permissions** , and **slow resource provisioning**.
-
-  * It is **not recommended** for fast, automated CI pipelines.
-
-  * Project creation can also hit **quota limits** and requires IAM & billing setup.
-
-**III. Reuse a single Spanner instance**
-
-  * **Sharing a single Spanner instance** across builds may lead to **race conditions** and **non-deterministic test results**.
-
-  * Resetting data between tests introduces complexity and increases chances of **state leakage or contention** , particularly with concurrent builds.
-
-**IV. Use the Cloud Spanner emulator locally**
-
-  * The **Spanner emulator does not simulate performance characteristics of the real service** (e.g., latency, transactions).
-
-  * Good for functional unit tests, **but not suitable for performance benchmarking** or scalability tests.
-
-**Reference:**  
-https://cloud.google.com/spanner/docs/emulator
-
-**Summary:**
-
-| Option | Verdict | Reason |
-|---|---|---|
-| I | ❌ | Slow and costly; creating projects needs organization-level permissions |
-| II | ✅ | Isolated per build, runs builds in parallel, realistic performance |
-| III | ❌ | Concurrent builds share state; hard to scale |
-| IV | ❌ | The emulator doesn't reproduce real Spanner performance |
-
-📌 **Best Practice:**  
-Use **Cloud Build** to:
-
-  1. **Create a new Cloud Spanner instance.**
-
-  2. **Load schema and test data.**
-
-  3. **Run performance tests.**
-
-  4. **Delete the instance post-test.**
-
-This ensures **concurrency, test isolation, and reliable performance metrics**.
+  * [Compute Engine instance states and their effect on billing. ](https://docs.cloud.google.com/compute/docs/instances/suspend-stop-reset-instances-overview)
 
 </details>
 
@@ -2053,38 +2652,72 @@ This ensures **concurrency, test isolation, and reliable performance metrics**.
 
 ### Exam 4 · Q53
 
-**As you monitor a Go-based web application deployed on Google Kubernetes Engine, you notice an uptick in CPU and memory usage. How can you pinpoint the functions consuming the most CPU and memory resources?**
+Your development team uses Git to manage a shared codebase. You want to adopt a source control workflow that supports frequent, reliable software delivery. Which workflow should your team use?
 
-- III. Implement OpenTelemetry and Trace export packages within the application and set up the trace provider. Analyze latency data for the application on the Trace overview page to identify functions causing the most latency.
-- IV. Incorporate the Cloud Profiler package into the application and initialize the Profiler agent. Examine the generated flame graph in the Google Cloud console to identify functions with significant time consumption.
-- I. Integrate print commands into the application's source code to log function calls, then redeploy the application.
-- II. Develop a Cloud Logging query to collect the application's logs. Utilize a Python script to compute the duration between timestamps of the longest functions, aiding in identifying time-intensive functions.
+- A. Have each group work in its own copy of the repository and merge its changes into the shared repository just before each release.
+- B. Have developers commit directly to `main` just before each release. Test the combined changes and roll them back if integration fails.
+- C. Have each group work on a shared feature branch and merge it into `main` after the change advisory board approves the changes.
+- D. Have developers work in small batches on short-lived branches and merge their changes into `main` at least daily.
 
 <details><summary>Answer &amp; explanation</summary>
 
-**Correct:** IV. Incorporate the Cloud Profiler package into the application and initialize the Profiler agent. Examine the generated flame graph in the Google Cloud console to identify functions with significant time consumption.
+**Correct:** D. Have developers work in small batches on short-lived branches and merge their changes into `main` at least daily.
 
-**To pinpoint the functions consuming the most CPU and memory resources in a Go-based web application deployed on Google Kubernetes Engine, the most effective approach would be:**
+**Correct Answer**
 
-**IV. Incorporate the Cloud Profiler package into the application and initialize the Profiler agent. Examine the generated flame graph in the Google Cloud console to identify functions with significant time consumption.**
+**D. Have developers work in small batches on short-lived branches and merge their changes into**`**main**`**at least daily.**
 
-**Here's why:**
+**Exam Reasoning Explanation**
 
-  1. **Cloud Profiler** : Google Cloud Profiler is specifically designed for profiling applications running on Google Cloud Platform, including applications deployed on Google Kubernetes Engine. It collects CPU and memory allocation data with minimal overhead and provides detailed insights into the performance of the application.
+This is **trunk-based development**. Small, frequent merges keep branches from diverging and surface integration problems while the changes are still easy to trace. This gives the team a reliable foundation for releasing more often.
 
-  2. **Flame Graphs** : Cloud Profiler generates flame graphs, which are visual representations of stack traces showing where CPU time is being spent. This allows you to easily identify the functions and code paths that are consuming the most CPU and memory resources.
+**Key Exam Clues**
 
-Option I is less suitable because manually adding print commands to the source code and redeploying the application can be time-consuming and may not provide detailed insights into CPU and memory usage.
+  * “Shared codebase” points to a common integration branch.
 
-Option II involves developing custom scripts to analyze application logs, which may not provide accurate or comprehensive data about CPU and memory usage compared to specialized profiling tools like Cloud Profiler.
+  * “Frequent, reliable software delivery” calls for integrating small changes regularly.
 
-Option III suggests using OpenTelemetry and Trace export packages, which are primarily focused on distributed tracing for monitoring application latency and performance. While tracing can provide valuable insights into the performance of distributed systems, it may not provide the detailed CPU and memory profiling needed to identify specific functions causing resource consumption.
+  * “Source control workflow” makes merge frequency and branch lifetime central to the decision.
 
-**Therefore, option IV, incorporating the Cloud Profiler package into the application and examining the generated flame graph, is the most effective approach for pinpointing the functions consuming the most CPU and memory resources in the Go-based web application deployed on Google Kubernetes Engine.**
+**Why This Is Correct**
 
-**References:**
+Merging into `main` at least daily limits how much code must be integrated at once. Fast automated tests around each merge reveal regressions early and help the team keep `main` in a working state.
 
-[https://dev.to/billcchung/profiling-go-grpc-service-with-google-cloud-profiler-1k8l and https://www.cncf.io/blog/2020/03/27/continuous-profiling-go-application-running-in-kubernetes/](https://dev.to/billcchung/profiling-go-grpc-service-with-google-cloud-profiler-1k8l and   https://www.cncf.io/blog/2020/03/27/continuous-profiling-go-application-running-in-kubernetes/)
+**Why the Other Options Are Not the Best Fit**
+
+  * **Option A — Technically Possible but Not Best.** Separate repository copies can accumulate divergent changes. Merging them near release time delays feedback and makes conflicts harder to resolve.
+
+  * **Option B — Technically Possible but Not Best.** Direct commits to `main` can support trunk-based development. In this workflow, waiting until release time batches the changes and delays integration testing.
+
+  * **Option C — Technically Possible but Not Best.** Requiring board approval before each merge can keep feature branches open longer. Peer review and automated checks give teams faster feedback on routine changes.
+
+**Exam Trap**
+
+The branch name matters less than its lifetime. A feature branch can fit trunk-based development if it stays short-lived and merges back into `main` frequently.
+
+**Foundation Concept**
+
+Continuous integration combines frequent merges to a shared mainline with fast automated builds and tests. A merge and a production release are separate events, so developers can integrate daily even when releases follow a different schedule.
+
+**Real-World Connection**
+
+A team building a new checkout flow can merge small, tested changes behind a feature flag while keeping the unfinished flow hidden from customers.
+
+**Memory Hook**
+
+Small changes, short branches, daily merges.
+
+**30-Second Exam Takeaway**
+
+For higher delivery frequency, use trunk-based development. Keep changes small, merge into `main` at least daily, and use automated tests to catch integration problems early.
+
+**Official References**
+
+[DORA guidance on trunk-based development, short-lived branches, and daily merges. ](https://dora.dev/capabilities/trunk-based-development/)
+
+[DORA guidance on continuous integration and automated tests around each merge. ](https://dora.dev/capabilities/continuous-integration/)
+
+[DORA research on change advisory boards, peer review, and automated checks. ](https://dora.dev/capabilities/streamlining-change-approval/)
 
 </details>
 
@@ -2092,38 +2725,218 @@ Option III suggests using OpenTelemetry and Trace export packages, which are pri
 
 ### Exam 4 · Q55
 
-**How can you ensure that error messages from your Java application appear in the Error Reporting console on Cloud Run?**
+Your company operates three Google Kubernetes Engine (GKE) clusters. Developers frequently switch between them and need to keep using their preferred tools on their workstations. How should you configure cluster access using Google-recommended practices?
 
-- A. Confirm that the Java application includes the necessary Cloud Monitoring client libraries.
-- D. Implement logging of exceptions using appropriate logging mechanisms rather than System.out.println.
-- C. Validate that application errors are being written to the standard error (stderr) stream.
-- B. Ensure that the application logs are correctly directed to the appropriate regional storage bucket.
+- A. Have developers open Cloud Shell and run `gcloud container clusters get-credentials` for the cluster they want to use.
+- B. Install the Google Cloud CLI on each developer’s workstation. Have developers use their own Google Cloud identities and run `gcloud container clusters get-credentials` locally for the cluster they want to use.
+- C. Have each developer open three terminal windows and use `kubectl config` to select a different cluster in each window.
+- D. Create and distribute a shared kubeconfig file that defines all three clusters, users, and contexts. Have developers add those entries to their local configuration with `kubectl config`.
 
 <details><summary>Answer &amp; explanation</summary>
 
-**Correct:** C. Validate that application errors are being written to the standard error (stderr) stream.
+**Correct:** B. Install the Google Cloud CLI on each developer’s workstation. Have developers use their own Google Cloud identities and run `gcloud container clusters get-credentials` locally for the cluster they want to use.
 
-To ensure that error messages from your Java application appear in the Error Reporting console on Cloud Run, you should:
+**Correct Answer**
 
-**C. Validate that application errors are being written to the standard error (stderr) stream.**
+**B. Install the Google Cloud CLI on each developer’s workstation. Have developers use their own Google Cloud identities and run**`**gcloud container clusters get-credentials**`**locally for the cluster they want to use.**
 
-Explanation:
+**Exam Reasoning Explanation**
 
-Cloud Run automatically captures logs from the standard output (stdout) and standard error (stderr) streams of your containerized application. When an application encounters an error, writing the error message to the stderr stream ensures that Cloud Run captures it and sends it to Cloud Logging. From there, errors can be analyzed and viewed in the Error Reporting console.
+GKE’s `get-credentials` command generates or updates a cluster’s entry in the local kubeconfig and makes that cluster the current context. Developers can then use their existing IDEs and Kubernetes tools from the same workstation.
 
-Option A, confirming that the Java application includes the necessary Cloud Monitoring client libraries, is not directly related to ensuring error messages appear in the Error Reporting console. While Cloud Monitoring can provide additional monitoring and alerting capabilities, Error Reporting primarily relies on logs captured in Cloud Logging.
+**Key Exam Clues**
 
-Option B, ensuring that the application logs are correctly directed to the appropriate regional storage bucket, is not the recommended approach for Cloud Run. Cloud Run automatically manages logs and directs them to Cloud Logging, where they can be viewed and analyzed, including error messages.
+  * “Three Google Kubernetes Engine (GKE) clusters” means developers need multiple cluster contexts.
 
-Option D, logging exceptions with a proper logging framework rather than System.out.println, also helps: Error Reporting groups an entry as an error only when it contains a stack trace (or is a structured log entry in the Error Reporting format), and System.out.println writes to stdout without one. However, D alone does not say where the output goes. C is the bank's answer because Cloud Run picks up errors written to stderr; in practice, make sure errors go to stderr *and* include the exception's stack trace.
+  * “Frequently switch between them” favors saving contexts and selecting them as needed.
 
-Therefore, option C is the correct approach to ensure that error messages from your Java application appear in the Error Reporting console on Cloud Run.
+  * “Preferred tools on their workstations” points to configuring access locally.
 
-**Documentation:**
+**Why This Is Correct**
 
-  * **Error Reporting for Cloud Run** : <https://cloud.google.com/run/docs/error-reporting>
+Install the Google Cloud CLI, `kubectl`, and the `gke-gcloud-auth-plugin` for local Kubernetes access. Each developer signs in with their own authorized Google Cloud identity and runs `gcloud container clusters get-credentials` for the relevant cluster. After registering all three clusters, they can use `kubectl config use-context` to switch between saved contexts. Their permissions still determine which actions they can perform in each cluster.
 
-  * <https://cloud.google.com/error-reporting/docs/troubleshooting>
+**Why the Other Options Are Not the Best Fit**
+
+  * **Option A — Technically Possible but Not Best.** The command works in Cloud Shell. It configures the Cloud Shell environment, so tools on the developer’s workstation do not inherit that context.
+
+  * **Option C — Incorrect.** Three terminal windows that use the same kubeconfig share its current context. Switching in one window can change the default cluster for commands in the others.
+
+  * **Option D — Technically Possible but Not Best.** A trusted, correctly configured kubeconfig can define several contexts. Manually distributing and maintaining those entries adds work that the GKE command handles for each developer.
+
+**Exam Trap**
+
+A terminal window does not isolate the current context. When you need to target a different cluster for one command, use `kubectl --context` to select it explicitly.
+
+**Foundation Concept**
+
+A kubeconfig context associates a cluster with an authentication configuration and, optionally, a default namespace. Changing the context changes the default target for `kubectl`.
+
+**Real-World Connection**
+
+Before applying a manifest, a developer can run `kubectl config current-context` to verify that the command will target the intended cluster.
+
+**Memory Hook**
+
+`get-credentials` sets up GKE access. `use-context` switches saved targets.
+
+**30-Second Exam Takeaway**
+
+Configure GKE access on each developer’s workstation with `gcloud container clusters get-credentials` and the GKE authentication plugin. Once the contexts are saved, use `kubectl config use-context` for routine switching.
+
+**Official References**
+
+  * [GKE workstation setup, authentication plugin, and kubeconfig context generation.](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/cluster-access-for-kubectl)
+
+  * [Google Cloud CLI reference for gcloud container clusters get-credentials.](https://docs.cloud.google.com/sdk/gcloud/reference/container/clusters/get-credentials)
+
+  * [Kubernetes guidance on kubeconfig files and switching between clusters. ](https://kubernetes.io/docs/tasks/access-application-cluster/configure-access-multiple-clusters/)
+
+</details>
+
+---
+
+### Exam 4 · Q58
+
+Your web application publishes messages to Pub/Sub. You build new versions on your workstation and want a quick, repeatable way to test publishing without sending test messages to the managed Pub/Sub service. How should you configure local testing?
+
+- A. Install and start the Pub/Sub emulator. Run `gcloud beta emulators pubsub env-init` by itself, then launch the application from the same shell.
+- B. Enable the Pub/Sub API through the API Library in the Google Cloud console. Point the local application to `pubsub.googleapis.com`.
+- C. Install and start the Pub/Sub emulator with a correctly formatted test project ID. Export `PUBSUB_EMULATOR_HOST` with the emulator’s address and configure the application’s Pub/Sub client to use it during tests.
+- D. Use Cloud Code in your IDE to enable Pub/Sub for a Google Cloud project. Point the local application to `pubsub.googleapis.com`.
+
+<details><summary>Answer &amp; explanation</summary>
+
+**Correct:** C. Install and start the Pub/Sub emulator with a correctly formatted test project ID. Export `PUBSUB_EMULATOR_HOST` with the emulator’s address and configure the application’s Pub/Sub client to use it during tests.
+
+**Correct Answer**
+
+**C. Install and start the Pub/Sub emulator with a correctly formatted test project ID. Export**`**PUBSUB_EMULATOR_HOST**`**with the emulator’s address and configure the application’s Pub/Sub client to use it during tests.**
+
+**Exam Reasoning Explanation**
+
+Running the application locally and running Pub/Sub locally are separate decisions. The Pub/Sub client’s endpoint determines where messages go. Pointing it to the emulator lets you test publishing on your workstation.
+
+**Key Exam Clues**
+
+  * “Build new versions on your workstation” identifies where the tests run.
+
+  * “Quick, repeatable” favors starting the emulator and preparing test resources locally.
+
+  * “Without sending test messages to the managed Pub/Sub service” calls for using the emulator’s endpoint.
+
+**Why This Is Correct**
+
+Set `PUBSUB_EMULATOR_HOST` to the emulator’s host and port in the environment that launches the tests. Many Pub/Sub client libraries detect the variable automatically. Java, C#, and Rust require explicit emulator configuration in the client. The test project ID must follow Google Cloud project ID syntax and can be a local placeholder.
+
+**Why the Other Options Are Not the Best Fit**
+
+  * **Option A — Incorrect.** Running `env-init` by itself prints the commands that set the environment variables. The shell must execute those commands before launching the application.
+
+  * **Option B — Violates Requirement.** Enabling the API in the console and using `pubsub.googleapis.com` sends the test requests to the managed service.
+
+  * **Option D — Violates Requirement.** Cloud Code can enable the API from the IDE. The configured endpoint still sends requests to the managed service.
+
+**Exam Trap**
+
+In a compatible POSIX shell, `$(gcloud beta emulators pubsub env-init)` applies the printed environment settings. The `${...}` form in the source item is parameter expansion. Exporting `PUBSUB_EMULATOR_HOST` directly is also valid.
+
+**Foundation Concept**
+
+A service emulator provides a local endpoint for testing client behavior. The endpoint configuration controls where the client sends its requests.
+
+**Real-World Connection**
+
+A local test can create a topic and subscription in the emulator, publish an event through the application, and verify the received message before the build is pushed.
+
+**Memory Hook**
+
+Start the emulator. Set the host. Run the test.
+
+**30-Second Exam Takeaway**
+
+For local Pub/Sub integration tests, start the emulator and point the test client to its host and port using `PUBSUB_EMULATOR_HOST`. If you use `env-init`, apply its output before launching the application.
+
+**Official References**
+
+  * [Pub/Sub emulator setup, local project IDs, and language-specific client configuration. ](https://docs.cloud.google.com/pubsub/docs/emulator)
+
+  * [Google Cloud CLI reference for gcloud beta emulators pubsub env-init. ](https://docs.cloud.google.com/sdk/gcloud/reference/beta/emulators/pubsub/env-init)
+
+  * [Managed Pub/Sub API service endpoint. ](https://docs.cloud.google.com/pubsub/docs/reference/rest)
+
+</details>
+
+---
+
+### Exam 4 · Q60
+
+Your application runs on Cloud Run in a production Google Cloud project. You need to run automated system tests in an environment isolated from production. Cloud Build should provision the environment and run the tests. You want repeatable provisioning with minimal maintenance. What should you do?
+
+- A. Use Cloud Build to run `gcloud` commands that deploy a new revision of the production Cloud Run service. Split traffic between the production and test revisions.
+- B. Use Cloud Build to apply Terraform that deploys a new revision of the production Cloud Run service. Split traffic between the production and test revisions.
+- C. Use Cloud Build to apply Terraform that provisions a separate Google Cloud project and deploys the application as a Cloud Run service in that project. Run the system tests against the test service.
+- D. Use Cloud Build to run `gcloud` commands that create a separate Google Cloud project and deploy a Cloud Run service in that project. Run the system tests against the test service.
+
+<details><summary>Answer &amp; explanation</summary>
+
+**Correct:** C. Use Cloud Build to apply Terraform that provisions a separate Google Cloud project and deploys the application as a Cloud Run service in that project. Run the system tests against the test service.
+
+**Correct Answer**
+
+**C. Use Cloud Build to apply Terraform that provisions a separate Google Cloud project and deploys the application as a Cloud Run service in that project. Run the system tests against the test service.**
+
+**Exam Reasoning Explanation**
+
+The separate project provides a boundary for test resources and IAM. Terraform defines the environment in version-controlled configuration, and Cloud Build applies it before running the tests against the test service’s endpoint.
+
+**Key Exam Clues**
+
+  * “Isolated from production” points to a separate project and a separate Cloud Run service.
+
+  * “Cloud Build should provision the environment and run the tests” calls for a pipeline that provisions first and tests second.
+
+  * “Repeatable provisioning with minimal maintenance” favors declarative configuration that can be applied again.
+
+**Why This Is Correct**
+
+Terraform tracks the resources it manages and determines what needs to be created or changed on subsequent runs. Once the test service is ready, a later Cloud Build step can run the system tests against its URL. The test project can use its own service accounts and data so the tests exercise test resources.
+
+**Why the Other Options Are Not the Best Fit**
+
+  * **Option A — Violates Requirement.** Traffic splitting routes requests between revisions of the production service. The test revision still belongs to that service and its project.
+
+  * **Option B — Violates Requirement.** Terraform makes the revision deployment repeatable. The test revision still shares the production service boundary.
+
+  * **Option D — Technically Possible but Not Best.** A `gcloud` script can create an isolated project and deploy the test service. The team must maintain the logic that handles existing resources, configuration changes, and retries.
+
+**Exam Trap**
+
+A new revision gives you another version of an existing service. Traffic splitting is useful for a gradual rollout. For isolated system tests, provision a separate service in a test project.
+
+**Foundation Concept**
+
+Infrastructure as code records the desired environment. Terraform uses that configuration and its state to plan changes, while Cloud Build runs the provisioning and testing steps in order.
+
+**Real-World Connection**
+
+A pipeline can deploy a candidate image to the test project and run checkout tests against test data and service accounts. The test suite reports failures before the candidate is promoted.
+
+**Memory Hook**
+
+Separate project, declarative setup, automated tests.
+
+**30-Second Exam Takeaway**
+
+Use Cloud Build to apply Terraform for a dedicated test project and Cloud Run service. Run system tests against that service’s endpoint. Use revision traffic splitting for rollouts within an existing service.
+
+**Official References**
+
+  * [Google Cloud guidance on using separate projects or folders for isolated tests.](https://docs.cloud.google.com/docs/terraform/best-practices/testing)
+
+  * [Automatically applying Terraform configurations with Cloud Build. ](https://docs.cloud.google.com/docs/terraform/resource-management/managing-infrastructure-as-code)
+
+  * [Cloud Run revision traffic splitting and rollout behavior. ](https://docs.cloud.google.com/run/docs/rollouts-rollbacks-traffic-migration)
 
 </details>
 
@@ -2131,41 +2944,149 @@ Therefore, option C is the correct approach to ensure that error messages from y
 
 ### Exam 5 · Q2
 
-**For a web application that sends messages to Pub/Sub, you need to configure local testing to quickly assess Pub/Sub integration for each new build. How should you set up local testing?**
+Your team needs a new Git repository. The security team must be able to use Google Cloud Identity and Access Management (IAM) to control who can read and write to the primary repository. Developers also need to merge into `main` frequently to reduce merge conflicts and support faster releases. Which approach should you use?
 
-- II. Use gcloud to install the Pub/Sub emulator and initiate it with a valid Google Project ID. For local development, configure the application to use the local emulator through $(gcloud beta emulators pubsub env-init).
-- III. Access the Google Cloud console, navigate to the API Library, and enable the Pub/Sub API. During local development, configure the application to call pubsub.googleapis.com.
-- IV. Deploy the Pub/Sub emulator using gcloud and start it with a valid Google Project ID. When developing locally, configure the application to utilize the local emulator by exporting the PUBSUB_EMULATOR_HOST variable.
-- I. Integrate Cloud Code into the integrated development environment (IDE). Activate Pub/Sub via Cloud APIs with a valid Google Project ID. During local development, configure the application to invoke pubsub.googleapis.com.
+- A. Use GitHub as the primary repository and mirror it to Secure Source Manager. Keep feature branches open until each feature is complete.
+- B. Use Secure Source Manager as the primary repository. Adopt trunk-based development and merge small changes into `main` frequently.
+- C. Use Secure Source Manager as the primary repository. Develop each feature on a separate branch and merge it into `main` when the feature is complete.
+- D. Use GitHub as the primary repository and mirror it to Secure Source Manager. Adopt trunk-based development and merge small changes into `main` frequently.
 
 <details><summary>Answer &amp; explanation</summary>
 
-**Correct:** II. Use gcloud to install the Pub/Sub emulator and initiate it with a valid Google Project ID. For local development, configure the application to use the local emulator through $(gcloud beta emulators pubsub env-init).
+**Correct:** B. Use Secure Source Manager as the primary repository. Adopt trunk-based development and merge small changes into `main` frequently.
 
-**The correct approach to set up local testing for a web application that sends messages to Pub/Sub is:**
+**Correct Answer**
 
-**II. Use gcloud to install the Pub/Sub emulator and initiate it with a valid Google Project ID. For local development, configure the application to use the local emulator through**`**$(gcloud beta emulators pubsub env-init)**`**.**
+**B. Use Secure Source Manager as the primary repository. Adopt trunk-based development and merge small changes into**`**main**`**frequently.**
 
-**Explanation:**
+**Exam Reasoning Explanation**
 
-  * The Pub/Sub emulator allows you to emulate the behavior of Pub/Sub locally, which is useful for testing without incurring costs or affecting production systems.
+The choice has two parts. Secure Source Manager lets the security team manage access to the primary repository through Google Cloud IAM. Trunk-based development keeps changes small and integrates them frequently, reducing the time branches have to diverge.
 
-  * Using `**gcloud**` to install the Pub/Sub emulator and initiating it with a valid Google Project ID sets up the local environment for Pub/Sub emulation.
+**Key Exam Clues**
 
-  * Configuring the application to use the local emulator through `**$(gcloud beta emulators pubsub env-init)**` ensures that the application sends messages to the local emulator instead of the actual Pub/Sub service during local development.
+  * “Google Cloud Identity and Access Management (IAM)” identifies how repository access must be governed.
 
-Option I is incorrect because it suggests integrating Cloud Code into the IDE and activating Pub/Sub via Cloud APIs with a valid Google Project ID, which may not be suitable for local testing.
+  * “Primary repository” means the access policy must apply where developers actually read and write code.
 
-Option III is incorrect because it involves enabling the Pub/Sub API in the Google Cloud console, which is not related to setting up local testing with the Pub/Sub emulator.
+  * “Merge into `main` frequently” points to trunk-based development.
 
-Option IV is also a valid setup: `env-init` simply prints `export PUBSUB_EMULATOR_HOST=...`, so exporting that variable yourself has the same effect (Exam 4 · Q21 keys exactly this). The bank prefers II only because `env-init` sets the variable automatically.
+**Why This Is Correct**
 
-**References:**  
-[https://cloud.google.com/pubsub/docs/emulator#env](https://cloud.google.com/pubsub/docs/emulator#env  https://cloud.google.com/pubsub/docs/emulator#automatically_setting_the_variables)
+Grant developers access to the Secure Source Manager instance and assign repository-level reader or writer roles as needed. Organize changes into small batches and merge short-lived branches into `main` at least daily. This gives the team earlier feedback on integration problems.
 
-[https://cloud.google.com/pubsub/docs/emulator#automatically_setting_the_variables](https://cloud.google.com/pubsub/docs/emulator#env  https://cloud.google.com/pubsub/docs/emulator#automatically_setting_the_variables)
+**Why the Other Options Are Not the Best Fit**
 
-**⚠️ Note:** Options II and IV are functionally equivalent; both end with PUBSUB_EMULATOR_HOST pointing at the local emulator. On the exam, pick whichever of the two is offered.
+  * **Option A — Violates Requirement.** IAM can control access to the Secure Source Manager mirror, while GitHub still governs access to the primary repository. Waiting for each feature to finish also delays integration.
+
+  * **Option C — Technically Possible but Not Best.** Secure Source Manager meets the IAM requirement. Keeping branches open until entire features are complete increases the chance that their changes diverge from `main`.
+
+  * **Option D — Violates Requirement.** Trunk-based development supports frequent merges. GitHub still controls access to the primary repository, so IAM on the mirror covers only the copy.
+
+**Exam Trap**
+
+Cloud Source Repositories was the service named in the original item. Google lists it as **End of Sale** and recommends Secure Source Manager as a migration option. The revised item uses Secure Source Manager for the new repository.
+
+**Foundation Concept**
+
+Repository IAM controls **who can access the code**. The branching workflow controls **how often changes are integrated**. Both decisions matter here.
+
+**Real-World Connection**
+
+A team can grant an engineering group write access to the repository and merge small, reviewed changes throughout the day. A feature flag can keep unfinished behavior hidden while the code is integrated.
+
+**Memory Hook**
+
+IAM governs the repository. Small merges keep `main` current.
+
+**30-Second Exam Takeaway**
+
+Use Secure Source Manager as the primary repository when Google Cloud IAM must govern access. Use trunk-based development to merge small changes into `main` at least daily and catch integration conflicts earlier.
+
+**Official References**
+
+  * [Secure Source Manager instance and repository IAM roles. ](https://docs.cloud.google.com/secure-source-manager/docs/access-control)
+
+  * [DORA guidance on trunk-based development and daily merges. ](https://dora.dev/capabilities/trunk-based-development/)
+
+  * [Cloud Source Repositories End of Sale and migration options. ](https://docs.cloud.google.com/source-repositories/docs/migration-guides)
+
+[GitHub repository access management.](https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories/managing-repository-roles/managing-an-individuals-access-to-an-organization-repository)
+
+</details>
+
+---
+
+### Exam 5 · Q5
+
+Your application uses Spanner as its primary datastore. Recent features have sometimes slowed database operations, so you want Cloud Build to run an automated performance test for each commit. Builds can run concurrently, and one test run must not affect another’s results. You want to keep provisioning overhead low. How should you set up the tests?
+
+- A. Start a local Spanner emulator for each build, load the test data, and stop the emulator after the test.
+- B. Use one shared Spanner instance with a baseline dataset. Configure Cloud Build to restore the dataset after each test.
+- C. Create a uniquely named Google Cloud project for each build, provision Spanner and load the test data, then delete the project after the test.
+- D. Provision a dedicated Spanner instance for each build in an existing test project. Load the test data, run the performance test, and delete the instance afterward.
+
+<details><summary>Answer &amp; explanation</summary>
+
+**Correct:** D. Provision a dedicated Spanner instance for each build in an existing test project. Load the test data, run the performance test, and delete the instance afterward.
+
+**Correct Answer**
+
+**D. Provision a dedicated Spanner instance for each build in an existing test project. Load the test data, run the performance test, and delete the instance afterward.**
+
+**Exam Reasoning Explanation**
+
+A performance test needs a consistent dataset and compute capacity. Giving each build its own Spanner instance lets concurrent tests use independent data and compute while exercising the managed service.
+
+**Key Exam Clues**
+
+  * “Automated performance test for each commit” calls for repeatable setup and cleanup.
+
+  * “Builds can run concurrently” means their workloads can overlap.
+
+  * “One test run must not affect another’s results” requires isolation during the test.
+
+**Why This Is Correct**
+
+Spanner allocates compute capacity at the instance level. Each build can create a uniquely named instance, load the same baseline dataset, and run against a consistent configuration and capacity. Separate instances prevent concurrent builds from competing for the same instance capacity or modifying each other’s test data.
+
+**Why the Other Options Are Not the Best Fit**
+
+  * **Option A — Different Use Case.** The Spanner emulator is useful for functional tests. Its performance and scaling behavior differ from the managed service, so its measurements are unsuitable for this benchmark.
+
+  * **Option B — Violates Requirement.** Restoring the dataset after a test helps with sequential runs. Overlapping runs still share instance capacity, and one build’s restore can affect another build’s test.
+
+  * **Option C — Technically Possible but Not Best.** A project per build can isolate tests. It adds project creation, billing and API setup, and project cleanup on top of provisioning Spanner.
+
+**Exam Trap**
+
+Separate databases within one Spanner instance can isolate test data. They still share the instance’s compute allocation, so concurrent tests can influence each other’s measured latency and throughput.
+
+**Foundation Concept**
+
+A Spanner project can contain multiple instances. Each instance defines its own configuration and compute capacity, making it the relevant isolation boundary for these tests.
+
+**Real-World Connection**
+
+A build can seed its instance with a fixed dataset, run a standard workload, and compare p95 latency with a baseline measured at the same instance capacity.
+
+**Memory Hook**
+
+One build, one Spanner instance, one independent benchmark.
+
+**30-Second Exam Takeaway**
+
+For concurrent Spanner performance tests, create a real instance per Cloud Build run. Seed consistent test data, benchmark the workload, and delete the instance when the run ends.
+
+**Official References**
+
+  * [Spanner instances and instance-level compute allocation. ](https://docs.cloud.google.com/spanner/docs/instances)
+
+  * [Spanner emulator capabilities and performance limitations. ](https://docs.cloud.google.com/spanner/docs/emulator)
+
+  * [Cloud Build triggers for automating builds on repository events. ](https://docs.cloud.google.com/build/docs/automate-builds)
+
+  * [Google Cloud project creation and billing setup. ](https://docs.cloud.google.com/resource-manager/docs/creating-managing-projects)
 
 </details>
 
@@ -2173,369 +3094,820 @@ Option IV is also a valid setup: `env-init` simply prints `export PUBSUB_EMULATO
 
 ### Exam 5 · Q6
 
-**You are developing a web application using Cloud Run and Cloud Storage. A production issue has been reported, requiring an immediate fix. You need to execute a script in a Git repository to implement a workaround. Your corporate laptop is unavailable, but you have access to your personal computer and can use your corporate credentials to access necessary Google Cloud resources. To resolve the issue quickly and efficiently, while minimizing costs, what should you do?**
+Your web application publishes messages to Pub/Sub. You want to verify publishing after each workstation build while keeping the application and its Pub/Sub integration tests local. How should you configure the test environment?
 
-- B. Install VS Code and the Cloud Code extension on your personal computer. Check Cloud Run logs in Cloud Code to confirm the error, then execute the workaround script. Verify that the issue is resolved.
-- D. Install the gcloud CLI on your personal computer. Authenticate and configure API access, clone the Git repository, and execute the workaround script. Verify that the issue is resolved.
-- A. Use your personal computer to create and launch a Cloud Workstations instance. Authenticate and configure API access in the workstation, clone the Git repository, and execute the workaround script. Verify that the issue is resolved.
-- C. Access the Google Cloud Console and open Cloud Shell on your personal computer. Clone the Git repository and execute the workaround script in Cloud Shell. Verify that the issue is resolved.
+- A. Enable the Pub/Sub API in the Google Cloud console and point the application to `pubsub.googleapis.com`.
+- B. Enable the Pub/Sub API for a Google Cloud project through Cloud Code in your IDE and point the application to `pubsub.googleapis.com`.
+- C. Set `api_endpoint_overrides/pubsub` to `https://pubsubemulator.googleapis.com.com/` with `gcloud config set`, then start the application.
+- D. Install and start the Pub/Sub emulator using the Google Cloud CLI and a correctly formatted test project ID. Export `PUBSUB_EMULATOR_HOST` and configure the application’s Pub/Sub client to use that address.
 
 <details><summary>Answer &amp; explanation</summary>
 
-**Correct:** C. Access the Google Cloud Console and open Cloud Shell on your personal computer. Clone the Git repository and execute the workaround script in Cloud Shell. Verify that the issue is resolved.
+**Correct:** D. Install and start the Pub/Sub emulator using the Google Cloud CLI and a correctly formatted test project ID. Export `PUBSUB_EMULATOR_HOST` and configure the application’s Pub/Sub client to use that address.
 
-The correct answer is 
+**Correct Answer**
 
-**C. Access the Google Cloud Console and open Cloud Shell on your personal computer. Clone the Git repository and execute the workaround script in Cloud Shell. Verify that the issue is resolved.**
+**D. Install and start the Pub/Sub emulator using the Google Cloud CLI and a correctly formatted test project ID. Export**`**PUBSUB_EMULATOR_HOST**`**and configure the application’s Pub/Sub client to use that address.**
 
-Explanation:
+**Exam Reasoning Explanation**
 
-**Cloud Shell** provides a secure, managed environment within the Google Cloud Console that includes preconfigured tools (like `gcloud` and `git`) and does not require any local setup on your personal computer. Using Cloud Shell allows you to quickly access Google Cloud resources, clone the repository, and execute the workaround script without needing to install additional software or configure API access on your personal machine. This option also minimizes costs since Cloud Shell is free for interactive sessions and does not incur additional VM costs.
+The application’s Pub/Sub client determines where messages are published. Pointing that client at the emulator lets you exercise the application’s publishing code against a service running on your workstation.
 
-Justifications for Incorrect Options:
+**Key Exam Clues**
 
-  * **Option A: Launch a Cloud Workstations instance**  
-Setting up a Cloud Workstations instance is more complex and costly than using Cloud Shell, as it involves launching a VM and configuring access. Cloud Workstations is ideal for long-term development environments but is unnecessary for quick fixes.
+  * “After each workstation build” calls for a repeatable development setup.
 
-  * **Option B: Install VS Code and Cloud Code extension**  
-While Cloud Code is helpful for development, it requires installation and setup on your personal computer. Additionally, Cloud Code is optimized for development workflows, not for quickly executing scripts in production environments.
+  * “Verify publishing” means exercising the application’s Pub/Sub client.
 
-  * **Option D: Install the**`**gcloud**`**CLI on your personal computer**  
-Installing and configuring the `gcloud` CLI on your personal computer is time-consuming compared to simply using Cloud Shell, which comes with `gcloud` pre-installed and fully configured for access to Google Cloud resources.
+  * “Keeping the application and its Pub/Sub integration tests local” points to the emulator’s host and port.
 
-**Relevant Documentation:**
+**Why This Is Correct**
 
-For more information on Cloud Shell, refer to:
+Start the emulator with a project ID that follows Google Cloud naming rules. The ID can be a placeholder. Export `PUBSUB_EMULATOR_HOST` in the environment that runs the application and tests. Many Pub/Sub client libraries read it automatically. Java, C#, and Rust clients require explicit emulator configuration.
 
-  * [Google Cloud Shell Documentation](https://cloud.google.com/shell/docs)
+**Why the Other Options Are Not the Best Fit**
+
+  * **Option A — Violates Requirement.** `pubsub.googleapis.com` is a managed service endpoint. The application would run locally while its Pub/Sub requests went to Google Cloud.
+
+  * **Option B — Violates Requirement.** Cloud Code can enable the API for a Google Cloud project. The specified endpoint still sends the application’s traffic to the managed service.
+
+  * **Option C — Incorrect.** `api_endpoint_overrides/pubsub` controls the endpoint used by the `gcloud pubsub` command group. The application’s client uses its own endpoint configuration, and the URL shown is a remote hostname.
+
+**Exam Trap**
+
+Check which process reads each setting. A `gcloud` configuration property affects CLI commands. `PUBSUB_EMULATOR_HOST` supplies the local address to the application’s test configuration.
+
+**Foundation Concept**
+
+An emulator implements service APIs at a local endpoint. Configuring the client to use that endpoint lets the application exercise its integration code locally.
+
+**Real-World Connection**
+
+A test can create a topic and subscription in the emulator, publish an event through the application, and verify that the subscriber receives the expected payload.
+
+**Memory Hook**
+
+Start the emulator. Point the application client at its host and port.
+
+**30-Second Exam Takeaway**
+
+For local Pub/Sub integration tests, start the emulator and configure the application’s client with `PUBSUB_EMULATOR_HOST`. Changing a CLI endpoint override affects CLI commands.
+
+**Official References**
+
+  * [Pub/Sub emulator setup, project IDs, and language-specific client configuration. ](https://docs.cloud.google.com/pubsub/docs/emulator)
+
+  * [Google Cloud CLI properties and the Pub/Sub endpoint override. ](https://docs.cloud.google.com/sdk/gcloud/reference/config/list)
+
+  * [Managed Pub/Sub API endpoints. ](https://docs.cloud.google.com/pubsub/docs/reference/rest)
+
+  * [Enabling Google Cloud APIs through Cloud Code. ](https://docs.cloud.google.com/code/docs/vscode/client-libraries)
 
 </details>
 
 ---
 
-### Exam 5 · Q7
+### Exam 5 · Q15
 
-**You are developing an application using App Engine and Cloud SQL for PostgreSQL. Before deploying new versions to a shared development environment, you want to test your application code locally. To ensure secure and authenticated access to Cloud SQL, all traffic must remain encrypted and authenticated to Cloud IAM and PostgreSQL. What should you do before starting your local development server?**
+You’re building an MVP with microservices that run on Cloud Run, store data in Bigtable, and exchange messages through Pub/Sub. You want to test and debug how the services work together after each code change while minimizing iteration time and cloud costs. Which workflow should you use?
 
-- D. Configure your local server to connect to the private IP of the Cloud SQL instance. Encrypt database entries before submitting them, and store the decryption key as an environment variable in App Engine.
-- A. Install PostgreSQL on your local workstation, run a local PostgreSQL database, and configure the application to connect to localhost.
-- C. Deploy a Compute Engine instance, install HAProxy on it, and set up Cloud SQL Auth Proxy on the instance. Use the instance’s service account to authenticate to Cloud SQL and configure the application to connect to the Compute Engine instance's IP address.
-- B. Download and install the Cloud SQL Auth Proxy on your local development environment. Configure the proxy to connect to Cloud SQL and run it locally. Set the application to connect to localhost.
+- A. Use Cloud Shell Editor and Cloud Shell to deploy each iteration. Test the deployed resources from the Google Cloud console.
+- B. Use Cloud Code to develop and deploy the microservices. Test the deployed services and inspect their logs in Cloud Logging.
+- C. Run the Cloud Run containers locally against the Bigtable and Pub/Sub emulators. Deploy the code to your Google Cloud project after the local integration tests pass.
+- D. Run unit tests in Cloud Build and require manual approval before the deployment build runs. Then deploy the application to your Google Cloud project.
 
 <details><summary>Answer &amp; explanation</summary>
 
-**Correct:** B. Download and install the Cloud SQL Auth Proxy on your local development environment. Configure the proxy to connect to Cloud SQL and run it locally. Set the application to connect to localhost.
+**Correct:** C. Run the Cloud Run containers locally against the Bigtable and Pub/Sub emulators. Deploy the code to your Google Cloud project after the local integration tests pass.
 
-The correct answer is
+**Correct Answer**
 
-**B. Download and install the Cloud SQL Auth Proxy on your local development environment. Configure the proxy to connect to Cloud SQL and run it locally. Set the application to connect to localhost.**
+**C. Run the Cloud Run containers locally against the Bigtable and Pub/Sub emulators. Deploy the code to your Google Cloud project after the local integration tests pass.**
 
-Explanation:
+**Exam Reasoning Explanation**
 
-The **Cloud SQL Auth Proxy** is the recommended approach for securely connecting to Cloud SQL from local development environments. It handles both **IAM-based authentication** and **encrypted connections** , ensuring secure access to your Cloud SQL instance. By running the Cloud SQL Auth Proxy locally, you can direct your application to connect to `localhost`, where the proxy securely forwards the connection to Cloud SQL. This setup allows you to test your application in an environment that closely matches the production setup in terms of security.
+The main task is to test how the microservices interact with their dependencies. Running the containers and dependencies locally lets you reproduce failures, attach a debugger, and rerun the same test without provisioning cloud resources for each iteration.
 
-Justifications for Incorrect Options:
+**Key Exam Clues**
 
-  * **Option A: Run a local PostgreSQL database on your workstation**  
-Running a local PostgreSQL instance does not allow you to test the Cloud SQL environment. It also bypasses Cloud IAM and does not reflect the real security configurations required by Cloud SQL.
+  * “Test and debug how the services work together” points to integration testing.
 
-  * **Option C: Deploy a Compute Engine instance with HAProxy and Cloud SQL Auth Proxy**  
-Setting up a Compute Engine instance and HAProxy introduces unnecessary complexity for local testing. The Cloud SQL Auth Proxy can be used directly on your local machine, which is simpler and meets all the security requirements.
+  * “After each code change” favors a fast feedback loop.
 
-  * **Option D: Connect directly to the private IP of the Cloud SQL instance**  
-Directly connecting to a private IP requires VPN or VPC peering and does not ensure IAM-based authentication. Additionally, encrypting entries before submission is not equivalent to encrypting the connection itself, which the Cloud SQL Auth Proxy provides.
+  * “Minimizing iteration time and cloud costs” favors running the containers and their dependencies locally.
 
-**Relevant Documentation:**
+**Why This Is Correct**
 
-For more information on secure connections to Cloud SQL, refer to:
+Run the Cloud Run containers locally with Docker or the Cloud Code emulator. Configure the application clients to use the local Bigtable and Pub/Sub endpoints. Seed the test tables, topics, and subscriptions so you can repeat the same test after each change.
 
-  * [Using the Cloud SQL Auth Proxy](https://cloud.google.com/sql/docs/mysql/sql-proxy)
+**Why the Other Options Are Not the Best Fit**
+
+  * **Option A — Technically Possible but Not Best.** Cloud Shell can deploy the application, but deploying every iteration adds time and can incur cloud resource charges.
+
+  * **Option B — Technically Possible but Not Best.** Cloud Code supports local debugging. The workflow described here deploys first and uses Cloud Logging to investigate the deployed services.
+
+  * **Option D — Different Use Case.** Unit tests and approval gates help control releases. The proposed workflow adds an approval step and does not exercise the interactions with Bigtable and Pub/Sub before deployment.
+
+**Exam Trap**
+
+Cloud Code supports both local debugging and deployment. Check where the containers run and which endpoints their clients call.
+
+**Foundation Concept**
+
+Local integration tests exercise interactions between components. Emulators provide local implementations of service APIs. A deployed test environment is still useful for validating cloud-specific behavior such as IAM and scaling.
+
+**Real-World Connection**
+
+A test can publish a sample event to the local Pub/Sub emulator, run the subscriber container, and verify that it writes the expected row to the Bigtable emulator.
+
+**Memory Hook**
+
+Run locally. Emulate dependencies. Deploy after the integration tests pass.
+
+**30-Second Exam Takeaway**
+
+For rapid MVP iteration, run Cloud Run containers locally and point their clients at the Bigtable and Pub/Sub emulators. Deploy once the local integration tests pass.
+
+**Official References**
+
+  * [Local Cloud Run testing with Docker or the Cloud Code emulator. ](https://docs.cloud.google.com/run/docs/testing/local)
+
+  * [Bigtable emulator setup and client configuration. ](https://docs.cloud.google.com/bigtable/docs/emulator)
+
+  * [Pub/Sub emulator setup and local integration testing. ](https://docs.cloud.google.com/pubsub/docs/emulator)
+
+  * [Cloud Build approval gates. ](https://docs.cloud.google.com/build/docs/securing-builds/gate-builds-on-approval)
 
 </details>
 
 ---
 
-### Exam 5 · Q23
+### Exam 5 · Q16
 
-**In your CI/CD pipeline utilizing Cloud Build, you need to ensure that a flat file generated in one builder is accessible to subsequent builders within the same pipeline. What is the recommended method to store the file for shared access?**
+Your organization uses Google Cloud services and internal applications in Virtual Private Cloud (VPC) networks protected by VPC Service Controls and accessed through Private Service Connect endpoints. Developers use different operating systems, frameworks, and IDEs. You need a consistent development environment that enforces common security controls, reaches private resources, and supports custom tools. What should you recommend?
 
-- III. Use gsutil to output the file contents to a Cloud Storage object, allowing seamless access by subsequent build steps in the pipeline.
-- II. Output the file contents to a file within the /workspace directory and read from the same file in subsequent build steps to facilitate shared access.
-- IV. Incorporate a build argument that executes an HTTP POST via curl to a separate web server to persist the file's value in one builder, then employ an HTTP GET via curl from the subsequent build step to retrieve the value for shared access.
-- I. Utilize Compute Engine instance metadata to store and retrieve the file contents, ensuring accessibility across all builders in the pipeline.
+- A. Install Cloud Code in the IDEs developers already use. Use Cloud VPN to connect their networks to the VPCs.
+- B. Use Cloud Workstations and let each developer build and maintain their own workstation image.
+- C. Use private Cloud Workstations with centrally managed configurations. Add custom tools to images derived from Google’s preconfigured base images, and rebuild the custom images when Google publishes weekly base-image updates.
+- D. Install Cloud Code in the IDEs developers already use. Use Identity-Aware Proxy (IAP) to grant access to the internal services.
 
 <details><summary>Answer &amp; explanation</summary>
 
-**Correct:** II. Output the file contents to a file within the /workspace directory and read from the same file in subsequent build steps to facilitate shared access.
+**Correct:** C. Use private Cloud Workstations with centrally managed configurations. Add custom tools to images derived from Google’s preconfigured base images, and rebuild the custom images when Google publishes weekly base-image updates.
 
-**Best Choice:**
+**Correct Answer**
 
-  * **II. Output the file contents to a file within the /workspace directory and read from the same file in subsequent build steps to facilitate shared access.**
+**C. Use private Cloud Workstations with centrally managed configurations. Add custom tools to images derived from Google’s preconfigured base images, and rebuild the custom images when Google publishes weekly base-image updates.**
 
-**Explanation:**
+**Exam Reasoning Explanation**
 
-  * **Simplicity:** Cloud Build's `workspace` is a shared directory persisting data across build steps within a pipeline. It's the most straightforward way to pass data between builders.
+Cloud Workstations gives the platform team a way to define the development environment centrally. A private cluster provides a path to internal resources, and custom images let the team add tools while maintaining a shared baseline.
 
-  * **Efficiency:** Accessing files locally is the fastest approach, avoiding network calls to external services.
+**Key Exam Clues**
 
-**Why Other Options Are Less Ideal:**
+  * “Different operating systems, frameworks, and IDEs” points to a reproducible environment that can support multiple approved configurations.
 
-  * **I. Utilize Compute Engine instance metadata ...**
+  * “Enforces common security controls” calls for centrally managed workstation settings.
 
-    * **Intended Purpose:** Instance metadata is designed for storing small pieces of configuration data, not arbitrary files.
+  * “Reaches private resources” and “supports custom tools” point to private networking and customizable images.
 
-  * **III. Use gsutil to output the file contents to a Cloud Storage object ...**
+**Why This Is Correct**
 
-    * **Unnecessary Overhead:** Accessing Cloud Storage introduces network latency and adds operational overhead compared to the local workspace.
+Deploy a private workstation cluster in the VPC environment and configure it to reach the required Private Service Connect endpoints within the applicable service perimeter. Use workstation configurations to specify access and container images. Build the team’s tools into images derived from Google’s base images, and automate rebuilds when those base images are updated.
 
-  * **IV. Incorporate a build argument that executes an HTTP POST via curl ...**
+**Why the Other Options Are Not the Best Fit**
 
-    * **Complex and Indirect:** Maintaining a separate web server solely for passing intermediate data during a build process is overly complex.
+  * **Option A — Technically Possible but Not Best.** Cloud VPN can connect networks, and Cloud Code adds Google Cloud tooling to supported IDEs. Developers would still maintain separate local runtimes and tools.
 
-**References:**  
-[https://cloud.google.com/build/docs/build-config-file-schema](https://cloud.google.com/build/docs/build-config-file-schema  https://cloud.google.com/build/docs/configuring-builds/pass-data-between-steps#passing_data_using_workspaces)
+  * **Option B — Technically Possible but Not Best.** Cloud Workstations supports custom images. Letting each developer maintain their own image leaves package versions, toolchains, and patch cadence to individuals.
 
-[https://cloud.google.com/build/docs/configuring-builds/pass-data-between-steps#passing_data_using_workspaces](https://cloud.google.com/build/docs/build-config-file-schema  https://cloud.google.com/build/docs/configuring-builds/pass-data-between-steps#passing_data_using_workspaces)
+  * **Option D — Different Use Case.** IAP can enforce access to supported applications. Adding it to a local IDE workflow leaves the development runtime and toolchain unmanaged.
+
+**Exam Trap**
+
+Google rebuilds its base images weekly. Your team maintains the custom images and the packages it adds. Automate custom-image rebuilds so base-image updates reach developers.
+
+**Foundation Concept**
+
+A workstation configuration defines the environment developers start with. The container image defines its software, while networking and access settings control how developers connect and which resources the workstation can reach.
+
+**Real-World Connection**
+
+A platform team can publish separate Java and Python images with the tools each team needs while applying the same private networking and access controls to both workstation configurations.
+
+**Memory Hook**
+
+Standardize the configuration. Customize the image. Keep access private.
+
+**30-Second Exam Takeaway**
+
+Use private Cloud Workstations for a consistent development environment inside a protected VPC. Manage configurations centrally and rebuild custom toolchain images when Google updates their base images.
+
+**Official References**
+
+  * [Cloud Workstations configurations and reproducible development environments. ](https://docs.cloud.google.com/workstations/docs/overview)
+
+  * [Private workstation clusters, VPC Service Controls, and Private Service Connect. ](https://docs.cloud.google.com/workstations/docs/configure-vpc-service-controls-private-clusters)
+
+  * [Custom workstation images and automated rebuilds. ](https://docs.cloud.google.com/workstations/docs/customize-container-images)
+
+  * [Cloud Workstations security practices and weekly base-image updates. ](https://docs.cloud.google.com/workstations/docs/set-up-security-best-practices)
 
 </details>
 
 ---
 
-### Exam 5 · Q24
+### Exam 5 · Q17
 
-**Your team is tasked with standardizing log data for services running on Google Kubernetes Engine and making that data more useful for analysis. How can you achieve this using Google-recommended practices efficiently? (Select two options.)**
+You’re preparing to load-test a Cloud Run service with Apache JMeter. The load generator must run inside your Google Cloud test VPC. You want to query individual request logs after the test and visualize latency and errors over short intervals without converting log files. Which setup should you use?
 
-- IV. Enforce the usage of the Logging API within the application code to generate structured logs for Cloud Logging.
-- I. Implement logging exports on application logs to BigQuery for streamlined log analytics.
-- V. Enforce the usage of the Pub/Sub API to transmit structured data to Pub/Sub, then establish a Dataflow streaming pipeline to standardize logs and transfer them to BigQuery for analytics.
-- III. Configure log output to standard output (stdout) as single-line JSON to be fed into Cloud Logging as structured logs.
-- II. Implement logging exports on application logs to Cloud Storage for enhanced log analytics.
+- A. Run JMeter on a Compute Engine VM in the test VPC. Route Cloud Run logs to Cloud Storage and analyze the results in Looker.
+- B. Run JMeter on a Compute Engine VM in the test VPC. Route Cloud Run logs to BigQuery with a log sink and visualize the results in Data Studio.
+- C. Run JMeter on your workstation. Route Cloud Run logs to BigQuery with a log sink and analyze the results in Looker.
+- D. Run JMeter on a Compute Engine VM in the test VPC. Route Cloud Run logs to Cloud Storage and connect the bucket to Data Studio.
 
 <details><summary>Answer &amp; explanation</summary>
 
-**Correct:** I. Implement logging exports on application logs to BigQuery for streamlined log analytics. **|** III. Configure log output to standard output (stdout) as single-line JSON to be fed into Cloud Logging as structured logs.
+**Correct:** B. Run JMeter on a Compute Engine VM in the test VPC. Route Cloud Run logs to BigQuery with a log sink and visualize the results in Data Studio.
 
-**Based on Google-recommended practices for standardizing log data for services running on Google Kubernetes Engine, the two most efficient options would be:**
+**Correct Answer**
 
-**I. Implement logging exports on application logs to BigQuery for streamlined log analytics.**
+**B. Run JMeter on a Compute Engine VM in the test VPC. Route Cloud Run logs to BigQuery with a log sink and visualize the results in Data Studio.**
 
-**III. Configure log output to standard output (stdout) as single-line JSON to be fed into Cloud Logging as structured logs.**
+**Exam Reasoning Explanation**
 
-**Justification:**
+The VM generates controlled traffic from the test VPC. The log sink sends request-level data to BigQuery, where you can query short intervals and connect the results to a Data Studio dashboard.
 
-I. Implement logging exports on application logs to BigQuery for streamlined log analytics: Exporting application logs directly to BigQuery allows for centralized storage and streamlined log analytics. BigQuery is a powerful tool for analyzing large datasets, and by exporting logs to BigQuery, you can perform advanced queries and analyses on your log data efficiently. This aligns with Google-recommended practices for log management and analysis.
+**Key Exam Clues**
 
-III. Configure log output to standard output (stdout) as single-line JSON to be fed into Cloud Logging as structured logs: Configuring log output to standard output (stdout) as single-line JSON allows for easy ingestion of logs into Cloud Logging as structured logs. Cloud Logging can parse and analyze structured logs effectively, providing insights and monitoring capabilities for your applications running on Google Kubernetes Engine. This approach ensures consistency and compatibility with Cloud Logging's structured logging features.
+  * “Run inside your Google Cloud test VPC” points to running JMeter on a VM in that network.
 
-**Why the other options are not as efficient:**
+  * “Query individual request logs” points to a BigQuery log sink.
 
-II. Implement logging exports on application logs to Cloud Storage for enhanced log analytics: While exporting logs to Cloud Storage can be useful for archival and storage purposes, it may not be as efficient as exporting logs directly to BigQuery for streamlined log analytics. Cloud Storage is better suited for long-term storage rather than real-time log analysis, which is more effectively handled by BigQuery.
+  * “Visualize latency and errors over short intervals without converting log files” favors a dashboard connected directly to BigQuery.
 
-IV. Enforce the usage of the Logging API within the application code to generate structured logs for Cloud Logging: While using the Logging API within the application code can generate structured logs for Cloud Logging, it may introduce complexity and maintenance overhead. Configuring log output to standard output (stdout) as single-line JSON is a more straightforward approach and aligns better with Google-recommended practices for log standardization on Google Kubernetes Engine.
+**Why This Is Correct**
 
-V. Enforce the usage of the Pub/Sub API to transmit structured data to Pub/Sub, then establish a Dataflow streaming pipeline to standardize logs and transfer them to BigQuery for analytics: While this option provides a method for standardizing logs and transferring them to BigQuery for analytics, it involves additional components and complexity compared to directly exporting logs to BigQuery. It may not be as efficient in terms of implementation and management, especially when simpler solutions are available for achieving the same outcome.
+Create the log sink before running the test and filter it to the Cloud Run service under test. Use JMeter to control concurrency and pacing. Then query the exported logs in BigQuery by timestamp, latency, and HTTP status, and use Data Studio’s BigQuery connector to chart the results.
 
-**Documentation Links:**
+**Why the Other Options Are Not the Best Fit**
 
-  * [Exporting logs to BigQuery](https://cloud.google.com/logging/docs/export/bigquery)
+  * **Option A — Technically Possible but Not Best.** The VM satisfies the load-generation requirement. Cloud Storage receives logs in batches, and the logs need a queryable data source before this workflow can analyze them in Looker.
 
-  * [Structured logging with Cloud Logging](https://cloud.google.com/logging/docs/structured-logging)
+  * **Option C — Violates Requirement.** BigQuery and Looker can support the analysis. The proposed JMeter process runs on a workstation outside the test VPC.
+
+  * **Option D — Technically Possible but Not Best.** Cloud Storage is a valid log destination. Its Data Studio connector expects CSV, so the exported log files would need conversion or another query layer.
+
+**Exam Trap**
+
+The original options used **Looker Studio** , which Google renamed **Data Studio** in April 2026. Look for the direct connection between BigQuery request-log data and the dashboard.
+
+**Foundation Concept**
+
+JMeter generates the workload, Cloud Logging routes the request records, BigQuery queries them, and Data Studio visualizes the results.
+
+**Real-World Connection**
+
+Chart requests per second, HTTP 5xx counts, and p95 latency on the same timeline to see when errors or slow responses start as load increases.
+
+**Memory Hook**
+
+Generate on Compute Engine. Query in BigQuery. Visualize in Data Studio.
+
+**30-Second Exam Takeaway**
+
+Run JMeter on a Compute Engine VM in the test VPC. Set up the Cloud Run log sink to BigQuery before the test, then use Data Studio to visualize request-level results.
+
+**Official References**
+
+  * [Cloud Run load-testing guidance for JMeter and exporting logs to BigQuery. ](https://docs.cloud.google.com/run/docs/about-load-testing)
+
+  * [Cloud Logging export behavior for Cloud Storage destinations. ](https://docs.cloud.google.com/logging/docs/export/storage)
+
+  * [Data Studio’s BigQuery connector. ](https://docs.cloud.google.com/data-studio/connect-to-google-bigquery)
+
+  * [Data Studio naming update and supported data sources. ](https://docs.cloud.google.com/data-studio/welcome)
 
 </details>
 
 ---
 
-### Exam 5 · Q37
+### Exam 5 · Q29
 
-**You're preparing to migrate your Compute Engine application to Google Kubernetes Engine (GKE). As part of this process, you need to build a container image and push it to Artifact Registry using Cloud Build. Which steps should you take? (Select two.)**
+You are designing a container build pipeline for an application that runs on Google Kubernetes Engine (GKE). The cluster must accept only images produced by this pipeline. Source code and build artifacts must stay within your controlled environment and be protected against unauthorized transfer. Which configuration meets both requirements?
 
-- A. Execute `gcloud builds submit` in the directory containing the application source code.
-- B. Run `gcloud run deploy app-name --image us-central1-docker.pkg.dev/$PROJECT_ID/my-repo/app-name` in the directory housing the application source code.
-- E. Within the application source directory, generate a file named `cloudbuild.yaml` with the following content:
-    steps:
-    \- name: 'gcr.io/cloud-builders/cloud'
-    args: ['app', 'deploy']
-    timeout: '1600s'
-- C. Use `gcloud container images add-tag us-central1-docker.pkg.dev/$PROJECT_ID/my-repo/app-name us-central1-docker.pkg.dev/$PROJECT_ID/my-repo/app-name:latest` in the application source directory.
-- D. Create a file named `cloudbuild.yaml` in the application source directory, and include the following content:
-    steps:
-    \- name: 'gcr.io/cloud-builders/docker'
-    args: ['build', '-t', 'us-central1-docker.pkg.dev/$PROJECT_ID/my-repo/app-name', '.']
-    \- name: 'gcr.io/cloud-builders/docker'
-    args: ['push', 'us-central1-docker.pkg.dev/$PROJECT_ID/my-repo/app-name']
+- **A.** Run Cloud Build in the default worker pool. Push the images to a private container registry in your VPC and configure VPC firewall rules to deny traffic to and from public networks.
+- **B.** Run Cloud Build in a private worker pool. Push the images to Artifact Registry and protect the repository with customer-managed encryption keys (CMEK).
+- **C.** Run Cloud Build in the default worker pool. Push the images to Artifact Registry and configure Binary Authorization on GKE to require a signed build attestation.
+- **D.** Run Cloud Build in a private worker pool without public egress. Protect the pipeline’s services with a VPC Service Controls perimeter and require the pipeline’s signed attestations through Binary Authorization on GKE.
 
 <details><summary>Answer &amp; explanation</summary>
 
-**Correct:** A. Execute `gcloud builds submit` in the directory containing the application source code. **|** D. Create a file named `cloudbuild.yaml` in the application source directory, and include the following content:
+**Correct:** **D.** Run Cloud Build in a private worker pool without public egress. Protect the pipeline’s services with a VPC Service Controls perimeter and require the pipeline’s signed attestations through Binary Authorization on GKE.
 
-**Correct Answers:**
+**Correct Answer**
 
-  * **A. Execute**`**gcloud builds submit**`**in the directory containing the application source code.**
+**D. Run Cloud Build in a private worker pool without public egress. Protect the pipeline’s services with a VPC Service Controls perimeter and require the pipeline’s signed attestations through Binary Authorization on GKE.**
 
-    * **Justification:** This command triggers Cloud Build to execute a build process, typically defined in a `cloudbuild.yaml` file. It will handle containerizing your application and pushing the image to Artifact Registry.
+**Exam Reasoning Explanation**
 
-  * **D. Create a file named**`**cloudbuild.yaml**`**in the application source directory, and include the following content:**
+The pipeline needs two controls. Private workers and a service perimeter limit where build data can go. Binary Authorization checks where each image came from before GKE admits it.
 
-YAML
-        
-                    1. steps:
-            2. - name: 'gcr.io/cloud-builders/docker'
-            3.   args: ['build', '-t', 'us-central1-docker.pkg.dev/$PROJECT_ID/my-repo/app-name', '.']
-            4. - name: 'gcr.io/cloud-builders/docker'
-            5.   args: ['push', 'us-central1-docker.pkg.dev/$PROJECT_ID/my-repo/app-name']
+**Key Exam Clues**
 
-* **Justification:** This `cloudbuild.yaml` file provides Cloud Build with the instructions to:
+  * **“only images produced by this pipeline”** calls for an attestation tied to the approved pipeline.
 
-      1. Build the Docker image from your application code and tag it appropriately for Artifact Registry.
+  * **“stay within your controlled environment”** points to a private worker pool with public egress disabled.
 
-      2. Push the built image to Artifact Registry.
+  * **“protected against unauthorized transfer”** calls for a service perimeter around the supported services that handle source and artifacts.
 
-**Incorrect Answers:**
+**Why This Is Correct**
 
-  * **B. Run**`**gcloud run deploy app-name --image us-central1-docker.pkg.dev/$PROJECT_ID/my-repo/app-name**`**...**
+Configure the private pool with `NO_PUBLIC_EGRESS` and place the projects and supported services that handle build data inside the VPC Service Controls perimeter. Give the approved pipeline’s build identity permission to sign attestations for the image digests it produces. Configure Binary Authorization on GKE to verify those attestations and block images that lack them.
 
-    * **Reasoning:** This is a command for deploying an application to Cloud Run (a separate service), not for building and pushing images to Artifact Registry.
+**Why the Other Options Are Not the Best Fit**
 
-  * **C. Use**`**gcloud container images add-tag us-central1-docker.pkg.dev/$PROJECT_ID/my-repo/app-name us-central1-docker.pkg.dev/$PROJECT_ID/my-repo/app-name:latest**`**...**
+  * **Option A — Violates Requirement.** Firewall rules on your VPC do not govern the Cloud Build default workers’ public internet access. This option also lacks an admission check for image provenance.
 
-    * **Reasoning:** This command deals with re-tagging existing container images, not the primary build-and-push process.
+  * **Option B — Different Use Case.** CMEK protects artifacts at rest. It supplies neither a service perimeter for data transfers nor an admission policy for GKE.
 
-  * **E. Within the application source directory, generate a file named**`**cloudbuild.yaml**`**...**
+  * **Option C — Violates Requirement.** Binary Authorization can enforce signed build provenance. VPC Service Controls protection for Cloud Build requires a private pool, so the default pool leaves the build data protection requirement unmet.
 
-    * **Reasoning:** The `cloudbuild.yaml` content provided here is related to deploying to Cloud App Engine, not for containerization and Artifact Registry.
+**Exam Trap**
+
+For a requirement tied to **one pipeline** , check who can generate the accepted attestation. A project-wide build attestation can also cover images from other builds in that project. A pipeline-specific signing identity gives GKE a way to enforce the narrower requirement.
+
+**Foundation Concept**
+
+VPC Service Controls governs data movement across a service perimeter. Binary Authorization verifies evidence about an image at deployment time.
+
+**Real-World Connection**
+
+If another pipeline can upload an image to the same Artifact Registry repository, the production cluster still blocks that image unless its digest has a valid attestation from the approved signer.
+
+**Memory Hook**
+
+Private pool for the build. Perimeter for the data. Attestation for deployment.
+
+**30-Second Exam Takeaway**
+
+Use Cloud Build private pools without public egress and VPC Service Controls to protect the build environment. Require a trusted, pipeline-specific attestation in the GKE Binary Authorization policy.
+
+**Official References**
+
+  * [Google Cloud — Use VPC Service Controls with Cloud Build: ](https://docs.cloud.google.com/build/docs/private-pools/using-vpc-service-controls)
+
+  * [Google Cloud — Protect Artifact Registry repositories in a service perimeter: ](https://docs.cloud.google.com/artifact-registry/docs/securing-with-vpc-sc)
+
+  * [Google Cloud — Create a Binary Authorization attestation in a Cloud Build pipeline: ](https://docs.cloud.google.com/binary-authorization/docs/cloud-build)
+
+  * [Google Cloud — Control access and protect artifacts: ](https://docs.cloud.google.com/artifact-registry/docs/protect-artifacts)
 
 </details>
 
 ---
 
-### Exam 5 · Q51
+### Exam 5 · Q30
 
-**Your ecommerce application, which forwards requests to third-party API services for credit card processing, shipping, and inventory management, is experiencing intermittent performance issues reported by customers. However, the application lacks metrics for diagnosis. What action should you take to identify the cause of these performance inconsistencies?**
+An ecommerce site stores customer orders in Cloud SQL for PostgreSQL. Marketing data scientists run reports against the same database, slowing the website when their queries run. You need to give the team an up-to-date order dataset and move reporting queries off the production database. What should you do?
 
-![Diagram: a computer sends requests to Cloud Load Balancing, then to an app on GKE, which calls three external APIs: Inventory, Shipping and Credit Card Processing](assets/img/gpcde/e5q51-ecommerce-apis.jpg)
-
-- D. Activate Managed Service for Prometheus on your Google Kubernetes Engine cluster to collect application metrics.
-- C. Adjust your application to include and propagate the X-Cloud-Trace-Context header when communicating with downstream services.
-- B. Deploy the Ops Agent within your container and configure it to collect application metrics.
-- A. Implement the OpenTelemetry library in your application code to enable instrumentation.
+- **A.** Use Cloud Scheduler to invoke a Cloud Run function every hour. Have the function export order data from Cloud SQL as CSV files in Cloud Storage.
+- **B.** Create a BigQuery dataset for the marketing team. Use Datastream to replicate the relevant Cloud SQL tables into that dataset.
+- **C.** Create a Bigtable table for the marketing team. Update the application to write each order change to both Cloud SQL and Bigtable.
+- **D.** Give the marketing team a clone of the Cloud SQL instance. Schedule a job to replace the clone every 15 minutes.
 
 <details><summary>Answer &amp; explanation</summary>
 
-**Correct:** A. Implement the OpenTelemetry library in your application code to enable instrumentation.
+**Correct:** **B.** Create a BigQuery dataset for the marketing team. Use Datastream to replicate the relevant Cloud SQL tables into that dataset.
 
-**A. Implement the OpenTelemetry library in your application code to enable instrumentation.**
+**Correct Answer**
 
-Justification:
+**B. Create a BigQuery dataset for the marketing team. Use Datastream to replicate the relevant Cloud SQL tables into that dataset.**
 
-  * OpenTelemetry is a powerful observability framework that allows you to instrument your code to collect telemetry data such as traces, metrics, and logs.
+**Exam Reasoning Explanation**
 
-  * By instrumenting your application code with OpenTelemetry, you can gather detailed information about the execution of requests, including latency measurements, service dependencies, and error rates.
+The website needs Cloud SQL for order transactions. Marketing needs a current copy for analytical queries. Datastream keeps the BigQuery copy up to date in near real time, and the reports run on BigQuery.
 
-  * OpenTelemetry supports various programming languages and frameworks, making it suitable for a wide range of applications, including containerized microservices running in Kubernetes clusters.
+**Key Exam Clues**
 
-  * Once implemented, OpenTelemetry can provide insights into the performance of your application and help pinpoint the root cause of intermittent performance issues.
+  * **“run reports against the same database”** identifies the contention between reporting and transactions.
 
-  * It is important to collect metrics and traces directly from your application code to gain visibility into internal operations and interactions with third-party API services.
+  * **“up-to-date order dataset”** favors continuous replication over periodic copies.
 
-Options B, C, and D are less suitable for this scenario due to the following reasons:
+  * **“move reporting queries off the production database”** calls for a separate analytics destination.
 
-B. Deploying the Ops Agent within your container and configuring it to collect application metrics may provide some insights into the performance of your application, but it may not capture all relevant data needed for diagnosis, especially if the performance issues originate from interactions with third-party API services.
+**Why This Is Correct**
 
-C. Adjusting your application to include and propagate the X-Cloud-Trace-Context header when communicating with downstream services is a best practice for tracing requests in distributed systems. While this can help trace requests, it does not provide detailed performance metrics and may not be sufficient for diagnosing intermittent performance issues.
+Datastream can backfill existing records and use PostgreSQL logical replication to capture subsequent changes from the write-ahead log. Replicating only the relevant tables limits the source-side workload. The initial backfill and ongoing replication still consume some source resources, but report queries no longer compete with website transactions.
 
-D. Activating Managed Service for Prometheus on your Google Kubernetes Engine cluster can collect application metrics, but it primarily focuses on infrastructure-level metrics rather than application-level metrics. While it can provide insights into resource utilization and cluster health, it may not capture the specific telemetry data needed to diagnose performance issues within your application code.
+**Why the Other Options Are Not the Best Fit**
+
+  * **Option A — Technically Possible but Not Best.** Hourly exports produce snapshots that become stale between runs. Repeated exports can also consume resources on the source database.
+
+  * **Option C — Technically Possible but Not Best.** Dual writes require application changes and a way to recover if one write succeeds and the other fails. The team would also need a separate backfill for existing orders.
+
+  * **Option D — Technically Possible but Not Best.** A clone isolates reporting queries, but each clone is a point-in-time copy. Replacing it every 15 minutes creates recurring provisioning work and leaves gaps in freshness.
+
+**Exam Trap**
+
+A recent clone starts falling behind as soon as the source changes. Change data capture continuously sends new changes to the reporting destination.
+
+**Foundation Concept**
+
+Cloud SQL serves the transactional workload. Datastream moves changes to BigQuery, where analytical queries use separate compute resources.
+
+**Real-World Connection**
+
+During a promotion, marketing can run sales reports in BigQuery while customers continue placing orders in Cloud SQL. New orders flow into the reporting dataset as Datastream processes their changes.
+
+**Memory Hook**
+
+Transact in Cloud SQL. Stream with Datastream. Report in BigQuery.
+
+**30-Second Exam Takeaway**
+
+When reports slow a transactional PostgreSQL database and the data needs to stay current, use Datastream to replicate the required tables to BigQuery. Run the reports against the replicated dataset.
+
+**Official References**
+
+  * [Google Cloud — Configure a Cloud SQL for PostgreSQL database for change data capture: ](https://docs.cloud.google.com/datastream/docs/configure-cloudsql-psql)
+
+  * [**Google Cloud — BigQuery destination for Datastream:**](https://docs.cloud.google.com/datastream/docs/destination-bigquery)
+
+[Google Cloud — Cloud SQL import and export best practices: ](https://docs.cloud.google.com/sql/docs/postgres/import-export)
+
+  * [Google Cloud — Clone Cloud SQL for PostgreSQL instances: ](https://docs.cloud.google.com/sql/docs/postgres/clone-instance)
 
 </details>
 
 ---
 
-### Exam 5 · Q56
+### Exam 5 · Q31
 
-**You're deploying a Python application to Cloud Run via GitHub and Cloud Build. Below is the Cloud Build pipeline:**
+A production web application uses Cloud Run and Cloud Storage. To restore service, you need to run a workaround script from the application’s Git repository and verify that it worked. Your corporate laptop is unavailable, but you can access the repository and the Google Cloud project from a personal computer using your corporate credentials. What should you do to apply the workaround quickly and minimize additional cost?
 
-**```**
-
-**steps:**
-
-**\- name: python**
-
-**entrypoint: ["install", "-r", "requirements.txt", "user"]**
-
-**pip**
-
-**args:**
-
-**\- name: 'gcr.io/cloud-builders/docker'**
-
-**args: ['build', '-t', 'us-central1-docker.pkg.dev/$(PROJECT_ID)/${_REPO_NAME)/myimage:$(SHORT_SHA)',**
-
-**\- name: 'gcr.io/cloud-builders/docker'**
-
-**args: ['push', 'us-central1-docker.pkg.dev/$(PROJECT_ID)/$(_REPO_NAME)/myimage:$(SHORT_SHA)']**
-
-**\- name: google/cloud-sdk**
-
-**args: ['gcloud', 'run', 'deploy', 'helloworld-$(SHORT_SHA)',**
-
-**'--image=us-central1-docker.pkg.dev/$(PROJECT_ID)/$(_REPO_NAME)/myimage:$(SHORT_SHA)',**
-
-**'--region=us-central1', 'platform', 'managed',**
-
-**'--allow-unauthenticated']**
-
-**```**
-
-**You aim to optimize deployment times by avoiding unnecessary work in the build. What should you do?**
-
-- D. Introduce the --cache-from argument to the Docker build step in your build configuration file.
-- C. Store image artifacts in a Cloud Storage bucket located in the same region as the Cloud Run instance.
-- A. Eliminate the step responsible for pushing the container to Artifact Registry.
-- B. Set up a new Docker registry within a VPC and utilize Cloud Build worker pools within the VPC to execute the build pipeline.
+- **A.** Install Visual Studio Code and the Cloud Code extension on your personal computer. Use Cloud Code to check the Cloud Run logs, then run the workaround script and verify recovery.
+- **B.** Open Cloud Shell from the Google Cloud console on your personal computer. Clone the Git repository, run the workaround script, and verify recovery.
+- **C.** Install the Google Cloud CLI on your personal computer and authorize it to access the project. Clone the Git repository, run the workaround script, and verify recovery.
+- **D.** Create and launch a Cloud Workstations environment from your personal computer. Set up API access, clone the Git repository, run the workaround script, and verify recovery.
 
 <details><summary>Answer &amp; explanation</summary>
 
-**Correct:** D. Introduce the --cache-from argument to the Docker build step in your build configuration file.
+**Correct:** **B.** Open Cloud Shell from the Google Cloud console on your personal computer. Clone the Git repository, run the workaround script, and verify recovery.
 
-**Correct Answer:**
+**Correct Answer**
 
-  * **D. Introduce the --cache-from argument to the Docker build step in your build configuration file.**
+**B. Open Cloud Shell from the Google Cloud console on your personal computer. Clone the Git repository, run the workaround script, and verify recovery.**
 
-**Justification:**
+**Exam Reasoning Explanation**
 
-  * **Build Caching:** The `--cache-from` argument in Docker builds allows reusing image layers from previous builds if they haven't changed. This significantly speeds up builds, especially when dependencies (like in `requirements.txt`) are relatively stable.
+The immediate task is to clone a repository and run a script. Cloud Shell provides a browser-based terminal with Git and the `gcloud` CLI already installed, so you can start without setting up the personal computer or provisioning a workstation.
 
-  * **Direct Impact:** This change addresses the core question of optimizing deployment times.
+**Key Exam Clues**
 
-**Example Modification:**
+  * **“corporate laptop is unavailable”** favors a browser-based environment.
 
-1.  steps:
-      2.   - name: 'gcr.io/cloud-builders/docker'   # pull the previous image so its layers can be reused
-      3.     entrypoint: 'bash'
-      4.     args: ['-c', 'docker pull us-central1-docker.pkg.dev/$PROJECT_ID/${_REPO_NAME}/myimage:latest || exit 0']
-      5.   - name: 'gcr.io/cloud-builders/docker'
-      6.     args: 
-      7.       ['build', 
-      8.        '--cache-from=us-central1-docker.pkg.dev/$PROJECT_ID/${_REPO_NAME}/myimage:latest',
-      9.        '-t', 'us-central1-docker.pkg.dev/$PROJECT_ID/${_REPO_NAME}/myimage:$SHORT_SHA', 
-      10.       '-t', 'us-central1-docker.pkg.dev/$PROJECT_ID/${_REPO_NAME}/myimage:latest', 
-      11.       '.'] 
-      12.  ...
+  * **“workaround script from the application’s Git repository”** requires Git and a terminal.
 
-`--cache-from` only helps if the cached image is available locally, so the build first pulls the previous image (the `|| exit 0` keeps the first build from failing), and the build also tags and pushes `:latest` so the next build has a cache source. Kaniko cache or BuildKit inline cache are alternatives.
+  * **“quickly and minimize additional cost”** favors an existing, preconfigured environment.
 
-**Incorrect Answers:**
+**Why This Is Correct**
 
-  * **A. Eliminate the step responsible for pushing the container to Artifact Registry.**
+Sign in to the Google Cloud console with your corporate account, open Cloud Shell, and authorize the session when prompted. Use your existing repository credentials to clone the code and run the script. Cloud Shell itself is free for users with a Google Cloud account.
 
-    * **Reasoning:** This breaks the deployment. Cloud Run needs the image in a registry it can access.
+**Why the Other Options Are Not the Best Fit**
 
-  * **B. Set up a new Docker registry within a VPC ...**
+  * **Option A — Technically Possible but Not Best.** Cloud Code can display Cloud Run logs, but installing an editor and an extension adds setup before you can run the script.
 
-    * **Reasoning:** While potentially useful for other reasons (security, locality), this adds complexity and management overhead without directly addressing the core goal of faster builds.
+  * **Option C — Technically Possible but Not Best.** A local CLI can run the Google Cloud commands once it is installed and authorized. Cloud Shell already has that CLI and Git ready to use.
 
-  * **C. Store image artifacts in a Cloud Storage bucket ...**
+  * **Option D — Technically Possible but Not Best.** Cloud Workstations provides managed development environments. Creating one for a one-time workaround adds provisioning time and billable workstation resources.
 
-    * **Reasoning:** Cloud Storage isn't a container registry. While a complex workaround _might_ be possible, it deviates significantly from standard container deployment practice.
+**Exam Trap**
+
+Cloud Shell authorization covers Google Cloud access. A private Git repository can still require its own sign-in or credentials before you can clone it.
+
+**Foundation Concept**
+
+Cloud Shell runs commands in a Google-hosted environment. The browser gives you access to that environment from the device you have available.
+
+**Real-World Connection**
+
+An on-call developer can run the workaround from Cloud Shell, send a request through the affected application path, and check Cloud Run logs to confirm recovery.
+
+**Memory Hook**
+
+Browser, Git, and `gcloud` ready to use. Think Cloud Shell.
+
+**30-Second Exam Takeaway**
+
+For an urgent Git or Google Cloud CLI task from a computer without your usual tools, use Cloud Shell. It gives you a ready-to-use terminal without local installation or new workstation provisioning.
+
+**Official References**
+
+  * [Google Cloud — How Cloud Shell works: ](https://docs.cloud.google.com/shell/docs/how-cloud-shell-works)
+
+  * [Google Cloud — Cloud Shell pricing: ](https://cloud.google.com/shell/pricing)
+
+  * [Google Cloud — Install the Cloud Code for VS Code extension: ](https://docs.cloud.google.com/code/docs/vscode/install)
+
+  * [Google Cloud — Cloud Workstations pricing: ](https://cloud.google.com/workstations/pricing)
+
+</details>
+
+---
+
+### Exam 5 · Q44
+
+Your financial services company takes a container-first approach to developing microservices. Your Cloud Build pipeline builds container images, runs regression tests, and publishes the images to Artifact Registry. Only images that pass the regression tests may be deployed to your Google Kubernetes Engine (GKE) clusters. Binary Authorization is already enabled on those clusters. What should you do next?
+
+- A. Deploy Voucher Server and Voucher Client. Add a Cloud Build step that runs Voucher Client after an image passes the regression tests.
+- B. Apply the Restricted Pod Security Standard to the relevant namespaces. Add a Cloud Build step that digitally signs images after they pass the regression tests.
+- C. Create an attestor and a Binary Authorization policy that requires its attestation. Add a Cloud Build step that creates the image attestation based on a vulnerability scan.
+- D. Create an attestor and a Binary Authorization policy that requires its attestation. Add a Cloud Build step that creates the image attestation only after the regression tests pass.
+
+<details><summary>Answer &amp; explanation</summary>
+
+**Correct:** D. Create an attestor and a Binary Authorization policy that requires its attestation. Add a Cloud Build step that creates the image attestation only after the regression tests pass.
+
+**Correct Answer**
+
+**D. Create an attestor and a Binary Authorization policy that requires its attestation. Add a Cloud Build step that creates the image attestation only after the regression tests pass.**
+
+**Exam Reasoning Explanation**
+
+The pipeline knows whether an image passed testing. Binary Authorization controls whether that image can be deployed. The attestation connects those two decisions by giving Binary Authorization verifiable evidence tied to the tested image.
+
+**Key Exam Clues**
+
+  * **“Only images that pass the regression tests”** identifies the exact condition the deployment policy must enforce.
+
+  * **“Binary Authorization is already enabled”** means the next step is to configure what it must verify.
+
+  * **“Cloud Build pipeline”** identifies where to issue the attestation after the tests pass.
+
+**Why This Is Correct**
+
+After the tests pass, Cloud Build creates a signed attestation for the image digest. At deployment time, Binary Authorization uses the configured attestor to verify that attestation and blocks the image if the required evidence is missing or invalid. (<https://docs.cloud.google.com/binary-authorization/docs/attestations>)
+
+**Why the Other Options Are Not the Best Fit**
+
+  * **Option A — Incorrect.** Voucher can sign images, but adding its client to the pipeline leaves out the Binary Authorization policy rule that requires the signature at deployment.
+
+  * **Option B — Different Use Case.** The Restricted Pod Security Standard enforces controls on the Pod configuration, such as running as a non-root user. It does not verify image signatures or test results.
+
+  * **Option C — Different Use Case.** A vulnerability scan checks for known security issues. An attestation based on that scan does not establish that the image passed the regression suite.
+
+**Exam Trap**
+
+An attestation is only as meaningful as the check that controls when it is issued. Scanning, building, and regression testing establish different facts about an image.
+
+**Foundation Concept**
+
+An attestation is tied to an immutable image digest. Moving a tag to a different image leaves the existing attestation tied to the original digest.
+
+**Real-World Connection**
+
+If someone manually pushes an image to Artifact Registry, GKE can reject it at deployment even though the image is available in the registry. The image still needs the attestation issued by the test pipeline.
+
+**Memory Hook**
+
+Tests pass. Attest the digest. Require the attestation.
+
+**30-Second Exam Takeaway**
+
+When deployment depends on a CI check, issue an attestation only after that check succeeds and configure Binary Authorization to require it at deployment.
+
+**Official References**
+
+  * [**Google Cloud — Attestations overview**](https://docs.cloud.google.com/binary-authorization/docs/attestations) — Explains how Binary Authorization verifies digest-bound attestations for checks such as regression tests and vulnerability scans.
+
+  * [Shopify Engineering — Vouching for Docker Images ](https://shopify.engineering/voucher-docker-images)— Describes Voucher’s signing role and the separate cluster policy that enforces signatures. 
+
+  * [Kubernetes — Pod Security Standards ](https://kubernetes.io/docs/concepts/security/pod-security-standards/)— Lists the Pod configuration controls enforced by the Restricted standard.
+
+</details>
+
+---
+
+### Exam 5 · Q60
+
+Your team packages a new application as a container image and stores it in Artifact Registry. You manage the Cloud Build CI/CD pipelines, but developers sometimes push images directly from their workstations for local development or during an emergency. Every new image push must start a separate Cloud Build pipeline that scans the image for vulnerabilities. Which approach requires the least effort?
+
+- A. Add a step to the Cloud Build pipeline that publishes the image. Have that step send a Pub/Sub message that starts the vulnerability scan pipeline.
+- B. Schedule a Cloud Scheduler job to check Artifact Registry for new image versions. Start the vulnerability scan pipeline when the job finds a new version.
+- C. Configure Artifact Registry to publish image push notifications to Pub/Sub. Have Pub/Sub invoke a Cloud Run function that starts the vulnerability scan pipeline.
+- D. Configure Artifact Registry to publish image push notifications to Pub/Sub. Use a Cloud Build Pub/Sub trigger to start the vulnerability scan pipeline.
+
+<details><summary>Answer &amp; explanation</summary>
+
+**Correct:** D. Configure Artifact Registry to publish image push notifications to Pub/Sub. Use a Cloud Build Pub/Sub trigger to start the vulnerability scan pipeline.
+
+**Correct Answer**
+
+**D. Configure Artifact Registry to publish image push notifications to Pub/Sub. Use a Cloud Build Pub/Sub trigger to start the vulnerability scan pipeline.**
+
+**Exam Reasoning Explanation**
+
+Both automated and manual pushes reach Artifact Registry. Using the registry as the event source covers both paths, and Cloud Build can consume the Pub/Sub notification directly.
+
+**Key Exam Clues**
+
+  * **“push images directly from their workstations”** means some images bypass the publishing pipeline.
+
+  * **“Every new image push”** identifies the event that must start the scan.
+
+  * **“least effort”** favors the built-in Cloud Build Pub/Sub trigger.
+
+**Why This Is Correct**
+
+Artifact Registry publishes push notifications to the `gcr` Pub/Sub topic. Configure the Cloud Build trigger to select image push events for the target repository, then pass the image digest from the notification to the scan so it checks the exact version that was uploaded. (<https://docs.cloud.google.com/build/docs/automate-builds-pubsub-events)>
+
+**Why the Other Options Are Not the Best Fit**
+
+  * **Option A — Violates Requirement.** The publishing pipeline sends notifications for its own pushes. Developers who push directly bypass that step.
+
+  * **Option B — Technically Possible but Not Best.** Polling requires logic to track which versions have already been seen and delays scans until the next scheduled check.
+
+  * **Option C — Technically Possible but Not Best.** A Cloud Run function can receive the event and start the build, but it adds code and a deployment where Cloud Build already supports a direct trigger.
+
+**Exam Trap**
+
+A build-completion event covers one publishing path. A registry push event covers any path that uploads an image to the repository.
+
+**Foundation Concept**
+
+Place the trigger at the point shared by all producers. Here, Artifact Registry observes the upload, Pub/Sub carries the event, and Cloud Build runs the scan.
+
+**Real-World Connection**
+
+If an engineer pushes an emergency hotfix from a workstation, the scan can use the digest in the registry notification even if someone later moves the image’s tag.
+
+**Memory Hook**
+
+Trigger at the registry. Scan by digest.
+
+**30-Second Exam Takeaway**
+
+When an action can originate from several tools, trigger downstream work from the service that receives it. For Artifact Registry pushes, connect the registry’s Pub/Sub notifications directly to Cloud Build.
+
+**Official References**
+
+  * [Google Cloud — Automate builds in response to Pub/Sub events —](https://docs.cloud.google.com/build/docs/automate-builds-pubsub-events) Shows how to configure Cloud Build triggers for Artifact Registry events and filter the notification payload. 
+
+  * [Google Cloud — Configuring Pub/Sub notifications ](https://docs.cloud.google.com/artifact-registry/docs/configure-notifications)— Documents the notification payload for image pushes, including the action and image digest. 
+
+  * [Google Cloud — Cloud Run function triggers ](https://docs.cloud.google.com/run/docs/function-triggers)— Confirms that Pub/Sub messages can invoke a Cloud Run function.
+
+</details>
+
+---
+
+### Exam 6 · Q8
+
+Your e-commerce site runs behind a global external Application Load Balancer. You want to run a randomized A/B test comparing the current product recommendation algorithm with a new one. Each shopping session displays one recommendation set, and the application records which version served it so purchases can be attributed to that version. How should you divide eligible live requests between the two versions at a configured ratio?
+
+- A. Route requests to the two versions based on an existing HTTP header value.
+- B. Mirror eligible requests to the new version while serving responses from the current version.
+- C. Enable the new recommendation algorithm with a feature flag on a single application instance.
+- D. Configure weighted traffic splitting between two backend services, one for each algorithm.
+
+<details><summary>Answer &amp; explanation</summary>
+
+**Correct:** D. Configure weighted traffic splitting between two backend services, one for each algorithm.
+
+**Correct Answer**
+
+**D.** Configure weighted traffic splitting between two backend services, one for each algorithm.
+
+**Exam Reasoning Explanation**
+
+Both variants need to serve real shoppers. Weighted routing controls the share of eligible requests sent to each algorithm. Recording the variant for each session lets the team compare purchase conversion between the groups.
+
+**Key Exam Clues**
+
+  * “randomized A/B test” calls for assigning eligible traffic to a control and a treatment.
+
+  * “one recommendation set” makes the shopping session the unit of comparison.
+
+  * “at a configured ratio” points to backend service weights.
+
+**Why This Is Correct**
+
+A global external Application Load Balancer can distribute matching requests across backend services in proportion to their configured weights, including for A/B tests. <https://docs.cloud.google.com/load-balancing/docs/https/traffic-management-global>
+
+Configure `weightedBackendServices` in the URL map. Equal weights target an even split over time. Record the version that actually served each recommendation set and use it to attribute purchases.
+
+**Why the Other Options Are Not the Best Fit**
+
+  * **A. Different Use Case.** Header-based routing follows an assignment already encoded in the request. It needs a separate mechanism to assign shoppers randomly.
+
+  * **B. Violates Requirement.** Mirroring sends a copy of the request to the new version. Shoppers still see recommendations from the current version, so the test cannot measure how the new recommendations affect purchases.
+
+  * **C. Technically Possible but Not Best.** A flag on one instance ties exposure to ordinary instance selection. It gives the team no explicit control over the traffic ratio between algorithms.
+
+**Exam Trap**
+
+Backend weights control the share of matching requests. If the experiment needs the same shopper to see one variant across multiple visits, the application needs to persist the shopper’s assignment.
+
+**Foundation Concept**
+
+Define the unit of assignment and measure outcomes at that same level. Here, each session sees one variant, so the team can compare the percentage of sessions that result in a purchase.
+
+**Real-World Connection**
+
+A retailer could target an even split between the two algorithms and compare purchases per session. Measuring rates accounts for small differences in the number of sessions served by each version.
+
+**Memory Hook**
+
+Weighted routing splits live exposure. The recorded variant connects exposure to sales.
+
+**30-Second Exam Takeaway**
+
+Use weighted backend services when both versions must serve live requests at a defined ratio. Record the serving variant and compare purchase outcomes for the assigned sessions.
+
+**Official References**
+
+  * [**Cloud Load Balancing — Traffic management overview.**](https://docs.cloud.google.com/load-balancing/docs/https/traffic-management-global) Describes weighted traffic splitting, header matching, and request mirroring. 
+
+  * [**Cloud Load Balancing — Set up traffic management.**](https://docs.cloud.google.com/load-balancing/docs/https/setting-up-global-traffic-mgmt) Shows how to configure weighted backend services in a URL map. 
+
+  * [Firebase — About A/B Testing. ](https://firebase.google.com/docs/ab-testing/ab-concepts)Explains variant weights, persistent assignment, and how to interpret experiment results.
+
+</details>
+
+---
+
+### Exam 6 · Q9
+
+Your CI/CD pipeline uses Cloud Build to build container images, pushes them to Artifact Registry with the `latest` tag, and deploys that image reference to GKE. When you attempted a rollback 24 hours after a rollout, a newer build had already moved the tag. How should you change the pipeline to make future rollbacks reliable with the least overhead?
+
+- A. Use Helm charts to manage GKE deployments and roll back Helm release revisions that reference `latest`.
+- B. Create a separate Artifact Registry repository for every application version and store each version’s image in its own repository.
+- C. Build one image per application release, publish it to the existing repository with a unique version tag, and deploy using that release-specific reference.
+- D. Rebuild the image for each environment and tag it with the environment name before deploying it.
+
+<details><summary>Answer &amp; explanation</summary>
+
+**Correct:** C. Build one image per application release, publish it to the existing repository with a unique version tag, and deploy using that release-specific reference.
+
+**Correct Answer**
+
+**C.** Build one image per application release, publish it to the existing repository with a unique version tag, and deploy using that release-specific reference.
+
+**Exam Reasoning Explanation**
+
+The rollback failed because `latest` pointed to a different image by the time the team needed it. A unique version tag that is never reassigned gives each release a stable reference. The pipeline can deploy the previously built image directly during a rollback.
+
+**Key Exam Clues**
+
+  * “with the `latest` tag” identifies the mutable reference.
+
+  * “a newer build had already moved the tag” explains why restoring the old deployment configuration could still select a newer image.
+
+  * “least overhead” favors building each release once and storing its versions in the existing repository.
+
+**Why This Is Correct**
+
+Artifact Registry supports multiple image versions in one repository. A version-specific tag can identify a release, and tag immutability can prevent that tag from being reassigned. <https://docs.cloud.google.com/artifact-registry/docs/docker/names>
+
+Have each GKE Deployment reference its release tag or pin the image by digest. Retain the image versions needed for rollback so the cluster can still pull the prior artifact.
+
+**Why the Other Options Are Not the Best Fit**
+
+  * **A. Different Use Case.** Helm can restore an earlier release configuration. If that configuration references `latest`, the tag can still resolve to the newer image.
+
+  * **B. Technically Possible but Not Best.** Separate repositories can isolate versions, but one repository already supports multiple versions. A repository per release adds avoidable management.
+
+  * **D. Violates Requirement.** An environment tag such as `prod` can move on every release, recreating the rollback problem. Rebuilding for each environment also duplicates work.
+
+**Exam Trap**
+
+A rollback restores the Deployment’s earlier image reference. If that reference is a mutable tag, it can resolve to different image content than it did during the original rollout.
+
+**Foundation Concept**
+
+A tag is a human-readable pointer to an image version. A digest identifies the exact image, and tag immutability prevents the pointer from moving.
+
+**Real-World Connection**
+
+A team can promote the same image through test, staging, and production. If `v1.8.0` fails in production, the pipeline can redeploy the retained `v1.7.0` image without rebuilding it.
+
+**Memory Hook**
+
+Build once per release. Deploy a stable reference. Roll back to the retained image.
+
+**30-Second Exam Takeaway**
+
+Give each Cloud Build output a unique release tag in Artifact Registry. Use immutable tags or digest-pinned GKE manifests so a rollback selects the original image.
+
+**Official References**
+
+  * [**Artifact Registry — Repository and image names.**](https://docs.cloud.google.com/artifact-registry/docs/docker/names) Explains image versions, digests, and mutable and immutable tags. 
+
+  * [**Kubernetes — Images.**](https://kubernetes.io/docs/concepts/containers/images/) Explains why `latest` complicates rollbacks and how digest pinning selects an exact image. 
+
+  * [Helm — Rollback. ](https://docs.helm.sh/docs/helm/helm_rollback/)Documents restoring a previous Helm release revision.
 
 </details>
 
@@ -2543,43 +3915,1212 @@ D. Activating Managed Service for Prometheus on your Google Kubernetes Engine cl
 
 ### Exam 6 · Q10
 
-**You are developing a discussion portal hosted on Cloud Run, where incoming requests pass through multiple microservices before a response is returned. Some of these microservices connect to databases. To optimize performance, you want to conduct a load test to identify any potential bottlenecks when the application is under heavy traffic. You plan to follow Google’s recommended practices.**
+Three teams are building an e-commerce application in the same Google Cloud project. Team A owns the REST APIs for core application functions. Teams B and C call those APIs from their respective Cloud Run services. Each calling service must authenticate under its own identity. Which design meets this requirement with the least credential-management overhead?
 
-**What should you do?**
-
-- A. Modify responses to include a time series showing the elapsed time for each service. Then, use Log Analytics in Cloud Logging to create a heatmap highlighting any bottleneck services.
-- B**.** Enable Cloud Trace to track requests from load testing clients and review request timings in Cloud Trace.
-- C. Expose latency metrics for each service with every request. Set up Google Cloud Managed Service for Prometheus to collect and analyze these metrics.
-- D. Add log statements that capture elapsed time for each service. Use BigQuery to analyze the logs and metrics.
+- A. Team A configures API Gateway to require an API key and shares the key with Teams B and C.
+    Teams B and C store the key in Secret Manager and present it when calling the APIs.
+- B. Teams B and C create separate service accounts. Team A configures API Gateway to accept signed JWTs from those accounts.
+    Teams B and C attach their accounts to their respective Cloud Run services and use those identities to obtain short-lived signed JWTs for API calls.
+- C. Team A configures API Gateway to validate service account JWTs. Teams B and C each create a service account and store its exported key in a separate Secret Manager secret.
+    Teams B and C retrieve their keys and use them to sign JWTs for API calls.
+- D. Team A uses Apigee hybrid to issue a shared API key for Teams B and C.
+    Teams B and C store the key in Secret Manager and present it when calling the APIs.
 
 <details><summary>Answer &amp; explanation</summary>
 
-**Correct:** B**.** Enable Cloud Trace to track requests from load testing clients and review request timings in Cloud Trace.
+**Correct:** B. Teams B and C create separate service accounts. Team A configures API Gateway to accept signed JWTs from those accounts.
 
-**The correct answer is**
+**Correct Answer**
 
-**B. Enable Cloud Trace to track requests from load testing clients and review request timings in Cloud Trace.**
+**B.**
 
-Explanation:
+  1. Teams B and C create separate service accounts. Team A configures API Gateway to accept signed JWTs from those accounts.
 
-**Cloud Trace** is a distributed tracing service designed for tracking request latencies across microservices, which is ideal for identifying bottlenecks in a complex application architecture like the discussion portal. By enabling Cloud Trace, you can capture latency data for each service in the request path, allowing you to pinpoint performance issues and evaluate how each microservice impacts overall response times. Cloud Trace is part of Google’s recommended practices for identifying latency bottlenecks in distributed systems.
+  2. Teams B and C attach their accounts to their respective Cloud Run services and use those identities to obtain short-lived signed JWTs for API calls.
 
-Justifications for Incorrect Options:
+**Exam Reasoning Explanation**
 
-  * **Option A: Modify responses to include a time series**  
-Adding time series data to responses would require substantial changes to response formatting and is not a scalable or efficient way to monitor service latency. Log Analytics is useful but would not offer as comprehensive a view as Cloud Trace for end-to-end request tracking.
+Separate service accounts let Team A distinguish the callers and revoke access independently. Using Cloud Run’s attached identities avoids creating, distributing, and rotating exported private keys.
 
-  * **Option C: Use Google Cloud Managed Service for Prometheus with latency metrics**  
-Exposing latency metrics for each request can be helpful for ongoing monitoring, but Prometheus is less suited for detailed, end-to-end request tracing compared to Cloud Trace, especially in scenarios involving multiple microservices.
+**Key Exam Clues**
 
-  * **Option D: Capture elapsed time with log statements and analyze in BigQuery**  
-Logging elapsed times for each service can provide useful data, but it’s less efficient for real-time performance analysis across multiple services. Cloud Trace is specifically optimized for distributed tracing and offers more granular insights into request latency.
+  * “respective Cloud Run services” means each workload can have its own runtime service account.
 
-**Relevant Documentation:**
+  * “authenticate under its own identity” rules out a shared API key.
 
-For more information, refer to:
+  * “least credential-management overhead” favors short-lived credentials backed by Google-managed keys.
 
-  * [Google Cloud Trace Overview](https://cloud.google.com/trace/docs/overview)
+**Why This Is Correct**
+
+API Gateway can validate signed JWTs against separate service account issuers configured in the API definition. <https://docs.cloud.google.com/api-gateway/docs/authenticate-service-account>
+
+Each Cloud Run service can use Application Default Credentials to call the IAM Service Account Credentials API’s `signJwt` method, with `iam.serviceAccounts.signJwt` granted on its own account. Google signs the short-lived JWT with a system-managed key. The service sends it as a bearer token, and API Gateway verifies the signature, issuer, and audience.
+
+**Why the Other Options Are Not the Best Fit**
+
+  * **A. Violates Requirement.** The shared API key identifies a consumer project and gives the gateway no way to distinguish Team B’s service from Team C’s.
+
+  * **C. Technically Possible but Not Best.** The exported keys can sign valid JWTs. Storing them in Secret Manager still leaves both teams responsible for rotating and revoking long-lived private keys.
+
+  * **D. Violates Requirement.** Both callers present the same credential. Apigee hybrid also adds a Kubernetes runtime for the team to manage.
+
+**Exam Trap**
+
+A short-lived JWT can be signed with a long-lived key. Check how the workload obtains the signed token as well as how long the token lasts.
+
+**Foundation Concept**
+
+The caller’s service account identifies the workload to API Gateway. The gateway’s backend service account separately authorizes the gateway to invoke a protected backend.
+
+**Real-World Connection**
+
+If Team C retires its process, Team A can remove Team C’s accepted issuer from the gateway configuration. Team B can continue using its own credentials.
+
+**Memory Hook**
+
+One runtime identity per caller. Short-lived tokens with managed signing.
+
+**30-Second Exam Takeaway**
+
+For Cloud Run callers that need independent access to API Gateway, attach a dedicated service account to each service. Configure the gateway to validate those identities and use managed signing for short-lived JWTs.
+
+**Official References**
+
+  * [**API Gateway — Authentication between services**](https://docs.cloud.google.com/api-gateway/docs/authenticate-service-account)**.** Shows how to configure multiple service account issuers and validate JWT claims. 
+
+  * [**IAM Service Account Credentials API**](https://docs.cloud.google.com/iam/docs/reference/credentials/rest/v1/projects.serviceAccounts/signJwt)**—**`**signJwt**`**.** Documents signing with a system-managed private key and the required IAM permission. 
+
+  * [**API Gateway — Choosing an authentication method.**](https://docs.cloud.google.com/api-gateway/docs/authentication-method) Explains the roles of API keys and service account JWTs.
+
+</details>
+
+---
+
+### Exam 6 · Q16
+
+Your team needs to strengthen software supply chain controls for services running on Cloud Run. Container builds must produce authenticated, forge-resistant provenance that meets SLSA Build Level 3. Cloud Run must also block deployments of images without the required build attestation. Which approach meets both requirements?
+
+- A. Have developers build container images on their workstations and publish them to Artifact Registry using immutable version tags.
+- B. Use Cloud Deploy to generate signed build provenance for each container image as it moves through the delivery pipeline.
+- C. Build the images with Cloud Build and require verified provenance. Configure Binary Authorization on the Cloud Run services to require an attestation from the trusted build pipeline.
+- D. Build the images with Cloud Build and use Cloud Scheduler to trigger deployments to target environments in a defined sequence.
+
+<details><summary>Answer &amp; explanation</summary>
+
+**Correct:** C. Build the images with Cloud Build and require verified provenance. Configure Binary Authorization on the Cloud Run services to require an attestation from the trusted build pipeline.
+
+**Correct Answer**
+
+**C.** Build the images with Cloud Build and require verified provenance. Configure Binary Authorization on the Cloud Run services to require an attestation from the trusted build pipeline.
+
+**Exam Reasoning Explanation**
+
+The requirement spans two stages. Cloud Build produces verifiable evidence about how an image was built. Binary Authorization checks the image’s attestation when Cloud Run deploys a new revision and blocks deployments that fail the policy.
+
+**Key Exam Clues**
+
+  * “SLSA Build Level 3” calls for a build platform capable of generating forge-resistant provenance.
+
+  * “authenticated, forge-resistant provenance” requires evidence tied to the trusted builder and the output image digest.
+
+  * “block deployments” calls for a policy enforced on the Cloud Run services.
+
+**Why This Is Correct**
+
+Cloud Build supports generating provenance that meets SLSA Build Level 3. <https://docs.cloud.google.com/build/docs/securing-builds/generate-validate-build-provenance>
+
+Publish the image to Artifact Registry through the build configuration’s `images` field and set `requestedVerifyOption` to `VERIFIED` so the build fails if provenance generation fails. Then enforce a Binary Authorization policy on the Cloud Run services that requires an attestation from the trusted build pipeline.
+
+**Why the Other Options Are Not the Best Fit**
+
+  * **A. Violates Requirement.** Immutable tags prevent a tag from being reassigned to another image. They provide no evidence about how a workstation built the image.
+
+  * **B. Different Use Case.** Cloud Deploy manages promotion through delivery targets. Build provenance comes from the build platform that produced the image.
+
+  * **D. Violates Requirement.** Cloud Scheduler controls when deployment requests run. The proposed design leaves attestation verification unenforced at deployment.
+
+**Exam Trap**
+
+A successful build and an immutable tag identify an artifact you can deploy. Provenance explains how it was produced, and an attestation policy makes verification a condition of deployment.
+
+**Foundation Concept**
+
+Build provenance records the builder, inputs, and output digest. Binary Authorization uses signed attestations tied to the digest to enforce deployment rules.
+
+**Real-World Connection**
+
+A release pipeline can promote the same image digest from staging to production. Cloud Run checks the attestation for that digest when it deploys the production revision.
+
+**Memory Hook**
+
+Cloud Build produces the evidence. Binary Authorization enforces the deployment rule.
+
+**30-Second Exam Takeaway**
+
+Configure Cloud Build to generate and require SLSA Build Level 3 provenance. On Cloud Run, enforce a Binary Authorization policy that requires the trusted build attestation.
+
+**Official References**
+
+  * [Cloud Build — Generate and validate build provenance. ](https://docs.cloud.google.com/build/docs/securing-builds/generate-validate-build-provenance)Documents SLSA Level 3 support, the `images` field, and `requestedVerifyOption`. 
+
+  * [**Cloud Build — Securing image deployments to Cloud Run and Google Kubernetes Engine.**](https://docs.cloud.google.com/build/docs/securing-builds/secure-deployments-to-run-gke) Explains how Cloud Build attestations and Binary Authorization work together to block unapproved images. 
+
+  * [Cloud Deploy — Overview. ](https://docs.cloud.google.com/deploy/docs/overview)Describes release promotion through an ordered sequence of deployment targets.
+
+</details>
+
+---
+
+### Exam 6 · Q17
+
+Your team is releasing an e-commerce update that includes a feature dependent on a third-party service. The service will launch in a few days, and its reliability is still unknown. You need to deploy the application update now, expose the feature to a small group once the dependency is ready, and be able to disable the feature quickly while keeping the release live. What should you do?
+
+- A. Deploy the code with the feature flag off. Once the dependency is available, enable the feature for a small user cohort and expand access gradually as reliability is confirmed.
+- B. Stage the new version in a separate environment, then switch all users to it in a single blue/green cutover.
+- C. Run the old and new application versions side by side and route separate user cohorts to them in an A/B deployment.
+- D. Use a rolling update to replace a small batch of application instances first, then update more instances over time.
+
+<details><summary>Answer &amp; explanation</summary>
+
+**Correct:** A. Deploy the code with the feature flag off. Once the dependency is available, enable the feature for a small user cohort and expand access gradually as reliability is confirmed.
+
+**Correct Answer**
+
+**A.** Deploy the code with the feature flag off. Once the dependency is available, enable the feature for a small user cohort and expand access gradually as reliability is confirmed.
+
+**Exam Reasoning Explanation**
+
+The team needs separate controls for deploying the release and exposing the feature. A runtime flag keeps users on the existing path while the dependency is unavailable. If errors rise after launch, the team can turn off the feature through configuration while the deployed release continues serving traffic.
+
+**Key Exam Clues**
+
+  * “deploy the application update now” means code deployment must precede feature activation.
+
+  * “expose the feature to a small group” calls for controlled user targeting.
+
+  * “disable the feature quickly while keeping the release live” calls for a feature-level rollback.
+
+**Why This Is Correct**
+
+Google Cloud documents feature flags as a runtime control for feature availability that can be changed without redeploying code. <https://docs.cloud.google.com/app-lifecycle-manager/flags/flags-overview>
+
+Place the third-party call behind the flag and use the existing application path when the flag is off. Once the dependency is ready, monitor errors and latency in the first cohort before expanding access.
+
+**Why the Other Options Are Not the Best Fit**
+
+  * **B. Technically Possible but Not Best.** Blue/green allows fast traffic reversal, but the proposed cutover exposes all users at once. Reversing it switches users back to the entire previous version.
+
+  * **C. Technically Possible but Not Best.** This A/B design can limit exposure by cohort. Removing the feature requires routing that cohort back to a different application version.
+
+  * **D. Different Use Case.** A rolling update controls how quickly infrastructure replaces application instances. It gives no independent control over which users can access the feature.
+
+**Exam Trap**
+
+A gradual instance rollout controls how much infrastructure runs the new version. A feature flag controls who can use the new behavior within the deployed version.
+
+**Foundation Concept**
+
+Deployment puts code into production. Release makes that code’s behavior available to users. A feature flag lets the team control those events independently.
+
+**Real-World Connection**
+
+An e-commerce team can deploy a new shipping estimate integration with the flag off. If the provider times out during a limited launch, the team can turn off the integration and continue serving the existing shipping estimates.
+
+**Memory Hook**
+
+Deploy with the flag off. Expand by cohort. Disable the feature if the dependency fails.
+
+**30-Second Exam Takeaway**
+
+When an uncertain dependency affects one feature, deploy the code behind a runtime flag. Start with limited exposure and use the flag to disable the feature while keeping the release live.
+
+**Official References**
+
+  * [**Google Cloud — Feature flags overview.**](https://docs.cloud.google.com/app-lifecycle-manager/flags/flags-overview) Explains runtime control of feature availability without redeployment. 
+
+  * [**Firebase — About Remote Config rollouts.**](https://firebase.google.com/docs/remote-config/rollouts/about) Covers percentage-based exposure, reverting a rollout, and how rollouts relate to A/B testing. 
+
+  * [AWS — Use staggered deployment and release strategies. ](https://docs.aws.amazon.com/wellarchitected/latest/devops-guidance/dl.ads.3-use-staggered-deployment-and-release-strategies.html)Describes rolling deployments and blue/green traffic cutovers.
+
+</details>
+
+---
+
+### Exam 6 · Q24
+
+Your team uses a shared Git repository at a large organization. You want to catch integration problems earlier and deliver software changes more frequently. Which source control workflow follows Google’s recommended practices?
+
+- A. Have each group work on a shared feature branch and merge it into `main` before each major release.
+- B. Have developers make small changes on short-lived branches and merge them into `main` at least daily after automated checks pass.
+- C. Have developers commit directly to `main` before each product release, then run integration tests and revert changes that cause problems.
+- D. Have each group work in its own copy of the repository and merge its changes back into the shared repository before each product release.
+
+<details><summary>Answer &amp; explanation</summary>
+
+**Correct:** B. Have developers make small changes on short-lived branches and merge them into `main` at least daily after automated checks pass.
+
+**Correct Answer**
+
+**B.** Have developers make small changes on short-lived branches and merge them into `main` at least daily after automated checks pass.
+
+**Exam Reasoning Explanation**
+
+Small, frequent merges limit how far developers’ work diverges from `main`. Automated checks give the team feedback while each change is still easy to understand and fix.
+
+**Key Exam Clues**
+
+  * “shared Git repository” gives developers a common integration branch.
+
+  * “catch integration problems earlier” favors testing changes as they are integrated.
+
+  * “deliver software changes more frequently” favors small batches and frequent merges.
+
+**Why This Is Correct**
+
+DORA’s trunk-based development guidance calls for developers to split work into small batches and merge into the shared trunk at least daily. <https://dora.dev/capabilities/trunk-based-development/>
+
+Keep branches short-lived and run automated checks before merging. Run the build and tests on `main` after each merge to verify that the combined code still works.
+
+**Why the Other Options Are Not the Best Fit**
+
+  * **A. Technically Possible but Not Best.** Keeping group changes on feature branches until a major release allows them to diverge and makes the eventual merge larger.
+
+  * **C. Technically Possible but Not Best.** Direct commits can fit trunk-based development. This workflow delays both integration and testing until the release, when fixes can delay shipment.
+
+  * **D. Technically Possible but Not Best.** Teams can collaborate through repository copies, but merging them only before a release delays feedback about how their changes work together.
+
+**Exam Trap**
+
+The deciding factor is how often changes reach `main`. A developer can commit to a branch every day while the shared codebase goes weeks without seeing those changes.
+
+**Foundation Concept**
+
+Trunk-based development defines how often changes are integrated. Continuous integration adds automated builds and tests to verify those changes together.
+
+**Real-World Connection**
+
+A team can merge a backward-compatible API field first, then merge the client change that uses it. Each change is validated independently, and both teams can build on the updated `main` branch.
+
+**Memory Hook**
+
+Small changes. Short branches. Daily merges.
+
+**30-Second Exam Takeaway**
+
+Choose trunk-based development for earlier integration feedback. Merge small changes into `main` at least daily and use fast automated checks to keep the shared branch working.
+
+**Official References**
+
+  * [**DORA — Trunk-based development.**](https://dora.dev/capabilities/trunk-based-development/) Explains small batches, short-lived branches, and daily integration. 
+
+  * [**DORA — Continuous integration.**](https://dora.dev/capabilities/continuous-integration/) Describes automated testing before and after merges.
+
+  * [**Google Cloud — Re-architecting to cloud native.**](https://cloud.google.com/resources/rearchitecting-to-cloud-native) Recommends integrating into a shared mainline at least daily and verifying each integration with automated tests.
+
+</details>
+
+---
+
+### Exam 6 · Q26
+
+Your production microservices application has experienced several reliability incidents. You need to measure whether critical requests still succeed when a dependency becomes unavailable and how quickly normal service returns afterward. Which testing approach best meets this goal?
+
+- A. Use Apache JMeter to generate heavy traffic on critical endpoints and measure performance under load.
+- B. Run end-to-end tests that verify expected interactions between microservices under normal operating conditions.
+- C. Run a controlled chaos engineering experiment that introduces a representative failure and measures application behavior and recovery.
+- D. Add unit tests for critical application code to the Cloud Build pipeline and verify that they pass.
+
+<details><summary>Answer &amp; explanation</summary>
+
+**Correct:** C. Run a controlled chaos engineering experiment that introduces a representative failure and measures application behavior and recovery.
+
+**Correct Answer**
+
+**C.** Run a controlled chaos engineering experiment that introduces a representative failure and measures application behavior and recovery.
+
+**Exam Reasoning Explanation**
+
+The team needs evidence about how the system behaves during a failure. A controlled experiment makes the failure observable, so the team can measure the effect on user requests and see whether recovery mechanisms work.
+
+**Key Exam Clues**
+
+  * “a dependency becomes unavailable” identifies the failure to simulate.
+
+  * “whether critical requests still succeed” calls for measuring service behavior during the failure.
+
+  * “how quickly normal service returns” calls for measuring recovery time.
+
+**Why This Is Correct**
+
+Google Cloud recommends simulating failures to assess fault tolerance and verify that a system recovers as intended. <https://docs.cloud.google.com/architecture/framework/reliability/perform-testing-for-recovery-from-failures>
+
+Start with a bounded scenario in a production-like environment. Establish a baseline for request success and latency, simulate the dependency failure, and observe whether fallback activates and service returns within the expected time.
+
+**Why the Other Options Are Not the Best Fit**
+
+  * **A. Different Use Case.** The JMeter test measures capacity and performance under heavy traffic. It leaves the dependency available, so it cannot verify recovery from its failure.
+
+  * **B. Different Use Case.** These end-to-end tests verify normal interactions. The proposed test does not exercise the application’s failure or recovery paths.
+
+  * **D. Different Use Case.** Unit tests can verify isolated error-handling logic. They do not show whether the deployed services recover together.
+
+**Exam Trap**
+
+High load and component failure are different test conditions. A load test can reveal a capacity limit, while a failure experiment can show whether fallback, failover, and recovery work.
+
+**Foundation Concept**
+
+Fault tolerance is the ability to keep serving during a failure. Recoverability is the ability to return to the expected service level afterward. A resilience test measures both.
+
+**Real-World Connection**
+
+A checkout team can simulate a recommendation service outage and verify that customers can still place orders. It can then measure how long recommendations take to resume.
+
+**Memory Hook**
+
+Introduce a controlled failure. Measure impact. Verify recovery.
+
+**30-Second Exam Takeaway**
+
+Use chaos engineering when the question asks how a system behaves during an unexpected failure and whether it recovers. Choose a representative fault and measure user-facing behavior before, during, and after the experiment.
+
+**Official References**
+
+  * [**Google Cloud Well-Architected Framework — Perform testing for recovery from failures**](https://docs.cloud.google.com/architecture/framework/reliability/perform-testing-for-recovery-from-failures)**.** Covers failure simulation, test scope, and recovery objectives. 
+
+  * [Apache JMeter — Getting Started. ](https://jmeter.apache.org/usermanual/get-started.html)Describes running and analyzing load tests.
+
+  * [Cloud Build — Overview. ](https://docs.cloud.google.com/build/docs/overview)Describes running unit and integration tests as build steps.
+
+</details>
+
+---
+
+### Exam 6 · Q30
+
+Your Cloud Build pipeline builds a Java application, packages it as a Docker image, and pushes the image to Artifact Registry for deployment to GKE. Build logs show that successive runs rebuild Docker layers even when their inputs have not changed. A compatible image from a previous build is available in Artifact Registry. What should you change to speed up the image build?
+
+- A. Reference the previously built image as a cache source by adding `--cache-from` to the Docker build step.
+- B. Add `--squash` to the Docker build steps to combine newly built layers into a single layer.
+- C. Run the builds in a Cloud Build private pool connected to your VPC.
+- D. Move the container artifacts to Cloud Storage and cache them at edge locations with Cloud CDN.
+
+<details><summary>Answer &amp; explanation</summary>
+
+**Correct:** A. Reference the previously built image as a cache source by adding `--cache-from` to the Docker build step.
+
+**Correct Answer**
+
+**A.** Reference the previously built image as a cache source by adding `--cache-from` to the Docker build step.
+
+**Exam Reasoning Explanation**
+
+The logs identify repeated layer construction as the bottleneck. Importing a cache from a previous build lets Docker reuse matching layers and rebuild only the work invalidated by changes.
+
+**Key Exam Clues**
+
+  * “successive runs” means cache reuse must work across builds.
+
+  * “inputs have not changed” identifies layers that can be reused.
+
+  * “available in Artifact Registry” identifies a cache source the build can retrieve.
+
+**Why This Is Correct**
+
+Google Cloud recommends using a previously built Docker image as a cache source with `--cache-from` to speed up Cloud Build runs. <https://docs.cloud.google.com/build/docs/optimize-builds/speeding-up-builds>
+
+In the documented pull-based configuration, pull the cached image before the Docker build step. If you use BuildKit with an external cache, export compatible cache metadata from the earlier build and import it on the next run. Changes to an early layer can invalidate later layers that depend on it.
+
+**Why the Other Options Are Not the Best Fit**
+
+  * **B. Different Use Case.** `--squash` combines newly created layers after the build. It does not import a cache from an earlier run.
+
+  * **C. Different Use Case.** A private pool provides dedicated workers and private network access. The pool itself does not configure Docker to reuse layers across builds.
+
+  * **D. Different Use Case.** Cloud CDN caches content for delivery. Serving artifacts from an edge cache does not tell Docker which build steps it can skip.
+
+**Exam Trap**
+
+A smaller final image can speed up delivery. A reusable build cache speeds up image construction. The build logs point to the second problem.
+
+**Foundation Concept**
+
+Docker checks whether a build instruction and its inputs match a cached result. A match lets the builder reuse that result, while a change can require rebuilding dependent layers.
+
+**Real-World Connection**
+
+A Java Dockerfile can resolve dependencies in a layer based on `pom.xml` before copying application source. When only source code changes, the next build can reuse the dependency layer.
+
+**Memory Hook**
+
+Use `--cache-from` to reuse build work across runs.
+
+**30-Second Exam Takeaway**
+
+When Cloud Build repeatedly rebuilds unchanged Docker layers, import a compatible cache from an earlier build with `--cache-from`. Keep stable dependencies in earlier layers so source changes invalidate less of the cache.
+
+**Official References**
+
+  * [Cloud Build — Best practices for speeding up builds. ](https://docs.cloud.google.com/build/docs/optimize-builds/speeding-up-builds)Shows how to pull a previous image and use it with `--cache-from`. 
+
+  * [**Docker — Inline cache.**](https://docs.docker.com/build/cache/backends/inline/) Documents exporting cache metadata with an image and importing it on a later build. 
+
+  * [**Docker — Image build reference.**](https://docs.docker.com/reference/cli/docker/image/build/) Explains how `--squash` changes the built image’s layers.
+
+</details>
+
+---
+
+### Exam 6 · Q42
+
+Your team manages three GKE clusters. Developers frequently switch among them using `kubectl` from a local terminal on their workstation. Each developer must authenticate with their own identity.
+
+How should you configure cluster access following Google-recommended practices?
+
+- A. Have developers use Cloud Shell and run `gcloud container clusters get-credentials` there when they need to switch clusters.
+- B. Email developers a file that lists the clusters, users, and contexts, then have them add the entries with `kubectl config set`.
+- C. Have developers open three local terminals and use `kubectl config set` in each terminal to configure a different cluster.
+- D. Have developers install the Google Cloud CLI locally and run `gcloud container clusters get-credentials` for the cluster they want to access.
+
+<details><summary>Answer &amp; explanation</summary>
+
+**Correct:** D. Have developers install the Google Cloud CLI locally and run `gcloud container clusters get-credentials` for the cluster they want to access.
+
+**Correct Answer**
+
+**D. Have developers install the Google Cloud CLI locally and run**`**gcloud container clusters get-credentials**`**for the cluster they want to access.**
+
+**Exam Reasoning Explanation**
+
+Running `get-credentials` on a developer’s workstation creates or updates the cluster entry in that workstation’s `kubeconfig` and makes it the current context. Each developer signs in with their own authorized Google Cloud identity, which GKE uses to authenticate their `kubectl` requests. 
+
+**Key Exam Clues**
+
+  * **“From a local terminal”** means the cluster context must be configured on the workstation.
+
+  * **“Each developer must authenticate with their own identity”** points to individual Google Cloud sign-in.
+
+  * **“Frequently switch among them”** calls for multiple saved contexts in the local `kubeconfig`.
+
+**Why This Is Correct**
+
+Google documents `gcloud container clusters get-credentials` as the command to generate a local GKE context and make it the current `kubectl` context. 
+
+<https://docs.cloud.google.com/kubernetes-engine/docs/how-to/cluster-access-for-kubectl>
+
+Each developer needs `kubectl`, `gke-gcloud-auth-plugin`, and the permissions for the clusters they use. Once the contexts are saved, developers can switch among them with `kubectl config use-context` without fetching the cluster details again. 
+
+**Why the Other Options Are Not the Best Fit**
+
+  * **Option A — Violates Requirement.** The command works in Cloud Shell, where it updates the remote environment’s `kubeconfig`. The question requires access from the developers’ local terminals. 
+
+  * **Option B — Technically Possible but Not Best.** A manually assembled `kubeconfig` can describe clusters and users, but those entries still need a working authentication configuration. The GKE CLI generates that configuration for each developer’s local environment. 
+
+  * **Option C — Incorrect.** `kubectl config set` edits an individual `kubeconfig` value. Opening three terminals that use the same file leaves them sharing its current context. 
+
+**Exam Trap**
+
+`get-credentials` and `use-context` serve different purposes. Use `get-credentials` to configure access to a GKE cluster locally. Use `use-context` to select a context that already exists.
+
+**Foundation Concept**
+
+A context links a cluster, a user entry, and optionally a namespace. The authentication plugin supplies credentials for the developer’s identity. Selecting a context changes the destination for commands, while the developer’s permissions govern what those commands can do.
+
+**Real-World Connection**
+
+A developer can configure development, staging, and production contexts once, then check `kubectl config current-context` before running a command that changes resources.
+
+**Memory Hook**
+
+Get credentials to configure access. Use a context to choose the cluster.
+
+**30-Second Exam Takeaway**
+
+For individual GKE access from a workstation, sign in locally with the Google Cloud CLI and run `get-credentials` for each cluster. Use `kubectl config use-context` for subsequent switches.
+
+**Official References**
+
+  * [Google Cloud — Install kubectl and configure cluster access ](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/cluster-access-for-kubectl)— Covers the authentication plugin, `get-credentials`, and context switching. 
+
+  * [**Google Cloud — Authenticate to the Kubernetes API server**](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/api-server-authentication) — Explains individual identity and OAuth authentication for GKE users. 
+
+  * [Kubernetes — Configure access to multiple clusters ](https://kubernetes.io/docs/tasks/access-application-cluster/configure-access-multiple-clusters/)— Explains how to organize and select contexts in a
+
+</details>
+
+---
+
+### Exam 6 · Q49
+
+You are configuring a Compute Engine VM for development and need to choose between SSD Persistent Disk and Standard Persistent Disk. Your cloud architect is unavailable. You want a quick comparison of the trade-offs and the ability to ask follow-up questions while working in the Google Cloud console.
+
+What should you do?
+
+- A. Review reference architectures for similar workloads in the Cloud Architecture Center.
+- B. Post a question about the two disk types on Reddit or Stack Overflow.
+- C. Open Gemini Cloud Assist and ask, “What is the difference between SSD and Standard Persistent Disks?”
+- D. Read the Compute Engine documentation for Persistent Disk.
+
+<details><summary>Answer &amp; explanation</summary>
+
+**Correct:** C. Open Gemini Cloud Assist and ask, “What is the difference between SSD and Standard Persistent Disks?”
+
+**Correct Answer**
+
+**C. Open Gemini Cloud Assist and ask, “What is the difference between SSD and Standard Persistent Disks?”**
+
+**Exam Reasoning Explanation**
+
+The decision requires both an initial comparison and a way to refine it for your development workload. Gemini Cloud Assist can compare Google Cloud products in the console and use the previous messages in the conversation to answer follow-up questions. 
+
+**Key Exam Clues**
+
+  * **“Quick comparison”** calls for a focused explanation of the two options.
+
+  * **“Ask follow-up questions”** calls for a conversational interface.
+
+  * **“While working in the Google Cloud console”** points to the integrated Gemini Cloud Assist panel.
+
+**Why This Is Correct**
+
+Gemini Cloud Assist provides an in-console chat panel that can compare Google Cloud products and answer follow-up questions in the same conversation. <https://docs.cloud.google.com/cloud-assist/chat-panel>
+
+Start with the two disk types, then describe the VM’s workload, such as whether it performs many small random reads or mostly sequential I/O. That information helps narrow the comparison to the performance characteristics that matter. 
+
+**Why the Other Options Are Not the Best Fit**
+
+  * **Option A — Different Use Case.** The Cloud Architecture Center provides reference designs and guidance for broader workloads. Reviewing those designs adds work when the decision is a focused comparison of two disk types. 
+
+  * **Option B — Technically Possible but Not Best.** A forum can offer useful community experience, but posting depends on when someone replies and takes the discussion outside the console.
+
+  * **Option D — Technically Possible but Not Best.** The Compute Engine documentation provides the official disk comparison. Gemini Cloud Assist also meets the requirement to ask follow-up questions in the console. 
+
+**Exam Trap**
+
+The deciding clue is how you need to get the information. Reading the product documentation is a valid way to compare disk types. An interactive comparison in the console calls for Gemini Cloud Assist.
+
+**Foundation Concept**
+
+SSD Persistent Disk (`pd-ssd`) suits workloads that need lower latency and more IOPS. Standard Persistent Disk (`pd-standard`) is a lower-cost choice for workloads that primarily perform sequential I/O. 
+
+**Real-World Connection**
+
+A developer can ask for the initial comparison, then explain that the VM frequently builds projects with many small files and ask which disk characteristics matter if the build is storage-bound.
+
+**Memory Hook**
+
+Use console chat for a comparison you can refine.
+
+**30-Second Exam Takeaway**
+
+When you need an interactive comparison of Google Cloud options while configuring a resource, use Gemini Cloud Assist in the console. For Persistent Disk, describe the workload’s I/O pattern so the discussion addresses the relevant latency, IOPS, and cost trade-offs.
+
+**Official References**
+
+  * [**Google Cloud — Use Gemini Cloud Assist in the Google Cloud console**](https://docs.cloud.google.com/cloud-assist/chat-panel) — Covers product comparisons and contextual follow-up questions. 
+
+  * [**Google Cloud — Persistent Disk**](https://docs.cloud.google.com/compute/docs/disks/persistent-disks) — Describes SSD and Standard Persistent Disk characteristics and use cases. 
+
+  * [Google Cloud — Cloud Architecture Center ](https://docs.cloud.google.com/architecture)— Describes the scope of reference architectures and design guidance.
+
+</details>
+
+---
+
+### Exam 6 · Q59
+
+Your application uses Spanner as its primary datastore. Some feature changes have increased database latency. You want Cloud Build to run an automated performance test for each commit so the team can catch regressions before release.
+
+Builds can overlap. Each test must start with the same data and produce results that are independent of other test runs. You want to keep setup and cleanup overhead low.
+
+What should you do?
+
+- A. Create a Google Cloud project with a unique ID for each build. Provision a Spanner instance, load the test data, and delete the project after the test.
+- B. Create a dedicated Spanner instance in an existing test project for each build. Load the test data and delete the instance after the test.
+- C. Use the same Spanner instance and database for every build. Restore the original test data after each run.
+- D. Start a separate Spanner emulator for each build. Load the test data and shut down the emulator after the test.
+
+<details><summary>Answer &amp; explanation</summary>
+
+**Correct:** B. Create a dedicated Spanner instance in an existing test project for each build. Load the test data and delete the instance after the test.
+
+**Correct Answer**
+
+B. Create a dedicated Spanner instance in an existing test project for each build. Load the test data and delete the instance after the test.
+
+**Exam Reasoning Explanation**
+
+Overlapping runs need independent test data and compute capacity. An instance per build provides both. Using one existing test project avoids repeating project setup for every commit. 
+
+**Key Exam Clues**
+
+  * “automated performance test for each commit” calls for repeatable measurements against the managed database.
+
+  * “Builds can overlap” means one run’s traffic or data reset could affect another run.
+
+  * “keep setup and cleanup overhead low” favors provisioning only the resources that need to be isolated.
+
+**Why This Is Correct**
+
+Cloud Build can provision and delete Spanner instances programmatically using the Google Cloud CLI or client libraries. [https://docs.cloud.google.com/spanner/docs/create-manage-instances ](https://docs.cloud.google.com/spanner/docs/create-manage-instances)
+
+Derive a unique instance ID from $BUILD_ID, provision the same instance configuration and compute capacity for each run, and seed the database before measuring. Give the build service account the required permissions and arrange for cleanup after both passing and failing tests. 
+
+**Why the Other Options Are Not the Best Fit**
+
+  * **A. Technically Possible but Not Best.** A project per build provides isolation, but adds project provisioning and quota overhead. Soft-deleted projects continue to count toward the project quota until fully deleted. 
+
+  * **C. Violates Requirement.** Restoring the data after a run only resets it after that run finishes. During overlap, tests can compete for compute, change each other’s data, or interrupt each other with a restore. 
+
+  * **D. Different Use Case.** The emulator is suitable for functional tests of database interactions. Its performance and scalability differ from managed Spanner, so its timings are unsuitable as a production performance baseline. 
+
+**Exam Trap**
+
+Separate databases inside one Spanner instance can isolate test data. Their workloads can still compete for the instance’s compute capacity and skew latency measurements. 
+
+**Foundation Concept**
+
+A Spanner instance defines the geographic configuration and compute capacity available to its databases. For comparable benchmarks, keep those settings, the starting dataset, and the test workload consistent across builds. 
+
+**Real-World Connection**
+
+Two overlapping builds can each benchmark a catalog query against the same seeded dataset. If one build’s p95 latency exceeds the baseline, the team can investigate that commit without attributing the slowdown to traffic from the other build.
+
+**Memory Hook**
+
+For concurrent Spanner benchmarks, give each build its own instance.
+
+**30-Second Exam Takeaway**
+
+When Cloud Build runs Spanner performance tests concurrently, provision one managed instance per build in an existing test project. Seed it consistently, run the benchmark, and remove the instance afterward.
+
+**Official References**
+
+  * [Create and manage instances ](https://docs.cloud.google.com/spanner/docs/create-manage-instances)— Documents how to provision and delete Spanner instances. 
+
+  * [Implement multi-tenancy in Spanner ](https://docs.cloud.google.com/spanner/docs/implement-multi-tenancy)— Explains compute contention among databases on a shared instance. 
+
+  * [Emulate Spanner locally ](https://docs.cloud.google.com/spanner/docs/emulator)— Documents performance and scalability differences between the emulator and managed Spanner.
+
+</details>
+
+---
+
+### Exam 6 · Q60
+
+You are deploying an internet-facing microservices application on Google Kubernetes Engine (GKE). You want to use A/B testing to compare new features with the current release. Your rollout must meet two requirements.
+
+  1. Keep the application available while deploying new container images.
+
+  2. Verify the new release with a controlled share of production traffic while the current release continues serving the rest.
+
+What should you do?
+
+- A.
+    Configure Cloud Service Mesh and a mesh ingress gateway on GKE.
+    Run the current and new versions in separate Deployments, with distinct version labels and a Service for each version.
+    Configure weighted routing to send a small share of production requests to the new version and the remaining requests to the current version.
+- B.
+    Create a second GKE namespace for the new release.
+    Define a Deployment in that namespace with the required replica count.
+    Deploy the new container images in the second namespace.
+    Switch production Ingress routing to the new release.
+- C.
+    Configure the CI/CD pipeline to update the container image version in the existing Deployment manifest.
+    Apply the manifest using the `Recreate` strategy to replace the existing Pods.
+    Compare the new release with the previous release and roll back if you find a regression.
+- D.
+    Use a `RollingUpdate` to replace the existing Pods gradually with Pods running the new images.
+    Evaluate requests served by the updated Pods during the rollout and roll back if you find a regression.
+
+<details><summary>Answer &amp; explanation</summary>
+
+**Correct:** A.
+
+**Correct Answer**
+
+A.
+
+  1. Configure Cloud Service Mesh and a mesh ingress gateway on GKE.
+
+  2. Run the current and new versions in separate Deployments, with distinct version labels and a Service for each version.
+
+  3. Configure weighted routing to send a small share of production requests to the new version and the remaining requests to the current version.
+
+**Exam Reasoning Explanation**
+
+Keep both releases running during verification. The current release continues serving users while the new Pods start. Once the new release is ready, weighted routing gives it a controlled share of real requests so you can compare the two versions under production conditions. 
+
+**Key Exam Clues**
+
+  * “Keep the application available” means the current release must continue serving while the new Pods become ready.
+
+  * “a controlled share of production traffic” calls for an explicit routing policy.
+
+  * “the current release continues serving the rest” requires both versions to serve traffic during verification.
+
+**Why This Is Correct**
+
+A Cloud Service Mesh ingress gateway supports weight-based traffic splitting for incoming requests. [https://docs.cloud.google.com/service-mesh/docs/service-routing/ingress-traffic ](https://docs.cloud.google.com/service-mesh/docs/service-routing/ingress-traffic)
+
+Give each version its own Service with a selector that matches its Pods. Wait for the new Pods to pass readiness checks before assigning their Service a nonzero weight. If verification uncovers a regression, shift traffic back to the current release while it is still running. 
+
+**Why the Other Options Are Not the Best Fit**
+
+  * **B. Violates Requirement.** The second namespace lets you stage the release in parallel. The described Ingress switch moves production traffic to the new release in one cutover, skipping verification with a limited share of live traffic.
+
+  * **C. Violates Requirement.** `Recreate` terminates the existing Pods before starting their replacements. That interrupts service and leaves the previous release unavailable for a concurrent comparison. 
+
+  * **D. Technically Possible but Not Best.** A rolling update can preserve availability. It controls how Pods are replaced, so the two versions coexist temporarily and the traffic share can change as the rollout progresses. The described setup leaves that share uncontrolled. 
+
+**Exam Trap**
+
+A rollout setting such as `maxSurge` controls the number of Pods Kubernetes can create during an update. It cannot assign a fixed percentage of requests to the new release. 
+
+**Foundation Concept**
+
+Routing weights allocate requests. If an A/B experiment requires returning users to consistently see the same version, assign each user to a cohort and route on a stable identifier, such as a trusted cohort header. 
+
+**Real-World Connection**
+
+A checkout team can route 5% of production requests to a new release and compare its error rate and latency with the current version. If errors rise, the team can shift the 5% back before exposing more shoppers.
+
+**Memory Hook**
+
+Keep both versions ready and set the traffic split at the gateway.
+
+**30-Second Exam Takeaway**
+
+When a GKE release needs continuous availability and controlled exposure to live traffic, run both versions in parallel behind separate Services and use weighted routing during verification.
+
+**Official References**
+
+  * [Ingress traffic for your mesh ](https://docs.cloud.google.com/service-mesh/docs/service-routing/ingress-traffic)— Documents weight-based routing at a Cloud Service Mesh ingress gateway. 
+
+  * [Scaling best practices for Cloud Service Mesh on GKE ](https://docs.cloud.google.com/service-mesh/docs/operate-and-maintain/scalability-best-practices)— Describes splitting traffic between distinct Kubernetes Services. 
+
+  * [Update a Deployment Without Downtime ](https://kubernetes.io/docs/tasks/run-application/update-deployment-rolling/)— Explains the `RollingUpdate` and `Recreate` strategies.
+
+</details>
+
+---
+
+### Exam 6 · Q67
+
+Your team develops a Cloud Run function whose source code is stored in an existing Cloud Source Repositories repository. You are responsible for implementing its unit tests. A designated service account is the only identity with permission to deploy the function.
+
+You need to ensure that each source revision passes its unit tests before it can be deployed. How should you configure the process?
+
+- A. Configure a Cloud Build deployment trigger with manual approval. Send the approver a request after a separate test build passes.
+- B. Run the Cloud Build trigger as the authorized service account. Configure the build to run the unit tests first and deploy the same source revision only if the tests pass.
+- C. Run the Cloud Build trigger as the authorized service account. Deploy the function first and run the unit tests after deployment succeeds.
+- D. Run the unit tests in Cloud Build. Have a developer deploy the function manually after the tests pass.
+
+<details><summary>Answer &amp; explanation</summary>
+
+**Correct:** B. Run the Cloud Build trigger as the authorized service account. Configure the build to run the unit tests first and deploy the same source revision only if the tests pass.
+
+**Correct Answer**
+
+B. Run the Cloud Build trigger as the authorized service account. Configure the build to run the unit tests first and deploy the same source revision only if the tests pass.
+
+**Exam Reasoning Explanation**
+
+The solution must enforce both deployment permission and test order. The trigger runs under the identity allowed to deploy, and the deployment step depends on the unit-test step succeeding for the same revision.
+
+**Key Exam Clues**
+
+  * “the only identity with permission to deploy” identifies the service account the build trigger must use.
+
+  * “each source revision” means the build must test the code it is about to deploy.
+
+  * “passes its unit tests before it can be deployed” makes successful testing a prerequisite for deployment.
+
+**Why This Is Correct**
+
+Cloud Build starts a dependent step only after the steps listed in its `waitFor` field complete successfully. <https://docs.cloud.google.com/build/docs/configuring-builds/configure-build-step-order>
+
+Select the authorized service account on the build trigger. In the build configuration, give the unit-test step an ID and reference that ID in the deploy step’s `waitFor` field. Configure the test runner to return a nonzero exit code on failure so a failed test prevents deployment.
+
+**Why the Other Options Are Not the Best Fit**
+
+  * **A. Technically Possible but Not Best.** Manual approval controls when a pending build can start. An approval request sent after a separate test build does not establish a dependency between deployment and a passing test for that revision.
+
+  * **C. Violates Requirement.** The service account has deployment permission, but the function is already deployed by the time the tests run.
+
+  * **D. Violates Requirement.** Cloud Build runs the tests first, but the developer lacks permission to perform the deployment.
+
+**Exam Trap**
+
+Cloud Build evaluates the test step’s exit status. A test command that reports failures but exits with status `0` allows the dependent step to run. Make failed tests fail the build step.
+
+**Foundation Concept**
+
+IAM determines who can deploy. Build dependencies determine when deployment can start. Protect the production trigger and build configuration, and restrict who can run builds as the deployment service account.
+
+**Real-World Connection**
+
+If a commit changes how a function validates input and breaks a unit test, the build fails before the deployment command runs. The currently deployed function continues serving requests.
+
+**Memory Hook**
+
+The service account authorizes deployment. A passing test step lets it proceed.
+
+**30-Second Exam Takeaway**
+
+Use the authorized service account on the Cloud Build trigger and make deployment depend on successful unit tests for the same revision.
+
+**Official References**
+
+  * [Configuring the order of build steps ](https://docs.cloud.google.com/build/docs/configuring-builds/configure-build-step-order)— Explains how `waitFor` enforces successful completion of prerequisite steps. 
+
+  * [Create and manage build triggers —](https://docs.cloud.google.com/build/docs/automating-builds/create-manage-triggers) Documents the trigger service account, Cloud Source Repositories integration, and manual approval settings.
+
+  * [**Deploying to Cloud Run functions**](https://docs.cloud.google.com/build/docs/deploying-builds/deploy-functions) — Describes deploying a function from Cloud Build and the permissions required by the build service account.
+
+</details>
+
+---
+
+### Exam 6 · Q68
+
+You are deploying a Python application to Cloud Run with Cloud Build. The pipeline builds a commit-tagged image, pushes it to Artifact Registry, and deploys it to Cloud Run in `us-central1`.
+    
+          1. steps:
+      2.   - name: python
+      3.     entrypoint: pip
+      4.     args: ["install", "-r", "requirements.txt", "--user"]
+      5.  
+      6.   - name: 'gcr.io/cloud-builders/docker'
+      7.     args: ['build', '-t',
+      8.            'us-central1-docker.pkg.dev/${PROJECT_ID}/${_REPO_NAME}/myimage:${SHORT_SHA}', '.']
+      9.  
+      10.   - name: 'gcr.io/cloud-builders/docker'
+      11.     args: ['push',
+      12.            'us-central1-docker.pkg.dev/${PROJECT_ID}/${_REPO_NAME}/myimage:${SHORT_SHA}']
+      13.  
+      14.   - name: google/cloud-sdk
+      15.     args: ['gcloud', 'run', 'deploy', 'helloworld-${SHORT_SHA}',
+      16.            '--image=us-central1-docker.pkg.dev/${PROJECT_ID}/${_REPO_NAME}/myimage:${SHORT_SHA}',
+      17.            '--region', 'us-central1', '--platform', 'managed',
+      18.            '--allow-unauthenticated']
+
+The Dockerfile already installs the packages in `requirements.txt` before copying the application source. A previous image with reusable cache metadata is available in Artifact Registry.
+
+You want to shorten the pipeline and eliminate unnecessary work. What should you do?
+
+- A. Remove the `docker push` step and pass the new image tag to `gcloud run deploy` immediately after the Docker build.
+- B. Set up a Docker registry in a VPC and run the pipeline in a Cloud Build private pool connected to that VPC.
+- C. Upload the built image to a Cloud Storage bucket in `us-central1` and use it as the Cloud Run deployment artifact.
+- D. Remove the standalone `pip install` step. Pull the previous image and reference it with `--cache-from` in the Docker build. Push the new image before deploying it.
+
+<details><summary>Answer &amp; explanation</summary>
+
+**Correct:** D. Remove the standalone `pip install` step. Pull the previous image and reference it with `--cache-from` in the Docker build. Push the new image before deploying it.
+
+**Correct Answer**
+
+D. Remove the standalone `pip install` step. Pull the previous image and reference it with `--cache-from` in the Docker build. Push the new image before deploying it.
+
+**Exam Reasoning Explanation**
+
+The Dockerfile already installs the runtime dependencies, so the separate `pip install` step does redundant work. Docker can reuse unchanged layers from the previous image. The new commit-tagged image still needs to be in Artifact Registry when the deploy step runs.
+
+**Key Exam Clues**
+
+  * “already installs the packages” makes the standalone dependency installation redundant.
+
+  * “previous image with reusable cache metadata” identifies a cache source for the Docker build.
+
+  * The `--image` argument points to the new commit tag in Artifact Registry, so publishing the image must precede deployment.
+
+**Why This Is Correct**
+
+Cloud Build documents pulling a previous image from Artifact Registry and passing it to Docker with `--cache-from` to reuse matching layers. <https://docs.cloud.google.com/build/docs/optimize-builds/speeding-up-builds>
+
+Build the new image with the existing `${SHORT_SHA}` tag. When `requirements.txt` and the inputs to its installation layer are unchanged, Docker can reuse that layer. Push the newly tagged image, then deploy it by its registry reference.
+
+**Why the Other Options Are Not the Best Fit**
+
+  * **A. Violates Requirement.** The Docker build leaves the new image on the build worker. The shown deploy command needs that image at the Artifact Registry reference before it can deploy it.
+
+  * **B. Technically Possible but Not Best.** A VPC-connected private pool can reach a private registry, but this adds infrastructure and leaves the redundant installation and layer reuse unaddressed.
+
+  * **C. Different Use Case.** Cloud Storage can hold an image archive. The Cloud Run image deployment shown here requires an image reference in a supported container registry.
+
+**Exam Trap**
+
+The top-level Cloud Build `images` field publishes images after the build steps finish. A deploy step inside the same build needs the image published earlier, so the explicit push in this pipeline is necessary.
+
+**Foundation Concept**
+
+Docker evaluates a layer’s instruction and its inputs when checking for a cache hit. Installing dependencies before copying frequently changed application files lets a source-only change reuse the dependency layer.
+
+**Real-World Connection**
+
+A developer changes a Python request handler while leaving `requirements.txt` unchanged. The build can reuse the dependency layer, rebuild the layer containing the application code, and deploy the image tagged for that commit.
+
+**Memory Hook**
+
+Reuse layers during the build. Publish the new tag before deployment.
+
+**30-Second Exam Takeaway**
+
+For a Cloud Build pipeline that deploys by image tag, remove duplicate work and reuse a compatible Docker cache. Push the newly built image before the Cloud Run deploy step.
+
+**Official References**
+
+  * [**Best practices for speeding up builds**](https://docs.cloud.google.com/build/docs/optimize-builds/speeding-up-builds) — Describes pulling a prior image and using `--cache-from` in Cloud Build. 
+
+  * [Deploying to Cloud Run using Cloud Build —](https://docs.cloud.google.com/build/docs/deploying-builds/deploy-cloud-run) Shows the build, push, and deploy sequence. 
+
+  * [**Optimize cache usage in builds**](https://docs.docker.com/build/cache/optimize/) — Explains layer ordering, cache invalidation, and external caches.
+
+</details>
+
+---
+
+### Exam 6 · Q69
+
+You are adding automated tests for an application that publishes and consumes Pub/Sub messages. You need a repeatable test that runs the publisher and subscriber together and verifies that the subscriber processes messages with the same ordering key in publish order.
+
+You want to keep the cost and setup effort low for frequent test runs. What should you do?
+
+- A. Provision a dedicated Pub/Sub topic and an ordering-enabled subscription in Google Cloud for each tester.
+- B. Use a mocking framework to return messages to the subscriber in the expected sequence.
+- C. Configure a Pub/Sub subscription filter that matches the tester ID in each message’s attributes.
+- D. Run the publisher and subscriber against the local Pub/Sub emulator with message ordering enabled.
+
+<details><summary>Answer &amp; explanation</summary>
+
+**Correct:** D. Run the publisher and subscriber against the local Pub/Sub emulator with message ordering enabled.
+
+**Correct Answer**
+
+D. Run the publisher and subscriber against the local Pub/Sub emulator with message ordering enabled.
+
+**Exam Reasoning Explanation**
+
+The test needs to exercise the publisher, broker, and subscriber together. The emulator supports ordered delivery, so the test can verify their interaction locally without provisioning hosted Pub/Sub resources for each tester.
+
+**Key Exam Clues**
+
+  * “runs the publisher and subscriber together” calls for testing the messaging interaction.
+
+  * “messages with the same ordering key” defines which messages must retain their order.
+
+  * “keep the cost and setup effort low” favors a local emulator for frequent runs.
+
+**Why This Is Correct**
+
+The Pub/Sub emulator supports message ordering and lets applications publish and subscribe through a local endpoint. <https://docs.cloud.google.com/pubsub/docs/emulator>
+
+Point both clients at the emulator. Create a test topic and enable ordering on its subscription. Publish numbered messages sequentially with the same nonempty ordering key, then assert the sequence recorded after the subscriber processes them.
+
+**Why the Other Options Are Not the Best Fit**
+
+  * **A. Technically Possible but Not Best.** A hosted topic and ordered subscription can exercise real Pub/Sub delivery. Setting them up for each tester adds provisioning, cleanup, and potential usage charges.
+
+  * **B. Different Use Case.** A mock can test how the subscriber handles a sequence supplied by the test. The mocked response determines the delivery order, so the test leaves the publisher-to-subscriber interaction unverified.
+
+  * **C. Incorrect.** A subscription filter selects messages by attribute. Delivery order requires an ordering-enabled subscription and messages published with the same ordering key.
+
+**Exam Trap**
+
+Delivery order and processing completion order can differ. If the subscriber hands messages off to parallel workers, those workers can finish out of order. Assert the completed processing sequence when that is the behavior you need to verify.
+
+**Foundation Concept**
+
+Pub/Sub ordering applies per ordering key. In hosted Pub/Sub, messages for a given key must be published in the same region to receive the ordering guarantee.
+
+**Real-World Connection**
+
+An order-processing test can publish `Created`, `Paid`, and `Shipped` under one order ID. The test passes when the subscriber records those state transitions in that sequence.
+
+**Memory Hook**
+
+Same key, ordering enabled, assert the processed sequence.
+
+**30-Second Exam Takeaway**
+
+Use the Pub/Sub emulator for a low-cost integration test of ordered delivery. Enable subscription ordering, publish a known sequence with one ordering key, and check the order in which the subscriber processes it.
+
+**Official References**
+
+  * [**Testing apps locally with the emulator**](https://docs.cloud.google.com/pubsub/docs/emulator) — Documents local client setup and support for message ordering. 
+
+  * [**Order messages**](https://docs.cloud.google.com/pubsub/docs/ordering) — Explains ordering keys, regional publishing requirements, and subscriber processing behavior. 
+
+  * [**Filter messages from a subscription**](https://docs.cloud.google.com/pubsub/docs/subscription-message-filter) — Explains how subscription filters select messages based on attributes.
+
+</details>
+
+---
+
+### Exam 6 · Q83
+
+You are configuring a Cloud Build continuous integration pipeline. It builds an application from source, runs unit and integration tests in separate steps, and pushes the container image to Artifact Registry.
+
+The pipeline uses this Dockerfile:
+    
+          1. FROM python:3.7-alpine
+      2. COPY . /app
+      3. WORKDIR /app
+      4. RUN pip install -r requirements.txt
+      5. CMD [ "gunicorn", "-w 4", "main:app" ]
+
+Builds are taking longer than expected. Assume that the test steps are CPU-bound and can use multiple cores. The pipeline also frequently rebuilds with the same source files and Docker build inputs.
+
+What should you do to decrease build time? (choose two)
+
+- A. Configure Cloud Build to run on a VM with more vCPUs.
+- B. Change the base image to `ubuntu:latest` and install Python 3.7 with a package manager.
+- C. Run a self-managed container registry on a Compute Engine VM in your VPC and push the finished images to it.
+- D. Pull a previously built image from Artifact Registry and use it with `--cache-from` in the Docker build step.
+- E. Store the application source in Cloud Storage and use `gsutil` to download it during each build.
+
+<details><summary>Answer &amp; explanation</summary>
+
+**Correct:** A. Configure Cloud Build to run on a VM with more vCPUs. **|** D. Pull a previously built image from Artifact Registry and use it with `--cache-from` in the Docker build step.
+
+**Correct Answer**
+
+A. Configure Cloud Build to run on a VM with more vCPUs.
+
+D. Pull a previously built image from Artifact Registry and use it with `--cache-from` in the Docker build step.
+
+**Exam Reasoning Explanation**
+
+The pipeline spends time executing CPU-bound tests and rebuilding image layers it can sometimes reuse. More vCPUs can shorten the parallel test work. A Docker layer cache can skip repeated image-build steps when their inputs match a previous build.
+
+**Key Exam Clues**
+
+  * “CPU-bound and can use multiple cores” means the tests can benefit from a higher-vCPU worker.
+
+  * “rebuilds with the same source files and Docker build inputs” makes layer reuse possible with the Dockerfile shown.
+
+  * “pushes the container image to Artifact Registry” identifies where later builds can retrieve a prior image.
+
+**Why This Is Correct**
+
+Cloud Build supports higher-vCPU workers, which can shorten CPU-bound steps that use multiple cores. <https://docs.cloud.google.com/build/docs/optimize-builds/increase-vcpu-for-builds>
+
+For the image build, pull an available prior image and pass it to `--cache-from`. Docker can reuse matching layers, including the `pip install` layer when the preceding layers and relevant inputs still match. The separate test steps still execute.
+
+**Why the Other Options Are Not the Best Fit**
+
+  * **B. Different Use Case.** The existing base image already includes Python 3.7. Switching to Ubuntu adds a Python installation step and addresses neither the CPU-bound tests nor layer reuse.
+
+  * **C. Technically Possible but Not Best.** A self-managed registry adds infrastructure to operate. Artifact Registry already stores the images, and the build must import a cache to reuse their layers.
+
+  * **E. Different Use Case.** Downloading source from Cloud Storage changes how Cloud Build receives its input. It leaves the test capacity and Docker layer cache unchanged.
+
+**Exam Trap**
+
+The Dockerfile runs `COPY . /app` **before** `pip install`. A change to a file included in that copy can invalidate the dependency layer even when `requirements.txt` is unchanged. The cache helps most on rebuilds with matching inputs.
+
+**Foundation Concept**
+
+Docker checks cache matches in instruction order. To preserve dependency caching across source-code changes, copy `requirements.txt` and install dependencies before copying the rest of the application.
+
+**Real-World Connection**
+
+A team reruns a previously successful release build for the same commit. The build can reuse layers from the published image while rerunning the unit and integration tests on a higher-vCPU worker.
+
+**Memory Hook**
+
+Add CPU for parallel work. Reuse layers when inputs match.
+
+**30-Second Exam Takeaway**
+
+Use more vCPUs for CPU-bound work that can run in parallel. Use `--cache-from` to reuse matching Docker layers, and check the Dockerfile order to see whether a source change also invalidates dependency installation.
+
+**Official References**
+
+  * [**Increase vCPU for builds**](https://docs.cloud.google.com/build/docs/optimize-builds/increase-vcpu-) — Explains how to select higher-vCPU Cloud Build workers. `for-builds`
+
+  * [Best practices for speeding up builds ](https://docs.cloud.google.com/build/docs/optimize-builds/speeding-up-builds)— Shows how to pull a prior image from Artifact Registry and use it with 
+
+  * [Docker build cache invalidation ](https://docs.docker.com/build/cache/invalidation/)— Explains how changes to copied files invalidate later Dockerfile steps.
+
+</details>
+
+---
+
+### Exam 6 · Q95
+
+A Cloud Build trigger tests changes pushed to the Git repository for your Node.js Cloud Run function. Each build deploys a uniquely named test function, invokes it to check the response, and then deletes it.
+
+When the invocation test fails, Cloud Build skips the deletion step. You need cleanup to run even when the test fails, while still reporting the build as failed.
+
+What should you do?
+
+- A. Save the invocation status and response to a file in `/workspace` and exit the test step with code `0`. Delete the test function, then validate the saved result in a final step that fails the build if the test did not pass.
+- B. Move the deletion step before the step that invokes the test function.
+- C. Export the test outcome as an environment variable named `result` and exit the test step with code `0`. Delete the test function, then read `result` in the final step.
+- D. Set `waitFor` on the deletion step to make the invocation test an explicit prerequisite.
+
+<details><summary>Answer &amp; explanation</summary>
+
+**Correct:** A. Save the invocation status and response to a file in `/workspace` and exit the test step with code `0`. Delete the test function, then validate the saved result in a final step that fails the build if the test did not pass.
+
+**Correct Answer**
+
+A. Save the invocation status and response to a file in `/workspace` and exit the test step with code `0`. Delete the test function, then validate the saved result in a final step that fails the build if the test did not pass.
+
+**Exam Reasoning Explanation**
+
+The build needs to preserve the test outcome and report it after cleanup. Save the outcome in the shared workspace, let the deletion step run, and use the final step to report success or failure.
+
+**Key Exam Clues**
+
+  * “uniquely named test function” identifies the temporary resource each build needs to remove.
+
+  * “When the invocation test fails, Cloud Build skips the deletion step” points to the default behavior of sequential build steps.
+
+  * “still reporting the build as failed” requires a final check of the saved test outcome.
+
+**Why This Is Correct**
+
+Cloud Build mounts `/workspace` in each build step, allowing a later step to read a result file written by an earlier one. <https://docs.cloud.google.com/build/docs/configuring-builds/pass-data-between-steps>
+
+Capture both the invocation status and response, then return `0` after saving them so the deletion step can run. After cleanup, the final step exits with a nonzero code if the invocation failed, the response was unexpected, or the result file is missing.
+
+**Why the Other Options Are Not the Best Fit**
+
+  * **B. Violates Requirement.** Deleting the function first removes the endpoint the test needs to invoke.
+
+  * **C. Incorrect.** Each build step runs in its own container. An environment variable exported inside the test step is unavailable to the final step.
+
+  * **D. Incorrect.** `waitFor` specifies build dependencies. Making the test an explicit prerequisite still leaves cleanup dependent on the test step’s success.
+
+**Exam Trap**
+
+Returning `0` from the invocation step lets the build proceed to cleanup. The final validation step must still turn a saved test failure into a failed build.
+
+**Foundation Concept**
+
+Cloud Build steps have isolated process environments. Files in the shared `/workspace` volume persist across steps in the same build, making it suitable for passing test outcomes.
+
+**Real-World Connection**
+
+A test function returns an incorrect response during a commit build. The pipeline saves the response, deletes the temporary function, and marks the build failed during final validation.
+
+**Memory Hook**
+
+Save the result. Clean up. Then report the failure.
+
+**30-Second Exam Takeaway**
+
+When a test failure would skip Cloud Build cleanup, save the result in `/workspace` and let the test step exit successfully. Delete the temporary resource, then validate the saved result and set the final build status.
+
+**Official References**
+
+  * [**Passing data between build steps**](https://docs.cloud.google.com/build/docs/configuring-builds/pass-data-between-steps) — Explains container isolation and how `/workspace` preserves files across steps. 
+
+  * [**Configuring the order of build steps**](https://docs.cloud.google.com/build/docs/configuring-builds/configure-build-step-order) — Describes `waitFor` and how sequential steps depend on earlier steps completing successfully. 
+
+  * [**View build results**](https://docs.cloud.google.com/build/docs/view-build-results) — Explains how step failures affect the overall Cloud Build status.
 
 </details>
 

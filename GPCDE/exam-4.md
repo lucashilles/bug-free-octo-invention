@@ -1,52 +1,77 @@
 # Professional Cloud Developer — Practice Exam 4
 
-59 questions.
+60 questions.
 
 ## Question 1
 
 *Domain 4: Integrating Applications with Google Cloud Services*
 
-**You’re developing an integration for an ecommerce website to manage all steps in order fulfillment. You’ve created several Cloud Functions for each step in the order process and need to orchestrate their execution so that each function’s output guides the workflow. To minimize latency, what should you do?**
+Your team runs a production application in its own namespace on a shared Google Kubernetes Engine (GKE) cluster. Another team already has permission to connect to the cluster and needs to deploy and manage its integration there. Its Kubernetes write access must be limited to its own workloads. What should you do?
 
-- [ ] C. Use Cloud Composer to call the functions and apply an Apache Airflow HTTP operator to manage execution logic.
-- [x] B. Use Workflows to call the functions and apply conditional jumps to manage execution logic.
-- [ ] A. Use Workflows to call the functions and implement callbacks to manage execution logic.
-- [ ] D. Use Cloud Composer to call the functions and apply an Apache Airflow operator to manage execution logic.
+- [ ] A. Grant the integration team the basic IAM Viewer role on the project that hosts the cluster.
+- [x] B. Create a namespace for the integration. Use a Kubernetes `RoleBinding` in that namespace to bind the built-in `admin` ClusterRole to the integration team.
+- [ ] C. Create a namespace for the integration. Grant the integration team the basic IAM Editor role on the project that hosts the cluster.
+- [ ] D. Create a second GKE cluster in the same project. Grant the integration team the basic IAM Editor role on the project.
 
 ### Explanation
 
-**The correct answer is**
+**Correct Answer**
 
-**B. Use Workflows to call the functions and apply conditional jumps to manage execution logic.**
+**B. Create a namespace for the integration. Use a Kubernetes**`**RoleBinding**`**in that namespace to bind the built-in**`**admin**`**ClusterRole to the integration team.**
 
-Explanation:
+**Exam Reasoning Explanation**
 
-**Google Cloud Workflows** is designed to orchestrate the execution of Cloud Functions and other Google Cloud services in a **low-latency, serverless environment**. Workflows allows you to create sequences and apply **conditional jumps** to control the logic based on the output of each Cloud Function. This minimizes latency, as Workflows is optimized for coordinating serverless functions with minimal overhead and is more lightweight than Cloud Composer for simple, step-by-step orchestration needs.
+The team needs write access inside one namespace of an existing cluster. Kubernetes RBAC provides that scope. A `RoleBinding` in the integration namespace grants the permissions defined by `admin` only within that namespace.
 
-Key advantages of using Workflows:
+**Key Exam Clues**
 
-  * **Conditional jumps** allow dynamic control of execution flow based on the response of each function, ensuring that the next function is only called if certain conditions are met.
+  * **“Already has permission to connect”** means cluster access is in place. The remaining task is to authorize Kubernetes operations.
 
-  * **Low latency** orchestration designed for serverless applications makes it ideal for real-time order processing and fulfillment tasks.
+  * **“Deploy and manage its integration there”** requires write permissions on the existing cluster.
 
-Justifications for Incorrect Options:
+  * **“Limited to its own workloads”** points to a separate namespace and a namespace-scoped binding.
 
-  * **Option A: Use Workflows with callbacks**  
-While Workflows can use callbacks, **conditional jumps** are more straightforward and directly suited for decision-based execution flows, avoiding the complexity of managing callbacks in a sequential workflow.
+**Why This Is Correct**
 
-  * **Option C: Use Cloud Composer with an Apache Airflow HTTP operator**  
-Cloud Composer (Apache Airflow) is a powerful tool for complex, long-running ETL workflows, but it introduces more latency and complexity than Workflows. It’s not as suitable for low-latency orchestration in a real-time serverless environment like order fulfillment.
+The built-in `admin` ClusterRole grants read and write permissions on most namespaced resources, including Deployments and Services. Referencing it from a `RoleBinding` in the integration namespace lets the team manage those resources there. The binding grants no write permissions in the production application’s namespace.
 
-  * **Option D: Use Cloud Composer with an Apache Airflow operator**  
-Similar to Option C, using Cloud Composer adds unnecessary latency for a serverless, low-latency workflow. Workflows is a better choice for orchestrating serverless functions efficiently.
+**Why the Other Options Are Not the Best Fit**
 
-**Relevant Documentation:**
+  * **Option A — Violates Requirement.** The basic IAM Viewer role provides read-only access. It does not authorize the team to create a Deployment.
 
-For more on Google Cloud Workflows, refer to:
+  * **Option C — Violates Requirement.** Creating a namespace does not narrow a project-level IAM grant. The Editor role gives the team write permissions beyond the integration namespace.
 
-  * [Google Cloud Workflows Documentation](https://cloud.google.com/workflows/docs)
+  * **Option D — Violates Requirement.** The integration must run on the existing cluster. A second cluster in the same project also leaves the project-level Editor grant in scope for both clusters.
 
-  * [Workflows Conditional Jumps](https://cloud.google.com/workflows/docs/samples/workflows-step-conditional-jump)
+**Exam Trap**
+
+A `ClusterRole` defines a reusable permission set. Check the binding to determine its scope. A `RoleBinding` applies the grant in one namespace, even when it references a `ClusterRole`.
+
+**Foundation Concept**
+
+GKE uses IAM for Google Cloud permissions such as access to cluster information. Kubernetes RBAC can authorize specific actions on resources within a namespace. Grants are additive, so a narrow binding cannot cancel an existing broader grant.
+
+**Real-World Connection**
+
+The integration team can roll out a new version of its Deployment in `integration`. That binding leaves updates to Deployments in `production` with the team that already administers them.
+
+**Memory Hook**
+
+The role defines what. The binding defines where.
+
+**30-Second Exam Takeaway**
+
+Give the integration team its own namespace and grant write access there through a Kubernetes `RoleBinding`. Project-level Viewer is read-only, while project-level Editor is broader than the team needs.
+
+**Official References**
+
+  * [**GKE RBAC — Cluster access and namespace-scoped role bindings.**](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/role-based-access-control)
+
+  * [Kubernetes RBAC — Permissions of the built-in admin ClusterRole. ](https://kubernetes.io/docs/reference/access-authn-authz/rbac/)
+
+  * [**GKE access control — Project-level IAM and namespace-level RBAC.**](https://docs.cloud.google.com/kubernetes-engine/docs/concepts/access-control)
+
+  * [Google Cloud IAM — Basic Viewer and Editor permissions. ](https://docs.cloud.google.com/iam/docs/roles-overview)
 
 ---
 
@@ -54,1202 +79,2111 @@ For more on Google Cloud Workflows, refer to:
 
 *Domain 4: Integrating Applications with Google Cloud Services*
 
-**You manage a popular mobile game deployed on Google Cloud using Firebase, Firestore, and Cloud Functions. Recently, the game experienced a spike in usage, resulting in HTTP 429 RESOURCE_EXHAUSTED errors when accessing the Firestore API. With an upcoming marketing campaign, another usage surge is expected. To prevent this issue from recurring, what should you do?**
+You administer a zonal Google Kubernetes Engine (GKE) cluster from Cloud Shell. The cluster exposes its control plane on an external IP address, and GKE authorized networks restrict access to your company’s egress ranges. From Cloud Shell, `gcloud container clusters get-credentials` succeeds and writes the correct external IP address to `kubeconfig`. When you run `kubectl get pods`, the connection times out before the API server returns a response. What is the most likely cause?
 
-- [x] D. Optimize database queries to reduce read/write operations and update the code to retry Firestore API calls using exponential backoff.
-- [ ] A. Request a quota increase and update the code to retry Firestore API calls using fixed backoff.
-- [ ] B. Request a quota increase and update the code to retry Firestore API calls using exponential backoff.
-- [ ] C. Optimize database queries to reduce read/write operations and update the code to retry Firestore API calls using fixed backoff.
+- [ ] A. An ingress firewall rule on the worker-node VPC is blocking the request to the control plane.
+- [ ] B. Your authenticated identity lacks Kubernetes RBAC permission to list Pods.
+- [ ] C. The external control-plane endpoint requires Cloud Shell to be in the same VPC as the cluster.
+- [x] D. The Cloud Shell session’s outgoing IP address is outside the cluster’s authorized network ranges.
 
 ### Explanation
 
-The correct answer is 
+**Correct Answer**
 
-**D. Optimize database queries to reduce read/write operations and update the code to retry Firestore API calls using exponential backoff.**
+**D. The Cloud Shell session’s outgoing IP address is outside the cluster’s authorized network ranges.**
 
-Explanation:
+**Exam Reasoning Explanation**
 
-The **RESOURCE_EXHAUSTED (HTTP 429)** error indicates that Firestore's quota or rate limits have been exceeded. To prevent this from happening again, it's essential to both **optimize database queries** and implement a **robust retry strategy** with **exponential backoff** :
+`get-credentials` retrieves cluster connection information and updates `kubeconfig`. When you run `kubectl`, it makes a separate connection to the Kubernetes API server. That connection is subject to the source IP restrictions on the control-plane endpoint.
 
-  1. **Optimize Database Queries** : Reducing unnecessary read/write operations will help keep usage within limits, making the application more efficient and reducing the chance of hitting Firestore's quota limits.
+**Key Exam Clues**
 
-  2. **Retry with Exponential Backoff** : Exponential backoff is the recommended retry strategy for handling temporary quota limits, as it prevents overwhelming the system by gradually increasing the delay between retries. This approach improves resilience by reducing the chances of immediate repeated requests that could exacerbate quota issues.
+  * **“External IP address”** identifies the endpoint `kubectl` is trying to reach.
 
-Justifications for Incorrect Options:
+  * **“Authorized networks restrict access to your company’s egress ranges”** means GKE checks where that connection originates.
 
-  * **Option A: Request a quota increase and use fixed backoff**  
-While a quota increase may help, fixed backoff is not an optimal retry strategy for handling quota limits, as it can lead to repeated requests without adjusting to the system's capacity, increasing the likelihood of continued 429 errors.
+  * **“Times out before the API server returns a response”** points to network reachability. A Kubernetes authorization denial would return an HTTP response.
 
-  * **Option B: Request a quota increase and use exponential backoff**  
-While exponential backoff is beneficial, simply increasing the quota without optimizing queries may not be enough to avoid quota issues during future spikes. Optimization is essential to efficiently manage resource use and reduce load on Firestore.
+**Why This Is Correct**
 
-  * **Option C: Optimize database queries and use fixed backoff**  
-Although optimizing queries is important, fixed backoff is not ideal for managing high-load scenarios, as it does not adapt as well as exponential backoff to fluctuating system loads.
+GKE authorized networks allow connections based on the client’s source IP address. The `kubectl` request originates from Cloud Shell, so GKE checks the Cloud Shell session’s outgoing IP against the configured CIDR ranges. If the IP is outside those ranges, the connection can time out before Kubernetes evaluates the request.
 
-**Relevant Documentation:**
+**Why the Other Options Are Not the Best Fit**
 
-For more on Firestore rate limits and best practices for managing resource usage, refer to:
+  * **Option A — Incorrect.** `kubectl` sends this request to the managed control plane’s external endpoint. A worker-node ingress rule governs traffic to the worker nodes.
 
-  * [Firestore Quotas and Limits](https://cloud.google.com/firestore/quotas)
+  * **Option B — Incorrect.** If the API server receives the request and denies it on authorization grounds, it returns `403 Forbidden`. The observed request times out before that stage.
+
+  * **Option C — Incorrect.** An external control-plane endpoint can accept clients outside the cluster VPC. The authorized networks determine which source IPs can reach it.
+
+**Exam Trap**
+
+A successful `get-credentials` command confirms that the client obtained cluster configuration. Check control-plane reachability separately when the subsequent `kubectl` command times out.
+
+**Foundation Concept**
+
+GKE authorized networks govern which source IP addresses can reach an IP-based control-plane endpoint. Kubernetes RBAC governs which operations an authenticated identity can perform once the request arrives.
+
+**Real-World Connection**
+
+An administrator might reach the cluster from the corporate VPN, then see the same command time out in Cloud Shell. The identity is the same, but the requests originate from different egress IP addresses.
+
+**Memory Hook**
+
+`get-credentials` gets the address. Authorized networks govern who can reach it.
+
+**30-Second Exam Takeaway**
+
+When `get-credentials` succeeds but `kubectl` times out against a restricted external GKE endpoint, check whether the client’s outgoing IP is included in the authorized network ranges. A `403 Forbidden` response points to authorization after the connection succeeds.
+
+**Official References**
+
+  * [GKE troubleshooting — kubectl timeouts and authorized source IPs. ](https://docs.cloud.google.com/kubernetes-engine/docs/troubleshooting/kubectl)
+
+  * [GKE network isolation — External endpoints and authorized networks. ](https://docs.cloud.google.com/kubernetes-engine/docs/concepts/network-isolation)
+
+[Google Cloud CLI — How get-credentials updates kubeconfig. ](https://docs.cloud.google.com/sdk/gcloud/reference/container/clusters/get-credentials)
+
+  * [Kubernetes authorization — HTTP 403 Forbidden behavior. ](https://kubernetes.io/docs/reference/access-authn-authz/authorization/)
 
 ---
 
 ## Question 3
 
-*Domain 2: Building and Testing Applications*
+*Domain 4: Integrating Applications with Google Cloud Services*
 
-**You've developed an application intended for Cloud Run, where log records are currently being stored as text in local files. To optimize maintenance and ensure logs are directed to Cloud Logging, what approach is recommended?**
+Your web application serves private photos and videos stored in Cloud Storage. Visitors use guest sessions without signing in to an identity provider. The application decides which media each session may view. Once the application approves access, the browser should fetch the requested file directly from Cloud Storage. How should you configure access?
 
-- [ ] I. Integrate the Cloud Logging library into your codebase and utilize it for logging purposes.
-- [x] II. Direct logs to Standard Output (stdout) and Standard Error (stderr) streams using your programming language's logger.
-- [ ] IV. Set up a cron job to transfer the log files to Cloud Storage once per day for archival purposes.
-- [ ] III. Make the log files accessible via a public URL like www.mycompany.com/logs, manually download them, and then upload to Cloud Storage.
+- [ ] A. Protect the web application with Identity-Aware Proxy (IAP) and let visitors open the Cloud Storage object URL after signing in through IAP.
+- [ ] B. Attach a Cloud Armor edge security policy to the backend bucket and allow requests from IP addresses recorded for approved guest sessions.
+- [x] C. Keep the bucket private. After the application authorizes a guest session to view an object, generate a short-lived signed `GET` URL for that object.
+- [ ] D. Grant `roles/storage.objectViewer` to `allUsers` on the bucket and display object URLs only after the application approves the session.
 
 ### Explanation
 
-Correct answer
+**Correct Answer**
 
-**II. Use your programming language logger to write logs to Standard output (stdout) and Standard error (stderr) streams.**
+**C. Keep the bucket private. After the application authorizes a guest session to view an object, generate a short-lived signed**`**GET**`**URL for that object.**
 
-Justifications:
+**Exam Reasoning Explanation**
 
-I. This is incorrect. While it's technically possible to use the library, that would result in a lot of code to maintain.  
-II. This is correct. Cloud Run has direct integration to Cloud Logging via stdout and stderr.  
-III. This is incorrect. This task would have to be performed manually. Also this approach isn’t the most secure.  
-IV. This is incorrect. While data can be copied to Cloud Storage buckets, this doesn't help us with our goal of storing log data within Cloud Logging.
+The application decides whether the guest session may view the file. Cloud Storage validates the signed URL when the browser requests that file. This lets the browser fetch the object directly while the bucket stays private.
 
-**References:**
+**Key Exam Clues**
 
-[https://cloud.google.com/run/docs/logging#container-logs](%0d https:/cloud.google.com/run/docs/logging#container-logs)
+  * **“Guest sessions without signing in”** means visitors need a way to fetch the file without their own cloud credentials.
 
-[https://cloud.google.com/logging/docs/reference/libraries](%0d https:/cloud.google.com/logging/docs/reference/libraries%0d)
+  * **“Which media each session may view”** calls for authorizing access to individual objects.
+
+  * **“Fetch the requested file directly from Cloud Storage”** points to a signed URL the browser can use.
+
+**Why This Is Correct**
+
+After checking the session’s permission for the requested object, the backend uses an authorized signing identity to generate a URL for a `GET` request with an expiration time. Cloud Storage accepts that signed request for the specified object during the validity window. Anyone who has the URL can use it until it expires, so the application controls access by deciding when to issue it and how long it lasts.
+
+**Why the Other Options Are Not the Best Fit**
+
+  * **Option A — Violates Requirement.** IAP requires visitors to sign in, whether through Google or a supported external identity provider. Signing in to the application also does not grant direct access to a private Cloud Storage object.
+
+  * **Option B — Different Use Case.** Cloud Armor can filter requests by source IP. Multiple visitors can share an IP address, so an IP allowlist cannot enforce which media each guest session may view.
+
+  * **Option D — Violates Requirement.** Granting Object Viewer to `allUsers` makes the objects publicly readable. Anyone who obtains an object URL can access it directly, bypassing the application’s session check.
+
+**Exam Trap**
+
+Check the scope of the grant. The browser needs temporary permission to read the requested object. Bucket-wide Viewer access exposes every object covered by that grant.
+
+**Foundation Concept**
+
+A signed URL is a bearer credential for a specific request. Its signature covers the object, the HTTP method, and the validity window.
+
+**Real-World Connection**
+
+A private event gallery can validate a guest’s invitation code, then issue a five-minute signed URL for a selected video. The guest’s browser fetches the video directly from Cloud Storage.
+
+**Memory Hook**
+
+The app decides. The signed URL grants the read.
+
+**30-Second Exam Takeaway**
+
+Use short-lived Cloud Storage signed URLs when guests need direct access to private files. Apply the application’s authorization rules first, then sign a `GET` request for the specific object.
+
+**Official References**
+
+  * [Cloud Storage — Signed URL permissions, scope, and expiration. ](https://docs.cloud.google.com/storage/docs/access-control/signed-urls)
+
+  * [Cloud Storage — Public access through allUsers. ](https://docs.cloud.google.com/storage/docs/access-control/making-data-public)
+
+  * [Cloud Armor — IP filtering and edge security policies for backend buckets. ](https://docs.cloud.google.com/armor/docs/security-policy-overview)
+
+  * [Identity-Aware Proxy — Sign-in and supported identity providers. ](https://docs.cloud.google.com/iap/docs/concepts-overview)
 
 ---
 
 ## Question 4
 
-*Domain 1: Designing Highly Scalable, Secure, and Reliable Cloud-Native Applications*
+*Domain 3: Configuring Cloud-Native Applications for Deployment*
 
-**When migrating an on-premises container from Knative to Google Cloud without changing the application's deployment strategy and preferring a fully managed service, which Google Cloud service is the most suitable option for deploying your container?**
+You manage a Deployment on Google Kubernetes Engine (GKE). Occasionally, a running replica’s database connection pool gets stuck and cannot reconnect even though the database is healthy. Restarting the application container clears the fault. You need Kubernetes to detect this failure after startup and run a cleanup script inside the affected container before restarting it. How should you configure the Deployment?
 
-- [ ] IV. App Engine flexible environment
-- [x] I. Cloud Run
-- [ ] II. Compute Engine
-- [ ] III. Google Kubernetes Engine
+- [ ] A. Add an `initContainer` that checks database connectivity. Configure a `preStop` hook on the application container to run the cleanup script.
+- [ ] B. Create one Kubernetes Job to check database connectivity and a second Job to run the cleanup script when the check fails.
+- [ ] C. Add a `postStart` hook that checks database connectivity. Configure a `preStop` hook to run the cleanup script.
+- [x] D. Add a `livenessProbe` that fails when the application reports an unrecoverable database connection fault. Configure a `preStop` hook with an `exec` handler to run the cleanup script.
 
 ### Explanation
 
-Here's why **Cloud Run** (option I) is the most suitable choice in this scenario:
+**Correct Answer**
 
-  * **Fully Managed:** Cloud Run eliminates the need to manage infrastructure, allowing you to focus on your application.
+**D. Add a**`**livenessProbe**`**that fails when the application reports an unrecoverable database connection fault. Configure a**`**preStop**`**hook with an**`**exec**`**handler to run the cleanup script.**
 
-  * **Knative Compatibility:** Cloud Run is built upon Knative, ensuring a smooth migration experience without changes to your deployment strategy.
+**Exam Reasoning Explanation**
 
-  * **Stateless Containers:** Cloud Run is optimized for stateless containerized applications, making it a good fit for many existing Knative use cases.
+The failure can develop while the container is running, and restarting that container restores service. A liveness probe detects the fault and triggers the restart. The `preStop` hook runs the cleanup script during termination.
 
-  * **Scaling:** Cloud Run automatically scales your service up or down based on traffic, including the ability to scale down to zero when not in use (ideal for cost optimization).
+**Key Exam Clues**
 
-**Why the other options are less suitable:**
+  * **“A running replica’s database connection pool gets stuck”** calls for a recurring check after startup.
 
-  * **Compute Engine (II):** Compute Engine provides VMs, so you would still need to manage the underlying infrastructure, including Kubernetes setup and maintenance.
+  * **“Restarting the application container clears the fault”** points to a liveness probe.
 
-  * **Google Kubernetes Engine (III):** While GKE is a powerful option, it involves managing a Kubernetes cluster. If your goal is a fully managed experience, Cloud Run is a better fit.
+  * **“Run a cleanup script inside the affected container”** points to a `preStop.exec` handler.
 
-  * **App Engine flexible environment (IV):** App Engine flexible environment is designed for more traditional application architectures and can involve more significant changes to your application for migration.
+**Why This Is Correct**
 
-**References:**
+When consecutive liveness failures reach the configured threshold, the kubelet begins terminating the container. It runs the `preStop` script inside the container before sending the termination signal, subject to the termination grace period. Allow enough time for both the script and the application’s shutdown.
 
-[https://cloud.google.com/serverless-options/](https://cloud.google.com/serverless-options/  https://cloud.google.com/appengine/docs/the-appengine-environments  https://cloud.google.com/knative/  https://cloud.google.com/blog/products/containers-kubernetes/when-to-use-google-kubernetes-engine-vs-cloud-run-for-containers)
+**Why the Other Options Are Not the Best Fit**
 
-[https://cloud.google.com/appengine/docs/the-appengine-environments](https://cloud.google.com/serverless-options/  https://cloud.google.com/appengine/docs/the-appengine-environments  https://cloud.google.com/knative/  https://cloud.google.com/blog/products/containers-kubernetes/when-to-use-google-kubernetes-engine-vs-cloud-run-for-containers)
+  * **Option A — Different Use Case.** An init container can verify connectivity before the application starts. It finishes before the application runs, so it cannot detect a connection pool that gets stuck later.
 
-[https://cloud.google.com/knative/](https://cloud.google.com/serverless-options/  https://cloud.google.com/appengine/docs/the-appengine-environments  https://cloud.google.com/knative/  https://cloud.google.com/blog/products/containers-kubernetes/when-to-use-google-kubernetes-engine-vs-cloud-run-for-containers)
+  * **Option B — Incorrect.** A Job runs a task in its own Pod. This pair of Jobs provides neither a per-container liveness check nor a hook that runs inside the affected container during termination.
 
-[https://cloud.google.com/blog/products/containers-kubernetes/when-to-use-google-kubernetes-engine-vs-cloud-run-for-containers](https://cloud.google.com/serverless-options/  https://cloud.google.com/appengine/docs/the-appengine-environments  https://cloud.google.com/knative/  https://cloud.google.com/blog/products/containers-kubernetes/when-to-use-google-kubernetes-engine-vs-cloud-run-for-containers)
+  * **Option C — Different Use Case.** `postStart` runs when the container is created. A successful startup check leaves later connection failures undetected.
+
+**Exam Trap**
+
+Use liveness for a fault that a restart can fix, such as this replica’s stuck connection pool. A shared database outage can cause every replica to restart if liveness depends on database availability. A readiness probe can remove affected replicas from Service traffic while the database recovers.
+
+**Foundation Concept**
+
+A liveness probe determines when Kubernetes should restart a container. A readiness probe determines whether a Pod should receive Service traffic. A `preStop` hook gives a running container a chance to clean up before it stops.
+
+**Real-World Connection**
+
+A checkout replica can report that its connection pool is stuck after exhausting its reconnect attempts. Before restarting, the container’s cleanup script can stop local workers and flush buffered telemetry.
+
+**Memory Hook**
+
+Liveness triggers the restart. `preStop` runs the cleanup.
+
+**30-Second Exam Takeaway**
+
+Use `livenessProbe` to detect a persistent container fault that a restart can fix. Pair it with `preStop.exec` to run an in-container shutdown script before termination.
+
+**Official References**
+
+  * [Kubernetes probes — Liveness restart behavior and readiness checks for dependencies. ](https://kubernetes.io/docs/concepts/workloads/pods/probes/)
+
+  * [Kubernetes container lifecycle hooks — postStart, preStop, and the termination grace period. ](https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/)
+
+  * [Kubernetes init containers — Checks that run before application startup. ](https://kubernetes.io/docs/concepts/workloads/pods/init-containers/)
+
+  * [Kubernetes Jobs — Tasks that run to completion in separate Pods. ](https://kubernetes.io/docs/concepts/workloads/controllers/job/)
 
 ---
 
 ## Question 5
 
-*Domain 3: Configuring and Deploying Applications*
+*Domain 1: Designing Highly Scalable, Secure, and Reliable Cloud-Native Applications*
 
-**How can you test conversion rates between three different website designs without altering the application code deployed on Compute Engine?**
+A fintech startup runs a Go payment gateway on Cloud Run in Singapore (`asia-southeast1`). The gateway frequently reads transaction data from a Cloud Storage bucket in the same region. Over the next six months, the startup will launch in Jakarta, Hong Kong, and Taiwan. Customer transaction data must be stored in the market where the transaction occurs. You want to meet that requirement while minimizing recurring data-transfer charges from object reads. What should you do?
 
-- [ ] III. Deploy the website on Cloud Functions as three separate functions.
-- [x] I. Deploy the website on Cloud Run and utilize traffic splitting to test different designs.
-- [ ] II. Deploy the website on Cloud Run as three separate revisions to test different designs.
-- [ ] IV. Deploy the website on Cloud Functions and implement custom code to display different designs.
+- [ ] A. Create a bucket in the `ASIA` multi-region for each market. Run one Cloud Run service in Singapore with a revision for each market.
+- [ ] B. Create a regional bucket in each market. Run three Cloud Run services in Singapore and point each service to its market’s bucket.
+- [ ] C. Create a bucket in the `ASIA` multi-region for each market. Run three Cloud Run services in Singapore and assign a bucket to each service.
+- [x] D. Deploy a Cloud Run service and create a regional Cloud Storage bucket in each market. Configure each service to use the bucket in its own region.
 
 ### Explanation
 
-To test conversion rates between three different website designs without altering the application code deployed on Compute Engine, the most appropriate approach is:
+**Correct Answer**
 
-**I. Deploy the website on Cloud Run and utilize traffic splitting to test different designs.**
+**D. Deploy a Cloud Run service and create a regional Cloud Storage bucket in each market. Configure each service to use the bucket in its own region.**
 
-Explanation:
+**Exam Reasoning Explanation**
 
-Option I involves deploying the website on Cloud Run and utilizing traffic splitting to direct users to different versions of the website with different designs. Cloud Run allows for easy deployment of containerized applications, and traffic splitting enables directing a portion of the traffic to different revisions of the same service. This approach allows for testing different designs in a real-world scenario without modifying the application code.
+The bucket location determines where the transaction data is stored. The Cloud Run service location determines whether reads from that bucket cross a region boundary. Placing both resources in the same regional location meets the storage requirement and avoids cross-region transfer charges for those reads.
 
-Option II suggests deploying the website on Cloud Run as three separate revisions to test different designs. While this approach is feasible, it may require more manual management and monitoring of the different revisions compared to traffic splitting.
+**Key Exam Clues**
 
-Option III proposes deploying the website on Cloud Functions as three separate functions. However, Cloud Functions are designed for event-driven serverless execution, and deploying a website as separate functions may not be the most suitable approach for testing different designs.
+  * **“Jakarta, Hong Kong, and Taiwan”** identifies three markets with regional options for both services.
 
-Option IV suggests deploying the website on Cloud Functions and implementing custom code to display different designs. While technically possible, this approach would require significant custom development and may introduce complexity and maintenance overhead.
+  * **“Stored in the market where the transaction occurs”** calls for a regional bucket in each market.
 
-Therefore, option I is the most appropriate approach for testing conversion rates between three different website designs without altering the application code deployed on Compute Engine.
+  * **“Frequently reads transaction data”** makes the location of the compute-to-storage connection important to recurring cost.
 
-**Documentation:**
+**Why This Is Correct**
 
-  * Traffic splitting in Cloud Run: <https://cloud.google.com/run/docs/rollouts-deployments#traffic_splitting>
+Use `asia-southeast2` for Jakarta, `asia-east2` for Hong Kong, and `asia-east1` for Taiwan. In each region, deploy the gateway and point it to the corresponding regional bucket. Cloud Storage does not charge for data transfer to a Google Cloud service in the same regional location.
+
+**Why the Other Options Are Not the Best Fit**
+
+  * **Option A — Violates Requirement.** An `ASIA` multi-region bucket cannot pin data to a specific market. A Cloud Run revision runs in its service’s region, so all three revisions would still run in Singapore.
+
+  * **Option B — Technically Possible but Not Best.** The regional buckets satisfy the storage requirement. Reads from the Singapore services cross region boundaries and incur data-transfer charges.
+
+  * **Option C — Violates Requirement.** A separate bucket per market separates the objects logically, but all three buckets still use the `ASIA` multi-region. That location explicitly excludes Hong Kong and Indonesia and provides no Taiwan-only placement.
+
+**Exam Trap**
+
+A bucket named for a market can still be configured for a multi-region. Check the bucket’s actual location first, then check whether the application reading from it runs in the same location.
+
+**Foundation Concept**
+
+Cloud Storage bucket location governs where object data is stored. A Cloud Run service runs in a selected region, and its revisions share that region.
+
+**Real-World Connection**
+
+When Jakarta launches, the startup can deploy the existing gateway image to `asia-southeast2` and configure that service to use the Jakarta bucket. Transaction data stays local, and frequent object reads avoid cross-region transfers.
+
+**Memory Hook**
+
+Choose the bucket region for residency. Match the compute region for transfer cost.
+
+**30-Second Exam Takeaway**
+
+For market-specific storage requirements, use regional buckets in the required markets. Run each Cloud Run service in the same region as its bucket to avoid cross-region data-transfer charges.
+
+**Official References**
+
+  * [Cloud Storage — Regional and multi-region bucket locations. ](https://docs.cloud.google.com/storage/docs/locations)
+
+  * [Cloud Run — Supported deployment regions. ](https://docs.cloud.google.com/run/docs/locations)
+
+  * [Cloud Storage pricing — Data transfer within Google Cloud. ](https://cloud.google.com/storage/pricing)
+
+  * [Cloud Run — Service revisions and regional scope. ](https://docs.cloud.google.com/run/docs/managing/revisions)
 
 ---
 
 ## Question 6
 
-*Domain 2: Building and Testing Applications*
+*Domain 4: Integrating Applications with Google Cloud Services*
 
-**What action should you take to ensure that the Cloud Function is deleted even if the test fails during the automated testing process?**
+A Go service on Google Kubernetes Engine (GKE) Standard continues to use a high amount of CPU during quiet production periods. The operations team has confirmed that the service’s containers are responsible. You need to identify the Go functions that account for the most CPU time so you can prioritize code changes. What should you do?
 
-- [ ] I. Change the order of the steps to delete the Cloud Function before performing the test.
-- [ ] IV. Have the Cloud Build test step set its outcome in an environment variable called result and return 0. Add a final step after the Cloud Function deletion that checks whether the environment variable contains the expected results.
-- [ ] II. Include a waitFor option in the Cloud Build step that deletes the Cloud Function test step as a required preceding step.
-- [x] III. Have the Cloud Build step write the Cloud Function results to a file and return 0. Add a step after the Cloud Function deletion that checks whether the file contains the expected results and fails if it doesn't.
+- [ ] A. Connect to a GKE node over SSH and use Linux `top` to inspect CPU usage for the Go process.
+- [ ] B. Deploy a Fluent Bit DaemonSet to send application logs to Cloud Logging and review entries from the quiet periods.
+- [x] C. Instrument the Go application with Cloud Profiler and examine CPU-time flame graphs from the affected periods.
+- [ ] D. Create a Cloud Monitoring dashboard that charts CPU usage for the application’s containers over time.
 
 ### Explanation
 
-**Correct Answer:**
+**Correct Answer**
 
-**III. Have the Cloud Build step write the Cloud Function results to a file and return 0. Add a step after the Cloud Function deletion that checks whether the file contains the expected results and fails if it doesn't.**
+**C. Instrument the Go application with Cloud Profiler and examine CPU-time flame graphs from the affected periods.**
 
-**Why:**
+**Exam Reasoning Explanation**
 
-  * By default, Cloud Build stops the build as soon as a step fails, so a failing test step would skip the deletion step.
+The team already knows which containers are using CPU. The remaining question is where that CPU time is spent inside the Go process. Cloud Profiler samples call stacks and attributes CPU time to functions and their callers.
 
-  * If the test step always returns 0 and records its outcome in a file, the deletion step always runs.
+**Key Exam Clues**
 
-  * All steps share the `/workspace` directory, so the final step can read the file, check the results and fail the build if the test did not pass. Cleanup happens and the build still reports the test failure.
+  * **“During quiet production periods”** tells you when to collect and inspect profiles. Background work can run even when requests are scarce.
 
-**Why the other options are wrong:**
+  * **“The service’s containers are responsible”** means container-level metrics have already narrowed the investigation.
 
-  * **I.** Deleting the Cloud Function before the test means there is nothing left to test.
+  * **“Go functions that account for the most CPU time”** calls for CPU profiling at function level.
 
-  * **II.** `waitFor` only controls ordering and parallelism. If the test step fails, the build still stops and the deletion step never runs.
+**Why This Is Correct**
 
-  * **IV.** Environment variables set inside one step do not persist to later steps (each step runs in its own container), so the final step cannot read the outcome. Only files in `/workspace` are shared between steps.
+Initialize the Cloud Profiler Go package in the application and select the CPU-time profiles from a quiet period. In the flame graph, wider frames represent more sampled CPU time. Check **self** CPU time to find work performed directly by a function and **total** CPU time to see the cost of the function together with its callees.
 
-**Note:** Cloud Build steps now also support `allowFailure` and `allowExitCodes`, which let the build continue after a failed test step. If such an option is offered, it is a cleaner design.
+**Why the Other Options Are Not the Best Fit**
 
-**Documentation:**
+  * **Option A — Different Use Case.** Linux `top` shows CPU usage by process or thread. It can confirm that the Go process is busy, but it cannot attribute that usage to individual Go functions.
 
-  * Build configuration file schema: <https://cloud.google.com/build/docs/build-config-file-schema>
+  * **Option B — Different Use Case.** Fluent Bit collects and forwards log entries. Logs can show which jobs ran during the period, but ordinary application logs provide no sampled breakdown of CPU time.
 
-  * Cloud Build: <https://cloud.google.com/build/docs/automating-builds/create-manage-triggers>
+  * **Option D — Different Use Case.** A Cloud Monitoring dashboard shows when container CPU use rises or stays high. Container metrics lack the call-stack detail needed to identify the functions responsible.
+
+**Exam Trap**
+
+Once you know which container is busy, another CPU chart gives you more detail about timing. A CPU profile gives you the code-level attribution needed to decide what to optimize.
+
+**Foundation Concept**
+
+CPU profiling samples active execution. A function can have high total CPU time because it calls expensive functions. Self CPU time helps you identify which function is doing the work directly.
+
+**Real-World Connection**
+
+A profile taken during a traffic lull might show that a background refresh loop repeatedly serializes the same data. The team can optimize that loop and compare CPU profiles before and after the change.
+
+**Memory Hook**
+
+A CPU chart shows when. A CPU profile shows where in the code.
+
+**30-Second Exam Takeaway**
+
+Use Cloud Profiler to find CPU hotspots in a Go service on GKE. Examine CPU-time profiles from the affected period and use self and total CPU time to identify the functions worth optimizing.
+
+**Official References**
+
+  * [**Cloud Profiler — Go instrumentation on GKE and supported profile types.**](https://docs.cloud.google.com/profiler/docs/profiling-go)
+
+  * [Cloud Profiler — Flame graph frame widths, self time, and total time. ](https://docs.cloud.google.com/profiler/docs/interacting-flame-graph)
+
+  * [GKE observability — Application logs and system metrics. ](https://docs.cloud.google.com/kubernetes-engine/docs/concepts/observability)
+
+  * [**Linux top manual — Process and thread monitoring.**](https://man7.org/linux/man-pages/man1/top.1.html)
 
 ---
 
 ## Question 7
 
-*Domain 4: Integrating Applications with Google Cloud Services*
+*Domain 1: Designing Highly Scalable, Secure, and Reliable Cloud-Native Applications*
 
-**As the overseer of a microservice-driven ecommerce platform on Google Cloud encountering HTTP 500 errors when triggering a Cloud Function responsible for sending confirmation emails, what adjustment should be made to minimize email loss?**
+You develop a Go application that runs in your organization’s production Google Kubernetes Engine (GKE) cluster. A new feature requires the application to access BigQuery. How should you grant the workload access while following Google Cloud’s recommended practices?
 
-- [ ] I. Extend the Cloud Function's timeout to nine minutes.
-- [ ] III. Modify the sender application to store emails in Memorystore and trigger the Cloud Function. Upon invocation, the function retrieves email details from Memorystore and dispatches them to the email service.
-- [x] II. Revise the sender application to dispatch outgoing emails as messages to a Pub/Sub topic. Update the Cloud Function configuration to consume the Pub/Sub queue.
-- [ ] IV. Configure the sender application to implement Cloud Function execution retries every one second in case of request failures.
+- [x] A. Create an IAM service account with BigQuery access and a Kubernetes ServiceAccount. Link them using Workload Identity Federation for GKE and configure the Deployment to use the Kubernetes ServiceAccount.
+- [ ] B. Create an IAM service account with BigQuery access. Store its JSON key in Secret Manager and have the application retrieve it using the Go client library.
+- [ ] C. Create an IAM service account with BigQuery access. Store its JSON key in a Kubernetes Secret and configure the application to load the key from that Secret.
+- [ ] D. Create an IAM service account with BigQuery access. Store its JSON key in Secret Manager and have an init container retrieve it for the application at startup.
 
 ### Explanation
 
-**The most suitable solution:**
+**Correct Answer**
 
-**II. Revise the sender application to dispatch outgoing emails as messages to a Pub/Sub topic. Update the Cloud Function configuration to consume the Pub/Sub queue.**
+**A. Create an IAM service account with BigQuery access and a Kubernetes ServiceAccount. Link them using Workload Identity Federation for GKE and configure the Deployment to use the Kubernetes ServiceAccount.**
 
-**Explanation:**
+**Exam Reasoning Explanation**
 
-  * **Reliability:** Pub/Sub introduces a durable message queue, ensuring emails aren't lost even if the Cloud Function temporarily fails.
+The new feature runs in a specific workload, so grant access to that workload’s identity. Workload Identity Federation for GKE gives the Pods short-lived credentials, and the linked IAM service account’s BigQuery roles determine what the application can do.
 
-  * **Decoupling:** Separates email generation from email sending, making the components more resilient to individual failures.
+**Key Exam Clues**
 
-  * **Scalability:** Pub/Sub can handle bursts of emails without overwhelming the Cloud Function.
+  * **“Production Google Kubernetes Engine (GKE) cluster”** points to workload identity for Pods calling Google Cloud APIs.
 
-**Why Other Options Are Less Ideal:**
+  * **“The application to access BigQuery”** scopes the permission grant to the application.
 
-  * **I. Extend the Cloud Function's timeout to nine minutes.** While increasing the timeout might help in some cases, it doesn't fundamentally address potential issues with the email sending process itself. Long timeouts can also lead to higher costs.
+  * **“Go application”** means the BigQuery client library can use Application Default Credentials (ADC).
 
-  * **III. Modify the sender application to store emails in Memorystore and trigger the Cloud Function. Upon invocation, the function retrieves email details from Memorystore and dispatches them to the email service.** Memorystore is primarily for transient caching. It introduces an additional dependency and potential point of failure.
+**Why This Is Correct**
 
-  * **IV. Configure the sender application to implement Cloud Function execution retries every one second in case of request failures.** Aggressive retries might overwhelm the system. They don't solve the root cause of the errors and don't provide the durability of Pub/Sub.
+Grant the Kubernetes ServiceAccount `roles/iam.workloadIdentityUser` on the IAM service account and annotate it with the IAM service account’s email. Set `spec.template.spec.serviceAccountName` in the Deployment to select that Kubernetes ServiceAccount. With federation configured, the Go client can obtain short-lived credentials through ADC.
+
+**Why the Other Options Are Not the Best Fit**
+
+  * **Option B — Technically Possible but Not Best.** The application needs a Google Cloud identity to retrieve the key from Secret Manager. That introduces a bootstrap dependency and a long-lived credential to rotate.
+
+  * **Option C — Technically Possible but Not Best.** A Kubernetes Secret can deliver the JSON key to a Pod. The key remains reusable until revoked, so anyone who obtains a copy can authenticate as the IAM service account while the key is valid.
+
+  * **Option D — Technically Possible but Not Best.** An init container moves retrieval to startup. The application still receives a long-lived key, and startup now depends on a successful Secret Manager call.
+
+**Exam Trap**
+
+Secret Manager protects a credential in storage. Workload Identity Federation changes how the workload gets its credentials and removes the need to distribute a private key.
+
+**Foundation Concept**
+
+In this impersonation configuration, the Kubernetes ServiceAccount identifies the Pod, the IAM binding authorizes impersonation, and the IAM service account’s BigQuery roles authorize operations on Google Cloud resources.
+
+**Real-World Connection**
+
+For a reporting feature, give its IAM service account permission to run query jobs in the execution project and read the relevant dataset. Other Deployments can use separate identities with permissions suited to their own tasks.
+
+**Memory Hook**
+
+The Pod selects the identity, IAM grants access, and ADC supplies the credentials.
+
+**30-Second Exam Takeaway**
+
+When a GKE workload needs to call a Google Cloud API, use Workload Identity Federation for GKE and scope permissions to the workload. If you use IAM service account impersonation, verify both the account link and the target service’s IAM roles.
+
+**Official References**
+
+  * [Google Cloud — Authenticate to Google Cloud APIs from GKE workloads. ](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/workload-identity)
+
+  * [**Google Cloud — Authenticate to BigQuery.**](https://docs.cloud.google.com/bigquery/docs/authentication)
+
+  * [Google Cloud — Best practices for managing service account keys. ](https://docs.cloud.google.com/iam/docs/best-practices-for-managing-service-account-keys)
 
 ---
 
 ## Question 8
 
-*Domain 2: Building and Testing Applications*
+*Domain 4: Integrating Applications with Google Cloud Services*
 
-**You are developing an application with a microservices architecture that includes Cloud Run, Bigtable, and Pub/Sub. To create a minimally viable product, you want to complete the testing and debugging process quickly and at minimal cost. What is the best approach?**
+Your application exports OpenTelemetry spans to Cloud Trace. It reads W3C Trace Context from incoming HTTP requests and uses a parent-based sampler that honors the caller’s sampling decision. You need to capture the latency of one specific diagnostic request while keeping the normal sampling policy for other traffic. What should you do?
 
-- [ ] D. Use Cloud Code for developing, deploying, and testing microservices, and review logs with Cloud Logging.
-- [ ] C. Use Cloud Build to set up a pipeline, adding stages for unit testing and manual approval, then deploy the code to your Google Cloud project.
-- [x] B. Use emulators to locally test cloud resources, then deploy the code to your Google Cloud project.
-- [ ] A. Use Cloud Shell Editor and Cloud Shell for deployment, and test the application using the Google Cloud Console in the project.
+- [ ] A. Send the same request repeatedly from a development client until a trace for that request type appears.
+- [ ] B. Send the request once and wait for Cloud Trace to capture traffic of that type automatically.
+- [x] C. Send the diagnostic request with a valid `traceparent` header whose sampled flag is set to `01`.
+- [ ] D. Use the Cloud Trace API to add a diagnostic attribute to spans for the request.
 
 ### Explanation
 
-The correct answer is
+**Correct Answer**
 
-**B. Use emulators to locally test cloud resources, then deploy the code to your Google Cloud project.**
+**C. Send the diagnostic request with a valid**`**traceparent**`**header whose sampled flag is set to**`**01**`**.**
 
-Explanation:
+**Exam Reasoning Explanation**
 
-Using **emulators** is the best approach for quick and cost-effective testing of cloud services in a development environment. Google Cloud provides emulators for services like **Bigtable** and **Pub/Sub** that allow you to simulate the behavior of these resources on your local machine without incurring cloud costs. By testing your application locally with emulators, you can debug and validate its functionality before deploying to Google Cloud, saving both time and expenses in the early stages of development.
+The application makes its sampling decision when it starts the request span. The `traceparent` header carries that decision from the caller. In this setup, the parent-based sampler records the server span when the incoming context indicates that its parent was sampled.
 
-Justifications for Incorrect Options:
+**Key Exam Clues**
 
-  * **Option A: Use Cloud Shell Editor and Cloud Shell for deployment, and test the application using the Google Cloud Console in the project**  
-While Cloud Shell provides a development environment, testing entirely in the cloud could incur higher costs due to resource usage. This option is less suitable for minimizing costs during the MVP phase compared to using local emulators.
+  * **“One specific diagnostic request”** calls for sampling that exact request.
 
-  * **Option C: Use Cloud Build to set up a pipeline, adding stages for unit testing and manual approval, then deploy the code to your Google Cloud project**  
-While CI/CD pipelines are valuable, setting up a full Cloud Build pipeline for an MVP may be unnecessary overhead. Emulators offer a simpler and more cost-effective solution for early-stage testing.
+  * **“Reads W3C Trace Context”** identifies `traceparent` as the header the application uses.
 
-  * **Option D: Use Cloud Code for developing, deploying, and testing microservices, and review logs with Cloud Logging**  
-Cloud Code is helpful for microservices development but involves deploying to Google Cloud for testing, which can incur additional costs. Emulators provide a more cost-efficient local testing option.
+  * **“Honors the caller’s sampling decision”** means the application will act on the sampled flag.
 
-**Relevant Documentation:**
+**Why This Is Correct**
 
-For more information on using emulators in Google Cloud, refer to:
+Send a valid header in the form `00-<trace-id>-<parent-span-id>-01`. The `01` flag indicates a sampled parent. The application joins that trace and exports the sampled request span through its existing pipeline. Use the trace ID to find the request in Cloud Trace and inspect its latency.
 
-  * [Google Cloud Bigtable Emulator](https://cloud.google.com/bigtable/docs/emulator)
+**Why the Other Options Are Not the Best Fit**
 
-  * [Google Cloud Pub/Sub Emulator](https://cloud.google.com/ruby/docs/reference/google-cloud-pubsub/latest/EMULATOR)
+  * **Option A — Violates Requirement.** Repeating the request may produce a trace for a later attempt. That gives you latency for a different execution.
+
+  * **Option B — Incorrect.** Waiting allows time for a sampled span to reach Cloud Trace. The application’s sampling decision has already been made.
+
+  * **Option D — Different Use Case.** Attributes describe span data. Adding an attribute through the Trace API does not cause the application to record a span for the request.
+
+**Exam Trap**
+
+Cloud Trace displays spans that the application exports. To capture a particular request, follow the sampling policy in the application and supply the trace context before it starts processing.
+
+**Foundation Concept**
+
+The trace ID links related spans. The sampled flag carries the caller’s recording decision. In legacy Google Cloud integrations that support `X-Cloud-Trace-Context`, `o=1` conveys the equivalent sampled-parent decision.
+
+**Real-World Connection**
+
+An engineer investigating a slow checkout can send one diagnostic request from a test client with a sampled trace context, then use its trace ID to inspect the latency of that exact attempt.
+
+**Memory Hook**
+
+The trace ID finds the request. The sampled flag helps capture it.
+
+**30-Second Exam Takeaway**
+
+When an OpenTelemetry service honors W3C parent sampling, send the diagnostic request with a valid `traceparent` header ending in `01`. The legacy `X-Cloud-Trace-Context` equivalent uses `o=1` where that header is supported.
+
+**Official References**
+
+  * [Cloud Trace — W3C and legacy Google Cloud trace headers. ](https://docs.cloud.google.com/trace/docs/trace-context)
+
+  * [OpenTelemetry Tracing SDK — Parent-based sampling and remote sampled parents. ](https://opentelemetry.io/docs/specs/otel/trace/sdk/)
+
+  * [Cloud Trace — Where sampling decisions are made. ](https://docs.cloud.google.com/trace/docs/trace-sampling)
+
+  * [Cloud Trace API — Writing spans to a trace. ](https://docs.cloud.google.com/trace/docs/reference/v2/rest/v2/projects.traces/batchWrite)
 
 ---
 
 ## Question 9
 
-*Domain 2: Building and Testing Applications*
+*Domain 1: Designing Highly Scalable, Secure, and Reliable Cloud-Native Applications*
 
-**Your company recently deployed a new API to the App Engine Standard environment. However, during testing, the API isn't functioning as anticipated. You aim to continuously monitor the application to diagnose potential issues within the application code without necessitating redeployment. Which tool is most suitable for this purpose?**
+You inherit a production Spanner instance with manually provisioned compute capacity. Your manager asks you to lower its compute cost while preserving the existing availability configuration and meeting transaction latency targets during peak traffic. How should you determine whether the instance can run with fewer processing units?
 
-- [x] IV. Implement Cloud Debugger logpoints to dynamically insert log statements into the running application code for real-time debugging.
-- [ ] III. Make use of Cloud Debugger snapshots to capture and analyze application state and variables at specific points in time.
-- [ ] II. Employ Cloud Monitoring to track and monitor the health and performance metrics of the deployed API.
-- [ ] I. Utilize Cloud Trace to trace and analyze request latency and performance across the application.
+- [x] A. Use Cloud Monitoring to measure Spanner CPU utilization and transaction latency across a representative workload cycle. Reduce processing units in small steps and verify headroom after each change.
+- [ ] B. Use Cloud Logging to check for database errors. Reduce processing units in small steps while the error logs remain clear.
+- [ ] C. Use Error Reporting to track application exceptions. Reduce processing units in small steps while exception counts remain stable.
+- [ ] D. Use Cloud Trace to estimate the rate of requests to Spanner. Reduce processing units in small steps when request volume is low.
 
 ### Explanation
 
-**Correct Option:**
+**Correct Answer**
 
-  * **IV. Implement Cloud Debugger logpoints to dynamically insert log statements into the running application code for real-time debugging.**
+**A. Use Cloud Monitoring to measure Spanner CPU utilization and transaction latency across a representative workload cycle. Reduce processing units in small steps and verify headroom after each change.**
 
-**Reasoning:**
+**Exam Reasoning Explanation**
 
-  * **Dynamic Logging:** Cloud Debugger logpoints provide the most appropriate approach in this scenario because they allow you to add detailed log statements directly into your running code without the need for code changes or redeployment. This enables you to gather real-time insights into the application's behavior and pinpoint the root cause of the unexpected issues.
+Compute capacity should be sized for peak demand. Spanner’s CPU metrics show how much of the provisioned capacity the workload uses. Transaction latency shows whether the application continues to meet its performance target after each reduction.
 
-**Incorrect Options and Why:**
+**Key Exam Clues**
 
-  * **I. Utilize Cloud Trace to trace and analyze request latency and performance across the application.**
+  * **“Manually provisioned compute capacity”** identifies processing units as the setting to adjust.
 
-    * While Cloud Trace is valuable, it focuses on tracing requests and uncovering latency bottlenecks within a distributed system. It's less suited for diagnosing issues within the code itself without changes.
+  * **“Peak traffic”** means the observation period must include busy intervals.
 
-  * **II. Employ Cloud Monitoring to track and monitor the health and performance metrics of the deployed API.**
+  * **“Meeting transaction latency targets”** calls for checking performance after each capacity change.
 
-    * Cloud Monitoring provides insights into the API's overall health and resource usage. It's helpful for general health checks but doesn't offer the granular code-level debugging needed in this case.
+**Why This Is Correct**
 
-  * **III. Make use of Cloud Debugger snapshots to capture and analyze application state and variables at specific points in time.**
+Monitor peak high-priority CPU utilization and the 24-hour smoothed aggregate in Cloud Monitoring. Google recommends keeping high-priority CPU utilization below **65% for regional instances** and **45% per region for dual-region and multi-region instances**. Reduce capacity only when the metrics show headroom, then recheck CPU and latency under representative load. Verify that the smaller configuration still has enough storage capacity, because Spanner’s storage limit depends on its provisioned compute.
 
-    * Although Cloud Debugger snapshots are useful for debugging, they provide a static view of the application's state at a given moment. Logpoints offer a more dynamic and real-time perspective, which is better suited to finding issues in a continuously running application.
+**Why the Other Options Are Not the Best Fit**
 
-**Supporting Documentation:**
+  * **Option B — Different Use Case.** Error logs help diagnose failures. An instance can approach CPU saturation and experience higher latency while queries still succeed.
 
-  * **Cloud Debugger (Logpoints, retired):** <https://cloud.google.com/blog/products/gcp/add-log-statements-to-your-application-on-the-fly-with-stackdriver-debugger-logpoints/>
+  * **Option C — Different Use Case.** Error Reporting groups application exceptions. Stable exception counts provide little evidence about the database’s remaining compute capacity.
 
-  * **Cloud Trace:** <https://cloud.google.com/trace>
+  * **Option D — Technically Possible but Not Best.** Cloud Trace helps diagnose slow requests. Request count alone is a weak sizing signal because two requests can consume very different amounts of CPU.
 
-  * **Cloud Monitoring:** <https://cloud.google.com/monitoring>
+**Exam Trap**
 
-**⚠️ Note:** Cloud Debugger (logpoints and snapshots) was shut down in May 2023, and its open-source successor Snapshot Debugger is archived and unsupported. The bank keys logpoints because the question predates the shutdown; today you would add structured logging and redeploy, or use Cloud Trace and Cloud Profiler.
+A quiet hour can make the instance look overprovisioned. Check peak high-priority CPU and the 24-hour aggregate before reducing capacity.
+
+**Foundation Concept**
+
+Spanner measures provisioned compute in processing units or nodes. CPU utilization measures the share of that capacity in use. At the same workload, reducing capacity can raise utilization and leave less headroom for spikes.
+
+**Real-World Connection**
+
+A team whose database is busiest during monthly billing can include that run in its baseline. It can then validate a smaller configuration against the same workload before keeping the change.
+
+**Memory Hook**
+
+Size for peak CPU. Verify with latency.
+
+**30-Second Exam Takeaway**
+
+Use Cloud Monitoring to right-size production Spanner compute. Lower processing units gradually when CPU headroom permits, then verify latency and storage capacity at the smaller size.
+
+**Official References**
+
+  * [Spanner CPU utilization — Recommended thresholds and capacity-sizing guidance. ](https://docs.cloud.google.com/spanner/docs/cpu-utilization)
+
+  * [Spanner compute capacity — Processing units, resizing, and storage limits. ](https://docs.cloud.google.com/spanner/docs/compute-capacity)
+
+  * [Google Cloud Observability — Logs, metrics, and Error Reporting. ](https://docs.cloud.google.com/stackdriver/docs)
+
+  * [Cloud Trace — Request latency and bottleneck analysis. ](https://docs.cloud.google.com/trace/docs/overview)
 
 ---
 
 ## Question 10
 
-*Domain 3: Configuring and Deploying Applications*
+*Domain 2: Building and Testing Applications*
 
-**In your production environment, your application runs on Compute Engine virtual machine instances managed by a managed instance group and accessed through an HTTP(s) load balancer. Users are reporting inability to access the application. How can you set up monitoring to receive alerts when the application becomes unavailable?**
+Your team is adding unit tests for a Cloud Run function, and you are responsible for implementing them. The function’s source code is stored in an existing Cloud Source Repositories repository. Only one designated service account has permission to deploy the function. How should you configure the process so that deployment can occur only after the unit tests pass?
 
-- [ ] IV. Enable managed instance group health checks to monitor the health of your instances.
-- [ ] I. Implement smoke tests to detect application unavailability.
-- [x] II. Set up Cloud Monitoring uptime checks to monitor the availability of your application.
-- [ ] III. Configure Cloud Load Balancing health checks to monitor the health of your instances.
+- [x] A. Run Cloud Build as the designated service account. Run the unit tests first, and deploy the function from the same build if the tests pass.
+- [ ] B. Run the unit tests in Cloud Build. After the tests pass, have a developer deploy the function.
+- [ ] C. Run Cloud Build as the designated service account. Deploy the function first, and run the unit tests after deployment succeeds.
+- [ ] D. Configure Cloud Build to deploy the function and send you a deployment approval request after the unit tests pass.
 
 ### Explanation
 
-**Option II, "Set up Cloud Monitoring uptime checks to monitor the availability of your application," is the most suitable choice for setting up monitoring to receive alerts when the application becomes unavailable.**
+**Correct Answer**
 
-Justification:
+**A. Run Cloud Build as the designated service account. Run the unit tests first, and deploy the function from the same build if the tests pass.**
 
-  * Cloud Monitoring uptime checks provide a straightforward method to monitor the availability of your application by periodically pinging its endpoints. This directly addresses the need to monitor application unavailability.
+**Exam Reasoning Explanation**
 
-  * Cloud Monitoring integrates seamlessly with Google Cloud Platform's monitoring and alerting capabilities, allowing you to configure alerts based on the results of uptime checks.
+The pipeline must enforce two conditions. The source revision being deployed must pass its unit tests, and the deployment must run as the one account authorized to deploy it. A single Cloud Build workflow ties those conditions together.
 
-  * By setting up Cloud Monitoring uptime checks, you can quickly detect when your application becomes unavailable and receive timely alerts to take necessary actions.
+**Key Exam Clues**
 
-  * This option focuses specifically on monitoring application availability, which is crucial for ensuring a good user experience.
+  * **“Only one designated service account”** identifies the required build execution identity.
 
-While the other options (I, III, and IV) also contribute to monitoring and maintaining the health of your infrastructure and application, they do not directly address the requirement of setting up monitoring to receive alerts when the application becomes unavailable.
+  * **“Only after the unit tests pass”** makes successful testing a prerequisite for deployment.
 
-For further details, you can refer to the documentation on [Monitoring uptime](https://cloud.google.com/monitoring/uptime-checks).
+**Why This Is Correct**
+
+Set the designated service account on the Cloud Build trigger. Configure the deployment step to depend on the test step. Have the test runner return a failure status when a test fails so Cloud Build stops before deployment.
+
+**Why the Other Options Are Not the Best Fit**
+
+  * **Option B — Incorrect.** Running the tests in Cloud Build verifies the code, but the option assigns deployment to a developer. The scenario grants deployment permission only to the designated service account.
+
+  * **Option C — Violates Requirement.** The designated account can deploy the function, but running tests afterward allows untested code to go live.
+
+  * **Option D — Different Use Case.** Cloud Build’s built-in approval controls when a pending build starts. The approval request leaves the deployment step’s dependency on successful tests and its execution identity unspecified.
+
+**Exam Trap**
+
+Check whether the test result controls the deployment step. A test result reported after deployment can reveal a defect after the code is already live.
+
+**Foundation Concept**
+
+Cloud Build steps normally wait for preceding steps to succeed. The `waitFor` field can make a dependency explicit when a build contains multiple independent steps.
+
+**Real-World Connection**
+
+A commit to the release branch triggers Cloud Build to test and deploy the same source revision. The release team limits who can modify the trigger or use the deployment service account to keep that path enforceable.
+
+**Memory Hook**
+
+The test result controls when deployment runs. The service account controls whether it has permission to run.
+
+**30-Second Exam Takeaway**
+
+Make a successful test run a dependency of the deployment step. Configure the trigger to run as the account authorized to deploy the tested revision.
+
+**Official References**
+
+  * [**Google Cloud — Configuring the order of build steps.**](https://docs.cloud.google.com/build/docs/configuring-builds/configure-build-step-order)
+
+  * [Google Cloud — Create and manage build triggers. ](https://docs.cloud.google.com/build/docs/automating-builds/create-manage-triggers)
+
+  * [Google Cloud — Deploying to Cloud Run functions. ](https://docs.cloud.google.com/build/docs/deploying-builds/deploy-functions)
+
+  * [Google Cloud — Gate builds on approval. ](https://docs.cloud.google.com/build/docs/securing-builds/gate-builds-on-approval)
 
 ---
 
 ## Question 11
 
-*Domain 4: Integrating Applications with Google Cloud Services*
+*Domain 3: Configuring Cloud-Native Applications for Deployment*
 
-**You are building an application component to capture and stream user behavior data into BigQuery using the BigQuery Storage Write API. To prevent duplicate data in BigQuery, you need a straightforward solution. What should you do?**
+You are launching a school administration API at `https://api.example.com`. Clients will use three paths on that hostname: `/students`, `/teachers`, and `/classes`. Each path must invoke an independently deployed HTTP function. You want infrastructure to select the function based on the request path. How should you deploy the API?
 
-- [ ] A. Use the default type to create a write stream.
-- [x] B. Use the committed type to create a write stream.
-- [ ] D. Set up a Pub/Sub topic and use Cloud Functions to subscribe and remove duplicates.
-- [ ] C. Set up a Kafka cluster and use a unique identifier (UUID) to filter out duplicate messages.
+- [ ] A. Deploy one Cloud Run function behind an external Application Load Balancer. Route all three paths to that function and dispatch requests in its code.
+- [ ] B. Deploy one Cloud Run function and give clients its direct HTTPS URL. Implement the three routes in the function’s code.
+- [x] C. Deploy three Cloud Run functions behind one external Application Load Balancer. Configure a separate backend service for each function and map each path to its corresponding backend.
+- [ ] D. Deploy three Cloud Run functions and give clients each function’s direct HTTPS URL.
 
 ### Explanation
 
-The correct answer is **B. Use the committed type to create a write stream**.
+**Correct Answer**
 
-Explanation:
+**C. Deploy three Cloud Run functions behind one external Application Load Balancer. Configure a separate backend service for each function and map each path to its corresponding backend.**
 
-Using the **committed** type to create a write stream with the **BigQuery Storage Write API** is the recommended approach to prevent duplicate data. In committed type, records are available for reading as soon as each write is acknowledged, and every append can carry a **stream offset**. If a write is retried with an offset that was already written, the API rejects it with an `ALREADY_EXISTS` error instead of writing the rows again, which gives **exactly-once** semantics without additional infrastructure or deduplication logic.
+**Exam Reasoning Explanation**
 
-Justifications for Incorrect Options:
+The API needs one public hostname and three independently deployed functions. An external Application Load Balancer can serve the hostname over HTTPS and use a URL map to select the backend service for each path.
 
-  * **Option A: Use the default type to create a write stream**  
-The default stream gives **at-least-once** semantics: it doesn't support stream offsets, so a retried write can be written twice and produce duplicates. (Buffered is a separate stream type, in which rows become visible only after a flush.)
+**Key Exam Clues**
 
-  * **Option C: Set up a Kafka cluster and use a unique identifier (UUID) to filter out duplicate messages**  
-This would require additional infrastructure (Kafka) and a more complex deduplication setup, which is unnecessary given BigQuery’s built-in capabilities with the committed stream type.
+  * **“Three paths on that hostname”** calls for a shared HTTPS frontend.
 
-  * **Option D: Set up a Pub/Sub topic and use Cloud Functions to subscribe and remove duplicates**  
-Although this approach could manage deduplication, it would introduce additional latency and complexity. Using the committed type write stream is a simpler and more efficient solution for directly streaming data into BigQuery without duplicates.
+  * **“Independently deployed HTTP function”** calls for a separate Cloud Run function deployment for each operation.
 
-**Relevant Documentation:**
+  * **“Infrastructure to select the function”** points to path rules in the load balancer’s URL map.
 
-For more details on the **BigQuery Storage Write API** and stream types, refer to:
+**Why This Is Correct**
 
-  * [BigQuery Storage Write API Documentation](https://cloud.google.com/bigquery/docs/write-api-streaming)
+Deploy the students, teachers, and classes handlers as separate Cloud Run functions. For each function, create a serverless network endpoint group (NEG) in the same region and attach it to the corresponding backend service. Configure the URL map for `api.example.com` so `/students`, `/teachers`, and `/classes` each route to the intended backend.
 
-  * [BigQuery Streaming Best Practices](https://cloud.google.com/bigquery/docs/write-api-best-practices)
+**Why the Other Options Are Not the Best Fit**
+
+  * **Option A — Violates Requirement.** The load balancer provides a shared frontend, but all three paths reach one deployed function. The application code performs the dispatch, and the handlers share the same deployment.
+
+  * **Option B — Violates Requirement.** One function can handle several paths in code. This design leaves the three operations coupled to a single deployment and puts routing in the application.
+
+  * **Option D — Violates Requirement.** The functions can be deployed independently, but their direct URLs provide no shared routing for the three paths on `api.example.com`.
+
+**Exam Trap**
+
+One public hostname can serve multiple backends. Check where path selection happens and whether each handler can be deployed independently.
+
+**Foundation Concept**
+
+The URL map matches the hostname and path to a backend service. The serverless NEG connects that backend service to the Cloud Run function that handles the request.
+
+**Real-World Connection**
+
+The school administration team can release an update to the teachers function on its own. Clients keep using `/teachers`, and the students and classes functions require no redeployment.
+
+**Memory Hook**
+
+One hostname. A path rule for each function.
+
+**30-Second Exam Takeaway**
+
+For independently deployed Cloud Run functions under one HTTPS hostname, use an external Application Load Balancer with path-based routing. Connect each backend service to its function using a serverless NEG.
+
+**Official References**
+
+  * [**Cloud Load Balancing — URL maps, host rules, and path matching.**](https://docs.cloud.google.com/load-balancing/docs/url-map-concepts)
+
+  * [Cloud Load Balancing — Serverless NEGs and regional function targets. ](https://docs.cloud.google.com/load-balancing/docs/negs/serverless-neg-concepts)
+
+  * [Cloud Load Balancing — Set up an external Application Load Balancer for serverless backends. ](https://docs.cloud.google.com/load-balancing/docs/https/setup-global-ext-https-serverless)
+
+  * [Cloud Run functions — Function entry points and separate deployments. ](https://docs.cloud.google.com/run/docs/write-functions)
 
 ---
 
 ## Question 12
 
-*Domain 1: Designing Highly Scalable, Secure, and Reliable Cloud-Native Applications*
+*Domain 2: Building and Testing Applications*
 
-**To create a Cloud Function in Project A that stores its output in a Cloud Storage bucket in Project B, while following the principle of least privilege, what is the recommended approach?**
+You are building a Java web application whose backend must call Google Cloud APIs on behalf of signed-in users. Each user must authorize access with their own Google Account. Which workflow should the application implement?
 
-- [x] II. Create a Google service account in Project A. Assign this service account the roles/storage.objectCreator role on the storage bucket in Project B. Deploy the Cloud Function using the service account from Project A.
-- [ ] III. Determine the default App Engine service account (PROJECT_ID@appspot.gserviceaccount.com) in Project A. Assign the default App Engine service account the roles/storage.objectCreator role on the storage bucket in Project B. Deploy the Cloud Function using the default App Engine service account in Project A.
-- [ ] I. Create a Google service account in Project B. Assign this service account the roles/storage.objectCreator role on the storage bucket in Project B. Deploy the Cloud Function in Project A using the service account from Project B.
-- [ ] IV. Determine the default App Engine service account (PROJECT_ID@appspot.gserviceaccount.com) in Project B. Assign the default App Engine service account the roles/storage.objectCreator role on the storage bucket in Project B. Deploy the Cloud Function using the default App Engine service account in Project A.
+- [ ] A. Redirect the user to Google to sign in and approve the requested permissions. Receive an authorization code in the redirect. Store the code in a browser cookie. Have the browser present that code when calling Google Cloud APIs.
+- [x] B. Redirect the user to Google to sign in and approve the requested permissions. Receive an authorization code at the application’s callback. Exchange the code for an access token from the backend. Use the access token to call Google Cloud APIs.
+- [ ] C. Ask the user for their Google Account username and password. Store the username and a SHA hash of the password in the application database. Send the username and hash in the `Authorization` header of HTTPS requests to Google Cloud APIs.
+- [ ] D. Ask the user for their Google Account username and password. Submit the credentials to Google over HTTPS and request an access token. Receive the token after Google validates the credentials. Use the token to call Google Cloud APIs.
 
 ### Explanation
 
-The recommended approach for creating a Cloud Function in Project A that stores its output in a Cloud Storage bucket in Project B, while following the principle of least privilege, is:
+**Correct Answer**
 
-**II. Create a Google service account in Project A. Assign this service account the roles/storage.objectCreator role on the storage bucket in Project B. Deploy the Cloud Function using the service account from Project A.**
+**B. Redirect the user to Google to sign in and approve the requested permissions. Receive an authorization code at the application’s callback. Exchange the code for an access token from the backend. Use the access token to call Google Cloud APIs.**
 
-Here's why this approach is recommended:
+**Exam Reasoning Explanation**
 
-  1. **Service Account Isolation** : It's generally a good practice to use a service account from the same project where the Cloud Function is deployed. This helps in maintaining clear ownership and isolation of permissions.
+The backend needs delegated access under the user’s identity. In the OAuth 2.0 authorization code flow, Google handles sign-in and consent, and the backend obtains a scoped access token for API calls.
 
-  2. **Least Privilege** : By creating a specific service account in Project A and assigning it only the necessary role (`roles/storage.objectCreator`) on the storage bucket in Project B, you adhere to the principle of least privilege. This ensures that the service account has only the permissions required to perform its intended function and nothing more.
+**Key Exam Clues**
 
-  3. **Access Control** : Assigning the `roles/storage.objectCreator` role specifically grants the Cloud Function permission to create objects in the Cloud Storage bucket in Project B, without providing unnecessary access to other resources or operations.
+  * **“Java web application”** identifies a server-side client that can handle the callback and exchange the code.
 
-Options I, III, and IV are not recommended for the following reasons:
+  * **“On behalf of signed-in users”** requires delegated access under each user’s identity.
 
-I. Deploying the Cloud Function in Project A using a service account from Project B introduces unnecessary complexity and potential security risks. It's not a recommended practice to use service accounts from different projects unless there's a specific requirement for cross-project access, which doesn't seem to be the case here.
+  * **“Authorize access with their own Google Account”** points to Google’s sign-in and consent flow.
 
-III. and IV. Utilizing the default App Engine service account in either Project A or Project B is not ideal because it's a shared service account that may have broader permissions than necessary. Assigning it the `roles/storage.objectCreator` role on the storage bucket in Project B grants unnecessary permissions to all services running in Project A or Project B, which goes against the principle of least privilege.
+**Why This Is Correct**
 
-Therefore, option II is the recommended approach for creating a Cloud Function in Project A that stores its output in a Cloud Storage bucket in Project B while following the principle of least privilege.
+The application sends the user to Google’s authorization endpoint with the required OAuth scopes. Google returns the authorization code to the registered redirect URI. The Java backend exchanges the code at Google’s token endpoint and presents the resulting access token in the `Authorization: Bearer` header.
 
-**References:**
+**Why the Other Options Are Not the Best Fit**
 
-[https://cloud.google.com/functions/docs/securing/function-identity#per-function_identity](https://cloud.google.com/functions/docs/securing/function-identity#per-function_identity  https://cloud.google.com/storage/docs/access-control/iam-roles  https://cloud.google.com/iam/docs/using-iam-securely#least_privilege  https://cloud.google.com/iam/docs/understanding-service-accounts#granting_minimum_permissions_to_service_accounts  https://cloud.google.com/functions/docs/securing/function-identity#runtime_service_account)
+  * **Option A — Incorrect.** The sign-in and consent steps are valid. The authorization code must be redeemed at the token endpoint before the application can call the API with an access token. Storing the code in a cookie does not perform that exchange.
 
-[https://cloud.google.com/storage/docs/access-control/iam-roles](https://cloud.google.com/functions/docs/securing/function-identity#per-function_identity  https://cloud.google.com/storage/docs/access-control/iam-roles  https://cloud.google.com/iam/docs/using-iam-securely#least_privilege  https://cloud.google.com/iam/docs/understanding-service-accounts#granting_minimum_permissions_to_service_accounts  https://cloud.google.com/functions/docs/securing/function-identity#runtime_service_account)
+  * **Option C — Incorrect.** A username and password hash are not valid OAuth credentials for Google Cloud API calls. Collecting and storing them also exposes user credentials to the application.
 
-[https://cloud.google.com/iam/docs/using-iam-securely#least_privilege](https://cloud.google.com/functions/docs/securing/function-identity#per-function_identity  https://cloud.google.com/storage/docs/access-control/iam-roles  https://cloud.google.com/iam/docs/using-iam-securely#least_privilege  https://cloud.google.com/iam/docs/understanding-service-accounts#granting_minimum_permissions_to_service_accounts  https://cloud.google.com/functions/docs/securing/function-identity#runtime_service_account)
+  * **Option D — Incorrect.** Google’s web-server OAuth flow uses an authorization code for the initial token exchange. Sending a user’s password over HTTPS does not make it a supported exchange.
 
-[https://cloud.google.com/iam/docs/understanding-service-accounts#granting_minimum_permissions_to_service_accounts](https://cloud.google.com/functions/docs/securing/function-identity#per-function_identity  https://cloud.google.com/storage/docs/access-control/iam-roles  https://cloud.google.com/iam/docs/using-iam-securely#least_privilege  https://cloud.google.com/iam/docs/understanding-service-accounts#granting_minimum_permissions_to_service_accounts  https://cloud.google.com/functions/docs/securing/function-identity#runtime_service_account)
+**Exam Trap**
 
-[https://cloud.google.com/functions/docs/securing/function-identity#runtime_service_account](https://cloud.google.com/functions/docs/securing/function-identity#per-function_identity  https://cloud.google.com/storage/docs/access-control/iam-roles  https://cloud.google.com/iam/docs/using-iam-securely#least_privilege  https://cloud.google.com/iam/docs/understanding-service-accounts#granting_minimum_permissions_to_service_accounts  https://cloud.google.com/functions/docs/securing/function-identity#runtime_service_account)
+The authorization code arrives through the browser redirect, which can make it look like the final credential. Its destination is the token endpoint. The resulting access token is the credential the API receives.
+
+**Foundation Concept**
+
+OAuth scopes limit what the application can request on the user’s behalf. The user’s IAM permissions still determine whether the requested operation is allowed on the Google Cloud resource.
+
+**Real-World Connection**
+
+An internal Java portal can show engineers the Google Cloud resources they’re authorized to view. After an engineer grants consent, the portal’s backend uses that engineer’s access token for the API calls.
+
+**Memory Hook**
+
+Send the code to the token endpoint. Send the access token to the API.
+
+**30-Second Exam Takeaway**
+
+For server-side API calls under a user’s identity, use the OAuth 2.0 authorization code flow. Let Google handle sign-in and consent, redeem the code on the backend, and make API requests with the access token.
+
+**Official References**
+
+  * [Google for Developers — Using OAuth 2.0 for Web Server Applications. ](https://developers.google.com/identity/protocols/oauth2/web-server)
+
+  * [Google Cloud — Authentication for Google Cloud APIs and services. ](https://docs.cloud.google.com/docs/authentication)
+
+  * [**IETF — Best Current Practice for OAuth 2.0 Security, RFC 9700.**](https://www.rfc-editor.org/rfc/rfc9700.html)
 
 ---
 
 ## Question 13
 
-*Domain 4: Integrating Applications with Google Cloud Services*
+*Domain 1: Designing Highly Scalable, Secure, and Reliable Cloud-Native Applications*
 
-**To facilitate updating the current stock price in an in-memory database for an application monitoring stock prices, how should you configure the Pub/Sub subscription, given each message includes the stock symbol, price, and timestamp?**
+Your team releases daily updates to a microservices application on Google Kubernetes Engine (GKE). The application uses many distinct Linux container images. Before each rollout, the team needs visibility into any known operating system (OS) vulnerabilities detected in the new images. Which approach follows Google Cloud’s recommended practices?
 
-- [ ] IV. Establish a push subscription with both ordering and exactly-once delivery disabled.
-- [ ] III. Configure a pull subscription with ordering enabled, utilizing the stock symbol as the ordering key.
-- [ ] I. Set up a push subscription with exactly-once delivery enabled.
-- [x] II. Create a pull subscription with both ordering and exactly-once delivery disabled.
+- [ ] A. Enable automatic scanning with Artifact Analysis, push new images to Artifact Registry, and review only critical OS vulnerability findings before deployment.
+- [ ] B. Request a scan for each new image through the Container Analysis REST API and review the OS vulnerability findings before deployment.
+- [x] C. Enable automatic scanning with Artifact Analysis, push new images to Artifact Registry, and review all reported OS vulnerabilities before deployment.
+- [ ] D. Run an on-demand scan for each new image using the Google Cloud CLI and review the OS vulnerability findings before deployment.
 
 ### Explanation
 
-**Correct Answer:**
+**Correct Answer**
 
-**II. Create a pull subscription with both ordering and exactly-once delivery disabled.**
+**C. Enable automatic scanning with Artifact Analysis, push new images to Artifact Registry, and review all reported OS vulnerabilities before deployment.**
 
-**Explanation:**
+**Exam Reasoning Explanation**
 
-  * **The timestamp makes ordering unnecessary:** every message carries the stock symbol, the price and the time of that price. Before writing, the consumer compares the message's timestamp with the one stored for that symbol and ignores the message if it is older. An out-of-order message can never overwrite a newer price.
+Daily releases and a large image inventory call for a scan trigger that applies consistently to every new image. The requirement to identify **any** known OS vulnerabilities also means reviewing findings across severity levels.
 
-  * **Duplicates are harmless:** applying the same price with the same timestamp twice leaves the database unchanged, so the update is idempotent and exactly-once delivery adds nothing.
+**Key Exam Clues**
 
-  * **Pull suits a stream of price updates:** a pull subscriber controls its own flow and can process messages in large batches, which suits a high, steady volume of updates. This is Google's own sample question for this exam, and its answer is a pull subscription with both features off.
+  * **“Daily updates”** signals a recurring release process.
 
-  * **Leaving both features off keeps throughput and latency at their best:** ordering keys limit how messages for one key are dispatched, and exactly-once delivery adds acknowledgement overhead. Neither is needed here.
+  * **“Many distinct Linux container images”** favors scanning triggered by image publication.
 
-**Why Other Options Are Less Suitable:**
+  * **“Any known operating system (OS) vulnerabilities”** calls for reviewing findings across severity levels.
 
-  * **I. Set up a push subscription with exactly-once delivery enabled.** Exactly-once delivery is supported only on pull subscriptions, so this combination isn't possible. It also wouldn't be needed, because duplicates are harmless here.
+**Why This Is Correct**
 
-  * **III. Configure a pull subscription with ordering enabled, utilizing the stock symbol as the ordering key.** This works, but the timestamp already solves the ordering problem. Ordering keys add publisher-side requirements (the publisher must set the key, and per-key delivery is serialized), which only cost throughput.
+Artifact Analysis automatically scans supported Linux OS packages when a new image is pushed to an Artifact Registry repository with scanning enabled. The team can review the findings for each image digest before deploying it to GKE.
 
-  * **IV. Establish a push subscription with both ordering and exactly-once delivery disabled.** The feature settings are right, but push delivers each message as a separate HTTP request to an endpoint. For a high-volume stream of small updates, a pull subscriber that controls its own flow is the better fit.
+**Why the Other Options Are Not the Best Fit**
 
-**Remember:** If messages carry a timestamp or version, the consumer can discard stale updates itself, so you don't need ordering keys. Exactly-once delivery is a pull-only feature.
+  * **Option A — Violates Requirement.** Automatic scanning fits the release workflow. A critical-only review leaves findings at other severity levels outside the review.
+
+  * **Option B — Incorrect.** The Container Analysis REST API can retrieve vulnerability findings. Initiating a manual scan uses the separate On-Demand Scanning API.
+
+  * **Option D — Technically Possible but Not Best.** The Google Cloud CLI can scan images on demand, which is useful for targeted checks before an image is pushed. Applying that approach to every daily release requires a separate scan request for each image.
+
+**Exam Trap**
+
+Distinguish **detection scope** from **remediation priority**. The team can review all findings and still fix critical issues first.
+
+**Foundation Concept**
+
+Artifact Registry stores the image. Artifact Analysis scans supported packages and associates the vulnerability findings with the image digest. A digest identifies the exact image being considered for deployment.
+
+**Real-World Connection**
+
+A release pipeline pushes its images to Artifact Registry and checks their scan results before rollout. The team can also subscribe to Artifact Analysis events through Pub/Sub to receive notifications about new or updated findings.
+
+**Memory Hook**
+
+Push to Artifact Registry, scan with Artifact Analysis, and review by digest.
+
+**30-Second Exam Takeaway**
+
+For frequent releases with many new images, use automatic scanning on push. When the requirement says **any vulnerability** , review the full set of reported findings.
+
+**Official References**
+
+  * [Google Cloud — Scan packages automatically. ](https://docs.cloud.google.com/artifact-analysis/docs/package-scan-automatic)
+
+  * [Google Cloud — Scan OS packages manually. ](https://docs.cloud.google.com/artifact-analysis/docs/scan-os-on-demand)
+
+  * [Google Cloud — Configure Pub/Sub notifications. ](https://docs.cloud.google.com/artifact-analysis/docs/pub-sub-notifications)
+
+  * [Google Cloud — Professional Cloud Developer Certification Exam Guide. ](https://services.google.com/fh/files/misc/professional_cloud_developer_exam_guide_english.pdf)
 
 ---
 
 ## Question 14
 
-*Domain 4: Integrating Applications with Google Cloud Services*
+*Domain 1: Designing Highly Scalable, Secure, and Reliable Cloud-Native Applications*
 
-**As a manager of a system utilizing stateless Compute Engine VMs and Cloud Run instances connected to a VPC with internal ingress settings, you encounter a 403 Permission Denied error when attempting to schedule tasks on Cloud Run. How should you resolve this issue?**
+A Python application runs in production on Cloud Run. It needs to read and write objects in a Cloud Storage bucket in the same Google Cloud project. Which configuration grants the application access according to the principle of least privilege?
 
-- [ ] II. Set up a cron job on the Compute Engine VMs to trigger Cloud Run based on the schedule.
-- [ ] I. Assign the roles/run.developer IAM role to the service account.
-- [x] IV. Utilize Cloud Scheduler in conjunction with Pub/Sub to invoke Cloud Run.
-- [ ] III. Modify the Cloud Run ingress setting to 'Internal and Cloud Load Balancing.'
+- [ ] A. Configure Cloud Run to use a new user-managed service account with the Storage Admin IAM role.
+- [ ] B. Configure Cloud Run to use a new user-managed service account with the Editor IAM role on the project.
+- [ ] C. Continue using the default service account assigned to the production Cloud Run revision.
+- [x] D. Configure Cloud Run to use a new user-managed service account with a custom IAM role.
 
 ### Explanation
 
-**The most likely solution is:**
+**Correct Answer**
 
-**IV. Utilize Cloud Scheduler in conjunction with Pub/Sub to invoke Cloud Run.**
+**D. Configure Cloud Run to use a new user-managed service account with a custom IAM role.**
 
-**Explanation:**
+**Exam Reasoning Explanation**
 
-  * **Cloud Scheduler:** The managed Google Cloud service for running jobs on a schedule. A Cloud Scheduler job publishes a message to a Pub/Sub topic on each run.
+The application needs object access in one bucket. A dedicated service account identifies the workload, and a bucket-level grant limits where its permissions apply. Of the available choices, a custom role lets you include only the permissions the application needs.
 
-  * **Pub/Sub:** A **push subscription** on that topic delivers each message to the Cloud Run service as an authenticated HTTP request. Pub/Sub push is one of the Google Cloud sources that Cloud Run accepts with **internal** ingress (when it's in the same project or VPC Service Controls perimeter), so you keep the internal ingress setting. Give the push subscription's service account the **`roles/run.invoker`** role on the service; a missing invoker role is the usual cause of a 403 when calling Cloud Run.
+**Key Exam Clues**
 
-**Why Other Options Might Not Be the Best Fit:**
+  * **“Read and write objects”** identifies the required operations as object-level access.
 
-  * **I. Assign the roles/run.developer IAM role to the service account.** `roles/run.developer` is for deploying and managing services, which is broader than needed. Invoking a service needs `roles/run.invoker`.
+  * **“A Cloud Storage bucket”** identifies the resource where the role should be granted.
 
-  * **II. Set up a cron job on the Compute Engine VMs to trigger Cloud Run based on the schedule.** While possible, it introduces more management overhead and potential points of failure compared to a managed service like Cloud Scheduler.
+  * **“Least privilege”** requires checking both the permissions in the role and the scope of the grant.
 
-  * **III. Modify the Cloud Run ingress setting to 'Internal and Cloud Load Balancing.'** This loosens the internal ingress requirement and doesn't by itself fix the scheduling or the permission problem.
+**Why This Is Correct**
 
-**References:**
+Define a custom role with the required object permissions, grant it to the service account on the target bucket, and attach that account to the Cloud Run service. The Python Cloud Storage client can use Application Default Credentials (ADC) to authenticate as the attached service account.
 
-<https://cloud.google.com/run/docs/triggering/using-scheduler>
+**Why the Other Options Are Not the Best Fit**
 
-<https://cloud.google.com/run/docs/securing/ingress>
+  * **Option A — Technically Possible but Not Best.** Storage Admin includes object access and bucket administration, such as changing the bucket’s IAM policy. The application needs only object operations.
+
+  * **Option B — Technically Possible but Not Best.** The project-level Editor role grants broad permissions across services and resources beyond the target bucket.
+
+  * **Option C — Incorrect.** Keeping the default service account leaves access dependent on its existing grants. The option provides no targeted permission grant for the application.
+
+**Exam Trap**
+
+A custom role supports least privilege only when its permissions and grant scope are narrowly defined. In practice, Google recommends a predefined role when it already fits the workload’s security requirements.
+
+**Foundation Concept**
+
+The Cloud Run service account is the application’s runtime identity. The IAM role defines what it can do, and the resource where you grant that role defines where it can do it.
+
+**Real-World Connection**
+
+A service that reads objects by name and uploads new objects can use a bucket-level role containing `storage.objects.get` and `storage.objects.create`. If the application later needs to list objects, evaluate that permission as a separate requirement.
+
+**Memory Hook**
+
+Check three things in every IAM grant: the identity, the permissions, and the resource.
+
+**30-Second Exam Takeaway**
+
+For a Cloud Run service accessing one bucket, attach a dedicated service account and grant the narrowest suitable role on that bucket. Choose a custom role when the available predefined roles grant extra permissions.
+
+**Official References**
+
+  * [Google Cloud — Cloud Run service identity. ](https://docs.cloud.google.com/run/docs/securing/service-identity)
+
+  * [Google Cloud — IAM roles for Cloud Storage. ](https://docs.cloud.google.com/storage/docs/access-control/iam-roles)
+
+  * [Google Cloud — IAM permissions for Cloud Storage. ](https://docs.cloud.google.com/storage/docs/access-control/iam-permissions)
+
+  * [Google Cloud — Choose which type of IAM role to use. ](https://docs.cloud.google.com/iam/docs/choose-role-type)
 
 ---
 
 ## Question 15
 
-*Domain 1: Designing Highly Scalable, Secure, and Reliable Cloud-Native Applications*
+*Domain 2: Building and Testing Applications*
 
-**Your team manages an application that aggregates news articles from various sources, with a real-time monitoring dashboard accessible to external stakeholders and analysts via a Compute Engine instance running a web application. These stakeholders require secure access to reports without authentication. How should you configure this secure channel?**
+You want to deploy a new application to Cloud Run, and the source code has no Dockerfile. Your organization requires the built image to be published to its designated central Artifact Registry Docker repository, which is separate from Cloud Run’s default source-deployment repository. Which two approaches build and publish the image to the required repository? **(Choose two.)**
 
-- [ ] II. Employ Cloud Scheduler to trigger Cloud Build hourly to produce an export from the reports, storing them in a publicly accessible Cloud Storage bucket.
-- [x] IV. Introduce an HTTP(S) load balancer in front of the monitoring dashboard and deploy a Google-managed SSL certificate on the load balancer for traffic encryption.
-- [ ] III. Implement an HTTP(S) load balancer preceding the monitoring dashboard and configure Identity-Aware Proxy (IAP) to secure the communication channel.
-- [ ] I. Utilize the service account key of the instance to encrypt the traffic.
+- [x] A. Submit a Cloud Build job that uses buildpacks and publishes the image to the central repository.
+- [ ] B. Upload the application’s source code directly to the central Artifact Registry Docker repository.
+- [ ] C. Run `gcloud run deploy` with `--platform=kubernetes` to build the container image.
+- [x] D. Run `pack build` with Google Cloud buildpacks and publish the image to the central repository.
+- [ ] E. Run `gcloud run deploy` with `--source` and leave the image destination unset.
 
 ### Explanation
 
-The recommended approach to configure a secure channel for external stakeholders to access reports without authentication for the web application running on a Compute Engine instance is:
+**Correct Answer**
 
-**IV. Introduce an HTTP(S) load balancer in front of the monitoring dashboard and deploy a Google-managed SSL certificate on the load balancer for traffic encryption.**
+**A. Submit a Cloud Build job that uses buildpacks and publishes the image to the central repository.**
 
-Explanation:
+**D. Run**`**pack build**`**with Google Cloud buildpacks and publish the image to the central repository.**
 
-Option I, utilizing the service account key of the instance to encrypt the traffic, is not suitable for securing access to the web application for external stakeholders. Service account keys are typically used for server-to-server communication or accessing Google Cloud resources, not for securing web application traffic.
+**Exam Reasoning Explanation**
 
-Option II, employing Cloud Scheduler to trigger Cloud Build hourly to produce an export from the reports and storing them in a publicly accessible Cloud Storage bucket, does not provide real-time access to the reports. It also introduces unnecessary complexity and potential security risks by making the reports publicly accessible without authentication.
+Each approach must meet two requirements: build a runnable image from source without a Dockerfile, and publish that image to a specific repository. Both buildpack workflows let you specify the destination image URI.
 
-Option III, implementing an HTTP(S) load balancer preceding the monitoring dashboard and configuring Identity-Aware Proxy (IAP) to secure the communication channel, is a valid option. However, it adds complexity by requiring users to authenticate with Google credentials via IAP. Since the requirement specifies that external stakeholders require access without authentication, this option may not be suitable.
+**Key Exam Clues**
 
-Option IV is the recommended approach because it provides encryption for the traffic between external stakeholders and the monitoring dashboard without requiring authentication. Deploying a Google-managed SSL certificate on the HTTP(S) load balancer ensures that the communication channel is encrypted, providing a secure channel for stakeholders to access reports without authentication.
+  * **“No Dockerfile”** points to buildpacks for building the container from source.
 
-Therefore, option IV is the most appropriate configuration for securing the communication channel for external stakeholders to access reports without authentication.
+  * **“Designated central Artifact Registry Docker repository”** means the build output must go to a specific destination.
 
-Documentation:
+  * **“Build and publish”** requires both image creation and upload.
 
-  * Securing user traffic to Compute Engine instances with SSL/TLS: <https://cloud.google.com/load-balancing/docs/ssl-certificates#compute-ssl-proxy>
+**Why This Is Correct**
 
-  * HTTP(S) Load Balancing: <https://cloud.google.com/load-balancing/docs/https>
+  * **Option A:** `gcloud builds submit --pack image=IMAGE_URI` runs the build in Cloud Build and publishes the result to the Artifact Registry repository named in `IMAGE_URI`.
+
+  * **Option D:** With a Google Cloud buildpack builder, `pack build --publish IMAGE_URI` builds from source and publishes the image directly to the specified repository.
+
+**Why the Other Options Are Not the Best Fit**
+
+  * **Option B — Incorrect.** An Artifact Registry Docker repository stores container images. The application source still needs a build step to produce an image.
+
+  * **Option C — Outdated.** The legacy `--platform=kubernetes` flag selected a Kubernetes deployment target. It leaves the build method and image destination unspecified.
+
+  * **Option E — Violates Requirement.** `--source` can build the application without a Dockerfile. With the image destination unset, Cloud Run stores the image in its default `cloud-run-source-deploy` repository.
+
+**Exam Trap**
+
+The current Cloud Run CLI supports combining `--source` with `--image` to specify an Artifact Registry destination. Option E leaves `--image` unset, so the default repository applies.
+
+**Foundation Concept**
+
+Buildpacks detect the application runtime and dependencies and turn source code into a runnable container image. The image URI identifies where to publish that image and what Cloud Run can deploy.
+
+**Real-World Connection**
+
+A release pipeline can use Cloud Build with buildpacks to publish a commit-tagged image to the central repository. It can then deploy that exact image to Cloud Run by digest.
+
+**Memory Hook**
+
+Buildpacks create the image. The image URI selects the repository.
+
+**30-Second Exam Takeaway**
+
+For a Dockerfile-free build with an explicit registry destination, use `gcloud builds submit --pack image=IMAGE_URI` or `pack build --publish IMAGE_URI`. When evaluating a Cloud Run source deployment, check whether the command specifies the image destination.
+
+**Official References**
+
+  * [Google Cloud — Build sources to containers. ](https://docs.cloud.google.com/run/docs/building/containers)
+
+  * [Google Cloud — Deploy services from source code. ](https://docs.cloud.google.com/run/docs/deploying-source-code)
+
+  * [**Google Cloud CLI — gcloud run deploy.**](https://docs.cloud.google.com/sdk/gcloud/reference/run/deploy)
 
 ---
 
 ## Question 16
 
-*Domain 4: Integrating Applications with Google Cloud Services*
+*Domain 2: Building and Testing Applications*
 
-**You're developing a new application and require it to trigger only upon updates to a specific file in your Cloud Storage bucket. Your trigger specifications may vary, necessitating a process that accommodates different trigger types. Additionally, you aim for a straightforward configuration to enable multiple team members to update triggers in the future. What is the recommended approach?**
+Your company operates an ecommerce site in one region and plans to expand internationally. You need a relational database and a schema that can handle growing transaction volume. The `Transactions` table must store every customer transaction and enforce uniqueness for each `TransactionId` and `CustomerId` pair. Which design should you choose?
 
-- [x] II. Establish an Eventarc trigger to monitor your Cloud Storage bucket for a designated filename, with the target set as Cloud Run.
-- [ ] III. Configure a Cloud Function designed to execute your application, triggered by object updates in Cloud Storage.
-- [ ] IV. Configure a Firebase function to execute your application, triggered by object updates in Cloud Storage.
-- [ ] I. Configure Cloud Storage events to dispatch to Pub/Sub, leveraging Pub/Sub events to initiate a Cloud Build job executing your application.
+- [ ] A. Use Cloud SQL with a composite primary key of (`TransactionId`, `CustomerId`). Generate `TransactionId` as a random UUID.
+- [x] B. Use Spanner with a composite primary key of (`TransactionId`, `CustomerId`). Generate `TransactionId` as a random UUID.
+- [ ] C. Use Cloud SQL with a composite primary key of (`TransactionId`, `CustomerId`). Generate `TransactionId` as a sequential integer.
+- [ ] D. Use Spanner with a composite primary key of (`TransactionId`, `CustomerId`). Generate `TransactionId` as a sequential integer.
 
 ### Explanation
 
-The **recommended approach is:**
+**Correct Answer**
 
-✅ **II. Establish an Eventarc trigger to monitor your Cloud Storage bucket for a designated filename, with the target set as Cloud Run.**
+**B. Use Spanner with a composite primary key of (**`**TransactionId**`**,**`**CustomerId**`**). Generate**`**TransactionId**`**as a random UUID.**
 
-✅ **Explanation for Correct Option:**
+**Exam Reasoning Explanation**
 
-  * **Eventarc** routes many kinds of events (direct Cloud Storage events such as `google.cloud.storage.object.v1.finalized`, Cloud Audit Logs events, Pub/Sub messages and more) to targets like **Cloud Run**, so different trigger types use the same mechanism.
+The design needs to scale at two levels. Spanner provides a relational database with a path from regional to multi-region deployment. A random leading key distributes transaction inserts across its key space as write volume grows.
 
-  * Direct Cloud Storage triggers filter by **bucket** and event type. To react to one specific file, the Cloud Run service checks the object name in the event (or you can use a Cloud Audit Logs trigger, which supports a **path pattern** on the resource name).
+**Key Exam Clues**
 
-  * Triggers are simple, declarative resources (`gcloud eventarc triggers create/update`), so several team members can update them easily.
+  * **“Expand internationally”** favors a database with regional and multi-region configurations.
 
-**Official Documentation:**
+  * **“Growing transaction volume”** makes write distribution important.
 
-  * <https://cloud.google.com/eventarc/docs>
+  * **“Each**`**TransactionId**`**and**`**CustomerId**`**pair”** calls for a composite key that permits multiple transactions per customer.
 
-  * <https://cloud.google.com/run/docs/tutorials/eventarc>
+**Why This Is Correct**
 
-❌ **Explanation for Incorrect Options:**
+Spanner organizes rows by primary-key range. Using a random version 4 UUID for the leading `TransactionId` spreads inserts across those ranges and reduces the risk of a write hotspot. The composite primary key rejects duplicate pairs.
 
-**I. Cloud Storage → Pub/Sub → Cloud Build**
+**Why the Other Options Are Not the Best Fit**
 
-  * Cloud Build is a **CI/CD** service, not a runtime for your application, and chaining three services is harder to maintain.
+  * **Option A — Technically Possible but Not Best.** Cloud SQL can store UUIDs and enforce the composite key. Its read replicas can offload queries, while transaction writes still go to the primary instance.
 
-**III. Cloud Function triggered by Cloud Storage**
+  * **Option C — Technically Possible but Not Best.** Sequential IDs can identify transactions in Cloud SQL. The application still relies on a single primary instance for writes as transaction volume grows.
 
-  * This works for a single fixed event source, but Eventarc routing to Cloud Run is the more flexible option when trigger types vary. (Event-driven Cloud Run functions, formerly Cloud Functions 2nd gen, use Eventarc triggers under the hood.)
+  * **Option D — Technically Possible but Not Best.** Spanner fits the expansion plan, but a sequential leading key directs new inserts to the same end of the key space and can create a write hotspot.
 
-**IV. Firebase Functions with Cloud Storage**
+**Exam Trap**
 
-  * Firebase functions are aimed at Firebase-based apps and add a separate toolchain. This option is not recommended unless the application is built on Firebase.
+`CustomerId` can appear in many transaction rows. The composite primary key enforces uniqueness of the pair. If `TransactionId` must also be unique across customers, enforce that with a separate uniqueness constraint.
 
-**Summary:**
+**Foundation Concept**
 
-| Option | Verdict | Reason |
-|---|---|---|
-| I | ❌ | Cloud Build is CI/CD, not a runtime; chaining three services is harder to maintain |
-| II | ✅ | One trigger mechanism for many event types; simple, declarative configuration |
-| III | ❌ | Fine for one fixed event source, less flexible when trigger types vary |
-| IV | ❌ | Firebase-specific, not meant for general Cloud Storage triggers |
+Column order serves two purposes. The full key identifies the row, and the leading column has the strongest influence on where Spanner places new rows.
+
+**Real-World Connection**
+
+An ecommerce team can start with a regional Spanner instance and move to a multi-region configuration as it enters new markets. The same UUID-based transaction key continues to distribute inserts as checkout traffic grows.
+
+**Memory Hook**
+
+The full key identifies the row. The first key column drives write distribution.
+
+**30-Second Exam Takeaway**
+
+For a relational workload that needs to scale globally, evaluate Spanner. On a high-write table, use a well-distributed leading key such as a random version 4 UUID to reduce hotspot risk.
+
+**Official References**
+
+  * [Google Cloud — Spanner schema design best practices. ](https://docs.cloud.google.com/spanner/docs/schema-design)
+
+  * [**Google Cloud — Spanner regional, dual-region, and multi-region configurations.**](https://docs.cloud.google.com/spanner/docs/instance-configurations)
+
+  * [Google Cloud — About replication in Cloud SQL. ](https://docs.cloud.google.com/sql/docs/postgres/replication)
 
 ---
 
 ## Question 17
 
-*Domain 4: Integrating Applications with Google Cloud Services*
+*Domain 2: Building and Testing Applications*
 
-**What approach should your company adopt to enable data analysts to analyze events using SQL on a near real-time basis, while also accommodating rapid growth and leveraging managed services?**
+Your team notices a spike in errors from a Cloud Run application in its production project. The application consumes messages from Pub/Sub topic A, processes them, and publishes the results to topic B. You have mock messages available. How should you use them to investigate the errors?
 
-- [x] I. Create a Pub/Sub topic and a subscription. Stream events from the source into the Pub/Sub topic. Utilize Dataflow to ingest these events into BigQuery.
-- [ ] IV. Deploy a Kafka instance on a large Compute Engine instance. Stream events from the source into a Kafka pipeline. Leverage Dataflow to ingest these events into Cloud Storage.
-- [ ] III. Create a Pub/Sub topic and a subscription. Stream events from the source into the Pub/Sub topic. Utilize Dataflow to ingest these events into Firestore in Datastore mode.
-- [ ] II. Create a Pub/Sub topic and a subscription. Stream events from the source into the Pub/Sub topic. Utilize Dataflow to ingest these events into Cloud Storage.
+- [ ] A. Publish the mock messages to topic A using the `gcloud` CLI. Set the application’s logging level to `DEBUG` or `INFO`, then inspect its logs.
+- [ ] B. Publish the mock messages to topic A using the Google Cloud console. Set the application’s logging level to `DEBUG` or `INFO`, then inspect its logs.
+- [ ] C. Start the Pub/Sub emulator on your workstation and configure the production application to use its local topics. Publish the mock messages to local topic A, then inspect the application logs.
+- [x] D. Start the Pub/Sub emulator and run the application locally in Cloud Code’s Cloud Run emulator. Set logging to `DEBUG` or `INFO`, publish the mock messages to local topic A, and inspect the logs.
 
 ### Explanation
 
-The best approach here is 
+**Correct Answer**
 
-**I. Create a Pub/Sub topic and a subscription. Stream events from the source into the Pub/Sub topic. Utilize Dataflow to ingest these events into BigQuery.**
+**D. Start the Pub/Sub emulator and run the application locally in Cloud Code’s Cloud Run emulator. Set logging to**`**DEBUG**`**or**`**INFO**`**, publish the mock messages to local topic A, and inspect the logs.**
 
-Here's why this combination is optimal for your requirements:
+**Exam Reasoning Explanation**
 
-  * **Near Real-Time Processing:** Pub/Sub's asynchronous messaging enables low-latency event streaming, ensuring near-real-time data availability for analysis.
+Reproduce the message flow in an isolated environment. Running both the application and Pub/Sub locally lets you replay the same inputs, inspect the processing path, and check the output while keeping test traffic out of production.
 
-  * **Scalability with Managed Services:** Pub/Sub and Dataflow are fully managed services on GCP, meaning they automatically handle the scaling and infrastructure needs to accommodate rapid growth.
+**Key Exam Clues**
 
-  * **SQL Analysis and Big Data:** BigQuery excels at managing vast datasets and provides a familiar SQL interface for analysts to work with.
+  * **“Production project”** makes isolating test traffic important.
 
-  * **Dataflow's Power:** Dataflow handles complex data transformations and the reliable streaming of data into BigQuery.
+  * **“Consumes messages from Pub/Sub topic A”** and **“publishes the results to topic B”** identify the input and output to reproduce locally.
 
-**Why other options are less ideal:**
+  * **“Mock messages available”** gives you controlled inputs you can replay while investigating the failure.
 
-  * **II. Create a Pub/Sub topic and a subscription. Stream events from the source into the Pub/Sub topic. Utilize Dataflow to ingest these events into Cloud Storage.** Cloud Storage is for object storage, not structured analysis. Additional processing would be required to query data from Cloud Storage effectively.
+**Why This Is Correct**
 
-  * **III. Create a Pub/Sub topic and a subscription. Stream events from the source into the Pub/Sub topic. Utilize Dataflow to ingest these events into Firestore in Datastore mode.** Firestore in Datastore mode is optimized for real-time applications, not large-scale analytics suitable for SQL querying.
+Create topics A and B and a subscription to topic A in the Pub/Sub emulator. Point the local application’s Pub/Sub clients to the emulator and publish the mock messages with a supported client library. Use the application logs and output on local topic B to narrow down where processing fails.
 
-  * **IV. Deploy a Kafka instance on a large Compute Engine instance. Stream events from the source into a Kafka pipeline. Leverage Dataflow to ingest these events into Cloud Storage.** This introduces overhead and complexity of manually managing a Kafka instance compared to the fully managed Pub/Sub.
+**Why the Other Options Are Not the Best Fit**
 
-**Relevant Documentation**
+  * **Option A — Technically Possible but Not Best.** The `gcloud` CLI can publish to managed Pub/Sub. Publishing to production topic A can trigger the live application and send test results downstream through topic B.
 
-  * **Pub/Sub:** <https://cloud.google.com/pubsub>
+  * **Option B — Technically Possible but Not Best.** The console can also publish to the production topic. The mock messages would enter the same live subscription and processing path.
 
-  * **Dataflow:** <https://cloud.google.com/dataflow>
+  * **Option C — Incorrect.** The emulator listens on the workstation’s loopback interface by default. A production Cloud Run instance cannot reach that endpoint through its own loopback address. Reconfiguring the production service also changes its live message flow.
 
-  * **BigQuery:** <https://cloud.google.com/bigquery>
+**Exam Trap**
+
+Mock messages still trigger real processing when published to a live topic. Choosing the console or CLI changes how you publish, while the destination determines which subscribers receive the messages.
+
+**Foundation Concept**
+
+Cloud Code runs the application locally, and the Pub/Sub emulator provides the local messaging API. This setup can reproduce application-level message handling. Managed features such as Pub/Sub IAM require separate verification.
+
+**Real-World Connection**
+
+Replay a known-good message and one with a missing field. Compare the logs and check which message produces an output on local topic B to isolate the failing processing stage.
+
+**Memory Hook**
+
+Local app, local topics, repeatable inputs.
+
+**30-Second Exam Takeaway**
+
+For a Cloud Run application that consumes and publishes Pub/Sub messages, reproduce both sides of the message flow locally. Replay mock inputs and use logs and output messages to locate the failure.
+
+**Official References**
+
+  * [Google Cloud — Test a Cloud Run service locally. ](https://docs.cloud.google.com/run/docs/testing/local)
+
+  * [Google Cloud — Testing apps locally with the Pub/Sub emulator. ](https://docs.cloud.google.com/pubsub/docs/emulator)
+
+  * [Google Cloud — Publish messages to Pub/Sub topics. ](https://docs.cloud.google.com/pubsub/docs/publisher)
 
 ---
 
 ## Question 18
 
-*Domain 3: Configuring and Deploying Applications*
+*Domain 4: Integrating Applications with Google Cloud Services*
 
-You manage an application deployed on **GKE clusters** across multiple environments, using **Cloud Build** for user acceptance testing (UAT). **Artifact Analysis** is integrated with **Cloud Build** , and the **Binary Authorization API** is enabled in all Google Cloud projects for your environments. To ensure that only container images passing specific UAT tests are deployed to production, and with an attestor already created, what should you do next?
+A Go web application running on Google Kubernetes Engine (GKE) is using more CPU and memory than usual. You need to identify the functions and call paths responsible for the highest CPU consumption and heap usage. What should you do?
 
-- [x] D. After the UAT phase, sign the attestation with a key stored in Cloud Key Management Service (KMS) and add a GKE cluster-specific rule in Binary Authorization for the production Google Cloud project policy.
-- [ ] A. After the UAT phase, sign the attestation with a key stored as a Kubernetes secret and add a GKE cluster-specific rule in Binary Authorization for the UAT Google Cloud project.
-- [ ] C. After the UAT phase, sign the attestation with a key stored in Cloud Key Management Service (KMS) and add a default rule in Binary Authorization for the UAT Google Cloud project.
-- [ ] B. After the UAT phase, sign the attestation with a key stored as a Kubernetes secret and add a GKE cluster-specific rule in Binary Authorization for the production Google Cloud project policy.
+- [ ] A. Install the Snapshot Debugger agent on the VM hosting the workload. Capture snapshots of slow functions and inspect their stack frames and local variables.
+- [ ] B. Query the application logs in Cloud Logging. Use a Python script to subtract function entry timestamps from exit timestamps and rank the functions by duration.
+- [ ] C. Configure an OpenTelemetry tracer provider to export spans to Cloud Trace. Review request and span latency in Trace Explorer to locate bottlenecks.
+- [x] D. Add the Cloud Profiler package to the Go application and start the profiling agent. Review the CPU time and heap flame graphs in the Google Cloud console.
 
 ### Explanation
 
-The correct answer is 
+**Correct Answer**
 
-**D. After the UAT phase, sign the attestation with a key stored in Cloud Key Management Service (KMS) and add a GKE cluster-specific rule in Binary Authorization for the production Google Cloud project policy.**
+**D. Add the Cloud Profiler package to the Go application and start the profiling agent. Review the CPU time and heap flame graphs in the Google Cloud console.**
 
-Explanation:
+**Exam Reasoning Explanation**
 
-To ensure that only container images passing UAT are deployed to production, you need to follow these steps:
+The task is to attribute resource consumption to source code. CPU profiles show where the application spends CPU time, and heap profiles show which allocation paths account for memory in use when the profile is collected.
 
-  1. **Sign the attestation** after the UAT phase, indicating that the image has passed the necessary UAT tests. Using **Cloud Key Management Service (KMS)** to store the signing key is a best practice for security and management, as it allows centralized control over cryptographic keys.
+**Key Exam Clues**
 
-  2. **Add a GKE cluster-specific rule in Binary Authorization for the production Google Cloud project**. This rule ensures that only container images with the required attestation can be deployed to production. By applying this rule to the production project, you restrict deployments to images that have passed UAT.
+  * **“Go web application”** identifies a runtime supported by the Cloud Profiler agent.
 
-**Justifications for Incorrect Options:**
+  * **“Functions and call paths”** calls for stack-level attribution.
 
-  * **Option A: Sign with a key stored as a Kubernetes secret and add a rule in Binary Authorization for the UAT Google Cloud project**  
-Storing the signing key as a Kubernetes secret is less secure than using Cloud KMS. Additionally, the Binary Authorization rule should be set in the **production** project, as UAT is not the target deployment environment.
+  * **“CPU consumption and heap usage”** requires two profile types to answer two distinct questions.
 
-  * **Option B: Sign with a key stored as a Kubernetes secret and add a rule in Binary Authorization for the production project**  
-Although this option uses the correct environment for Binary Authorization (production), storing the signing key as a Kubernetes secret is not recommended for security. Using Cloud KMS for key management is more secure.
+**Why This Is Correct**
 
-  * **Option C: Sign with a key stored in Cloud KMS and add a default rule in Binary Authorization for the UAT project**  
-Adding a Binary Authorization rule in the UAT project does not control deployments to the production environment. You need the rule in the production project to ensure only tested images are deployed there.
+Import `cloud.google.com/go/profiler` and call `profiler.Start` during application startup. In Cloud Profiler, select **CPU time** to investigate CPU-heavy call paths and **Heap** to find allocation paths associated with memory in use. Select **Allocated heap** if you also need to investigate allocation churn, including memory that was subsequently freed.
 
-**Relevant Documentation:**
+**Why the Other Options Are Not the Best Fit**
 
-For more information on setting up Binary Authorization and best practices with Cloud KMS, refer to:
+  * **Option A — Different Use Case.** A debug snapshot captures application state at a particular point, including local variables and the call stack. It provides no aggregate measure of CPU or heap usage. Google shut down the managed Cloud Debugger service, and the open source Snapshot Debugger was archived.
 
-  * [Binary Authorization Overview](https://cloud.google.com/binary-authorization/docs/overview)
+  * **Option B — Different Use Case.** Subtracting entry and exit timestamps estimates elapsed time for functions with matching log entries. That time can include waiting on I/O, and the timestamps provide no memory attribution.
 
-  * [Using Binary Authorization with GKE](https://cloud.google.com/binary-authorization/docs)
+  * **Option C — Different Use Case.** Cloud Trace shows where requests spend time across instrumented operations. Span duration can reveal a slow dependency, while the question asks which application functions consume CPU and heap memory.
+
+**Exam Trap**
+
+A slow function may spend most of its time waiting for a network response. Use the CPU profile to determine whether that function is actually consuming CPU.
+
+**Foundation Concept**
+
+A flame graph’s width represents the metric selected for the profile. In a CPU flame graph, a wide frame can reflect work done by the function itself or by functions it calls. Follow the stack to find where the work occurs.
+
+**Real-World Connection**
+
+After a GKE rollout, compare profiles from before and after the change. The CPU profile might point to a new serialization path, while the heap profile shows that a cache accounts for most of the increase in memory use.
+
+**Memory Hook**
+
+CPU profile for computation. Heap profile for live allocations. Trace for request latency.
+
+**30-Second Exam Takeaway**
+
+When a question asks which code consumes CPU or memory, choose profiling. Use CPU time for computation and heap for memory in use at collection time.
+
+**Official References**
+
+  * [Google Cloud — Profiling Go applications. ](https://docs.cloud.google.com/profiler/docs/profiling-go)
+
+  * [**Google Cloud — Tutorial: Optimize a Go app.**](https://docs.cloud.google.com/profiler/docs/quickstart-go-app)
+
+  * [Google Cloud — Cloud Trace overview. ](https://docs.cloud.google.com/trace/docs/overview)
+
+  * [Google Cloud — Cloud Debugger deprecation. ](https://docs.cloud.google.com/stackdriver/docs/deprecations/debugger-deprecation)
 
 ---
 
 ## Question 19
 
-*Domain 1: Designing Highly Scalable, Secure, and Reliable Cloud-Native Applications*
+*Domain 3: Configuring Cloud-Native Applications for Deployment*
 
-**To ensure a more even distribution of demand within the Cloud Bigtable cluster and generate human-readable row keys, what approach should you take?**
+A container running on Google Kubernetes Engine (GKE) takes longer to initialize on some launches. Its existing liveness probe sometimes fails before initialization finishes. Which change best handles the variable startup time?
 
-- [ ] A. Utilize serially generated integer values for row keys.
-- [ ] B. Employ a subset of the MD5 hash of the row contents for row key generation.
-- [x] C. Concatenate multiple human-readable attributes for row key generation.
-- [ ] D. Adopt UNIX epoch-styled timestamps represented in milliseconds for row key generation.
+- [ ] A. Add a readiness probe to the container.
+- [x] B. Add a startup probe to the container.
+- [ ] C. Raise the container’s CPU limit.
+- [ ] D. Extend the liveness probe’s initial delay.
 
 ### Explanation
 
-The best approach for ensuring even distribution and human-readable row keys in Cloud Bigtable is 
+**Correct Answer**
 
-**C. Concatenate multiple human-readable attributes for row key generation.**
+**B. Add a startup probe to the container.**
 
-Let's understand why and examine the limitations of other choices:
+**Exam Reasoning Explanation**
 
-**C. Concatenate multiple human-readable attributes for row key generation.**
+The failures occur during initialization. A startup probe lets Kubernetes wait for a successful startup check before it begins liveness checks, even when initialization time varies.
 
-  * **Pros:**
+**Key Exam Clues**
 
-    * **Hotspot Prevention:** Distributes data across the table by including multiple attributes, avoiding concentrated access on a single node or range.
+  * **“Takes longer to initialize on some launches”** points to a startup check that can succeed at different times.
 
-    * **Readability:** Allows for easier understanding of data and debugging using meaningful components in the row key.
+  * **“Fails before initialization finishes”** identifies when the liveness check is premature.
 
-    * **Flexibility:** You can control the granularity and data organization based on your use case.
+**Why This Is Correct**
 
-  * **Cons:**
+Kubernetes runs the startup probe until it succeeds or reaches its failure threshold. While the startup check is pending, Kubernetes holds off on liveness and readiness probes. Set the startup probe’s `periodSeconds` and `failureThreshold` to allow enough time for a slow launch.
 
-    * **Length:** Row keys can get lengthy if many attributes are combined.
+**Why the Other Options Are Not the Best Fit**
 
-    * **Ordering:** Carefully consider the order of attributes to optimize query patterns (put most selective attributes first).
+  * **Option A — Different Use Case.** A readiness probe controls whether the Pod receives Service traffic. Liveness checks run independently of the readiness result.
 
-**Incorrect Options:**
+  * **Option C — Different Use Case.** Raising the CPU limit can help if CPU throttling is slowing initialization. The scenario gives no evidence of throttling, and the change leaves the probe schedule in place.
 
-  * **A. Utilize serially generated integer values for row keys.**
+  * **Option D — Technically Possible but Not Best.** A longer `initialDelaySeconds` can prevent early failures when startup time is predictable. It applies the same delay to every launch, including fast ones.
 
-    * Causes hotspots as data is sequentially inserted, overloading specific nodes.
+**Exam Trap**
 
-  * **B. Employ a subset of the MD5 hash of the row contents for row key generation.**
+A readiness probe can keep traffic away during initialization. The startup probe is the one that gates liveness checks.
 
-    * While hashing helps with distribution, it sacrifices human readability.
+**Foundation Concept**
 
-  * **D. Adopt Unix epoch-styled timestamps represented in milliseconds for row key generation.**
+Startup checks whether initialization has finished. Liveness checks whether the container needs a restart. Readiness checks whether the Pod should receive traffic.
 
-    * Leads to hotspots if all writes happen within a similar time frame, and also sacrifices readability.
+**Real-World Connection**
 
-**Example of good rowkey design:**
+A service may take longer to start when it loads an empty cache. A startup probe can allow time for that work while liveness checks can take over as soon as the startup check succeeds.
 
-If you're storing product orders, a row key might look like:
-    
-          1. <region>_<customerID>_<orderID>
+**Memory Hook**
 
-**Relevant Documentation:**
+Startup gates checks. Liveness triggers restarts. Readiness gates traffic.
 
-  * **Bigtable Schema Design:** <https://cloud.google.com/bigtable/docs/schema-design>
+**30-Second Exam Takeaway**
 
-  * **Key Visualizer (for hotspot analysis):** <https://cloud.google.com/bigtable/docs/keyvis-overview>
+When liveness checks fail during variable initialization, add a startup probe with a suitable failure threshold. Once it succeeds, Kubernetes can begin the regular health checks.
+
+**Official References**
+
+  * [**Kubernetes — Configure Liveness, Readiness and Startup Probes.**](https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/)
+
+  * [Google Cloud — Troubleshoot CrashLoopBackOff events in GKE. ](https://docs.cloud.google.com/kubernetes-engine/docs/troubleshooting/crashloopbackoff-events)
+
+  * [Kubernetes — Resource Management for Pods and Containers. ](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/)
 
 ---
 
 ## Question 20
 
-*Domain 4: Integrating Applications with Google Cloud Services*
+*Domain 3: Configuring Cloud-Native Applications for Deployment*
 
-**As you're developing a web application to function on a Google Cloud runtime, with the aim of allowing users to save files to their Drive without domain restrictions, how should you configure authentication for the Google Drive API?**
+You are preparing to release a new container revision through an existing Deployment in a production Google Kubernetes Engine (GKE) cluster. The new container might fail after deployment, so you want to limit the impact on the running application. Which configuration is the best fit?
 
-- [ ] I. Employ an OAuth Client ID along with delegated domain-wide authority.
-- [ ] II. Utilize a service account empowered with delegated domain-wide authority.
-- [ ] IV. Leverage a service account and request the https://www.googleapis.com/auth/drive.file scope to generate a signed JSON Web Token (JWT).
-- [x] III. Opt for an OAuth Client ID and request the https://www.googleapis.com/auth/drive.file scope to acquire an access token for each user.
+- [ ] A. Roll out the revision through the Deployment and set the HorizontalPodAutoscaler’s scale-down policy `value` to `0`.
+- [ ] B. Replace the Deployment with a StatefulSet, then roll out the revision with a PodDisruptionBudget set to `minAvailable: "80%"`.
+- [x] C. Roll out the revision through the Deployment and configure a PodDisruptionBudget with `minAvailable: "80%"`.
+- [ ] D. Replace the Deployment with a StatefulSet, then roll out the revision with the HorizontalPodAutoscaler’s scale-down policy `value` set to `0`.
 
 ### Explanation
 
-Here's why **III is the most suitable approach with explanations on why the others fall short:**
+**Correct Answer**
 
-**III. Opt for an OAuth Client ID and request the**[**https://www.googleapis.com/auth/drive.file**](https://www.googleapis.com/auth/drive.file)**scope to acquire an access token for each user.**
+**C. Roll out the revision through the Deployment and configure a PodDisruptionBudget with**`**minAvailable: "80%"**`**.**
 
-  * **User-Centric Access:** OAuth 2.0 is designed for granting applications access to a user's data on their behalf.
+**Exam Reasoning Explanation**
 
-  * **Fine-Grained Permissions:** The `https://www.googleapis.com/auth/drive.file` scope allows you to control permissions to the level of individual files, which seems appropriate for your web application.
+C is the best of the listed options because it keeps the existing Deployment and uses its native rolling update strategy. The Deployment’s rollout settings control how Pods are replaced. The PodDisruptionBudget separately limits voluntary evictions, such as those requested during a node drain.
 
-  * **Security:** Access tokens enable user-specific access and can be revoked as needed, enhancing security.
+**Key Exam Clues**
 
-**Why other options aren't as ideal:**
+  * **“Existing Deployment”** points to the controller that already manages the application.
 
-  * **I. Employ an OAuth Client ID along with delegated domain-wide authority.**
+  * **“The new container might fail”** makes it important to retain healthy replicas while the new ones start.
 
-    * **Excessive Permissions:** Domain-wide authority gives the app access to _all_ user data within the Google Workspace domain. This is rarely needed and poses a significant security risk if the application is compromised.
+**Why This Is Correct**
 
-  * **II. Utilize a service account empowered with delegated domain-wide authority.**
+A Deployment rolling update gradually scales up the new ReplicaSet and scales down the old one as new Pods become available. Configure the Deployment’s `maxUnavailable` and `maxSurge` to control how much capacity can be lost or added during the rollout. The 80% PodDisruptionBudget applies when Kubernetes evaluates eviction requests.
 
-    * **Identity Mismatch:** Service accounts are best for server-to-server interactions. With user-driven file uploads to Drive, OAuth 2.0 is more aligned.
+**Why the Other Options Are Not the Best Fit**
 
-  * **IV. Leverage a service account and request the**[**https://www.googleapis.com/auth/drive.file**](https://www.googleapis.com/auth/drive.file)**scope to generate a signed JSON Web Token (JWT).**
+  * **Option A — Incorrect.** An HPA scaling policy requires a `value` greater than zero. The HPA manages replica count in response to metrics. The Deployment manages how the revision rolls out.
 
-    * **Complexity:** JWTs with service accounts are generally used for when a separate application needs to act on a user's behalf, adding complexity without offering clear advantage in this scenario.
+  * **Option B — Different Use Case.** A StatefulSet is useful for workloads that need stable Pod identities or per-Pod storage. The scenario gives no reason to change controllers, and the PodDisruptionBudget still applies to evictions.
 
-**Documentation:**
+  * **Option D — Incorrect.** Changing to a StatefulSet adds an unnecessary migration, and the HPA policy still rejects `value: 0`.
 
-  * **OAuth 2.0 for Web Applications:** <https://developers.google.com/identity/protocols/oauth2/web-server>
+**Exam Trap**
 
-  * **Google Drive API Scopes:** <https://developers.google.com/drive/api/v3/about-auth>
+The two availability settings apply to different operations. To require at least 80% availability during a Deployment rollout, set the Deployment’s `maxUnavailable` to `20%`. A PodDisruptionBudget with `minAvailable: "80%"` applies that threshold to voluntary evictions.
+
+**Foundation Concept**
+
+The Deployment replaces Pods during a release. The HPA adjusts the desired replica count. The PodDisruptionBudget constrains voluntary evictions.
+
+**Real-World Connection**
+
+If the cluster has room for an extra Pod, use `maxUnavailable: 0` and `maxSurge: 1` with a readiness probe that checks whether the new Pod can serve requests. Monitor the rollout and revert to the previous revision if the release fails validation.
+
+**Memory Hook**
+
+Deployment settings govern replacements. Disruption budgets govern evictions.
+
+**30-Second Exam Takeaway**
+
+For a risky GKE revision, keep the Deployment and configure its rolling update limits. Use a PodDisruptionBudget to protect the workload during voluntary evictions.
+
+**Official References**
+
+  * [Kubernetes — Deployments. ](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/)
+
+  * [**Kubernetes — Disruptions.**](https://kubernetes.io/docs/concepts/workloads/pods/disruptions/)
+
+  * [Kubernetes — HorizontalPodAutoscaler API reference. ](https://kubernetes.io/docs/reference/kubernetes-api/autoscaling/horizontal-pod-autoscaler-v2/)
+
+  * [Google Cloud — About StatefulSets in GKE. ](https://docs.cloud.google.com/kubernetes-engine/docs/concepts/statefulset)
 
 ---
 
 ## Question 21
 
-*Domain 2: Building and Testing Applications*
+*Domain 3: Configuring Cloud-Native Applications for Deployment*
 
-**To swiftly assess Pub/Sub integration for each new build of a web application that publishes messages to Pub/Sub, how should local testing be configured?**
+Before rolling out a new application version to all production users, you want to test it with selected users based on their device operating system. If the release causes errors, you need to redirect traffic to the stable version quickly. Which deployment and routing configuration should you use?
 
-- [x] II. Use gcloud to install the Pub/Sub emulator, initiating it with a valid Google Project ID. Configure the local application to use the emulator by exporting the PUBSUB_EMULATOR_HOST variable.
-- [ ] I. Enable the Pub/Sub API in the Google Cloud console and configure the local application to call pubsub.googleapis.com.
-- [ ] IV. Install Cloud Code in the integrated development environment (IDE), enable Pub/Sub in the Cloud APIs against a valid Google Project ID, and configure the local application to call pubsub.googleapis.com.
-- [ ] III. Set the Pub/Sub endpoint to the emulator by executing 'gcloud config set api_endpoint_overrides/pubsub https://pubsubemulator.googleapis.com.com/' before starting the application.
+- [ ] A. Deploy both revisions to Cloud Run and direct a share of traffic to the new revision using its revision tag.
+- [ ] B. Deploy both versions to App Engine and split traffic between them by client IP address.
+- [x] C. Deploy both versions to Google Kubernetes Engine (GKE) with Cloud Service Mesh and route requests to the new version based on the HTTP `User-Agent` header.
+- [ ] D. Deploy both versions to Compute Engine and use Cloud Service Mesh to split traffic between them using predefined weights.
 
 ### Explanation
 
-**II. Use gcloud to install the Pub/Sub emulator, initiating it with a valid Google Project ID. Configure the local application to use the emulator by exporting the PUBSUB_EMULATOR_HOST variable.**
+**Correct Answer**
 
-**Explanation:**
+**C. Deploy both versions to Google Kubernetes Engine (GKE) with Cloud Service Mesh and route requests to the new version based on the HTTP**`**User-Agent**`**header.**
 
-  * **Emulator for Local Testing:** The Pub/Sub emulator provides a local environment that mimics the production Pub/Sub service, allowing you to test your integration without interacting with the actual cloud service.
+**Exam Reasoning Explanation**
 
-  * **gcloud for Setup:** gcloud offers a convenient way to manage the installation and initiation of the emulator.
+Entry into the canary group depends on the client’s reported operating system. A header-based rule can send matching requests to the new version and route all other requests to the stable version. Keeping both versions deployed lets you roll back by changing the route.
 
-  * **PUBSUB_EMULATOR_HOST:** This environment variable ensures your local application correctly targets the emulator instead of the production service during development.
+**Key Exam Clues**
 
-**Why Other Options Are Less Ideal:**
+  * **“Based on their device operating system”** calls for matching a client attribute carried in the request.
 
-  * **I. Enable the Pub/Sub API in the Google Cloud console and configure the local application to call pubsub.googleapis.com.** This would connect your local application to the production Pub/Sub service, not ideal for isolated development and testing.
+  * **“Selected users”** calls for a rule that defines which requests qualify for the canary.
 
-  * **III. Set the Pub/Sub endpoint to the emulator by executing 'gcloud config set api_endpoint_overrides/pubsub**[**https://pubsubemulator.googleapis.com.com/**](https://pubsubemulator.googleapis.com.com/)**' before starting the application.** This endpoint is not valid. The emulator runs locally, and you'd use the `PUBSUB_EMULATOR_HOST` to point to it.
+  * **“Redirect traffic to the stable version quickly”** favors a routing change that reuses the running stable version.
 
-  * **IV. Install Cloud Code in the integrated development environment (IDE), enable Pub/Sub in the Cloud APIs against a valid Google Project ID, and configure the local application to call pubsub.googleapis.com.** Cloud Code might provide some tools, but it unnecessarily adds IDE dependencies and, by default, would still connect to the production service.
+**Why This Is Correct**
 
-**Reference:**
+Configure an Istio `VirtualService` at the mesh ingress. Place the `user-agent` match for the target operating system before the default route. Send matching requests to the new version and send the rest to the stable version. If errors appear, remove the canary rule so all incoming requests follow the stable route.
 
-<https://cloud.google.com/pubsub/docs/emulator>
+**Why the Other Options Are Not the Best Fit**
+
+  * **Option A — Technically Possible but Not Best.** A Cloud Run revision tag gives you a direct URL for testing, and Cloud Run can assign a percentage of traffic to that revision. The tag alone provides no operating-system match.
+
+  * **Option B — Different Use Case.** App Engine can split traffic by hashing the client IP address. The resulting group is based on network address, which does not identify the device’s operating system.
+
+  * **Option D — Technically Possible but Not Best.** Weights control the proportion of traffic each version receives. A weight-only rule distributes requests without selecting an operating-system group.
+
+**Exam Trap**
+
+A **match condition** determines which requests qualify for a route. A **weight** determines how qualifying traffic is divided among that route’s destinations.
+
+**Foundation Concept**
+
+A canary rollout keeps the stable version available while a limited group tries the new version. Routing rules control exposure and give operators a way to restore traffic to the stable version.
+
+**Real-World Connection**
+
+Route requests whose `User-Agent` reports Android to the canary and keep the stable version as the default. If error rates rise for the canary, remove the Android routing rule.
+
+**Memory Hook**
+
+Match the header to select the group. Restore the stable route to roll back.
+
+**30-Second Exam Takeaway**
+
+When a canary must target users by a request attribute, use a routing match for that attribute. Keep the stable version running so you can roll back by updating the route.
+
+**Official References**
+
+  * [Google Cloud — Cloud Service Mesh canary deployments. ](https://docs.cloud.google.com/service-mesh/docs/tutorials/canary-deployment)
+
+  * [Istio — VirtualService routing and HTTP header matching. ](https://istio.io/latest/docs/reference/config/networking/virtual-service/)
+
+  * [Google Cloud — Cloud Run rollbacks, gradual rollouts, and traffic migration. ](https://docs.cloud.google.com/run/docs/rollouts-rollbacks-traffic-migration)
+
+  * [Google Cloud — Splitting traffic in App Engine. ](https://docs.cloud.google.com/appengine/docs/standard/splitting-traffic)
 
 ---
 
 ## Question 22
 
-*Domain 3: Configuring and Deploying Applications*
+*Domain 1: Designing Highly Scalable, Secure, and Reliable Cloud-Native Applications*
 
-**While testing your ecommerce web application, which employs Cloud Run and Memorystore for Redis, you encounter a 502 Bad Gateway error in the browser. Upon investigation, you discover that the application is failing to connect to Memorystore. What is the probable cause of this error?**
+Your team is building the backend for a payroll application’s interactive voice response (IVR) system. Each caller has a unique IVR session, and the IVR system keeps a dedicated gRPC connection to the backend for that session. If the connection drops, the IVR system reconnects, adding a small delay to the call.
 
-- [ ] III. The firewall rule permitting a connection between Cloud Run and Memorystore was inadvertently removed during an infrastructure update by the DevOps team.
-- [ ] IV. You configured your application to utilize a Serverless VPC Access connector on a different subnet in a distinct region than your Cloud Run service.
-- [ ] I. Your Memorystore for Redis instance was deployed without a public IP address.
-- [x] II. You configured your Serverless VPC Access connector in a different region than your Cloud Run service.
+Calls last between 1 and 30 minutes and occur mostly during business hours. Volume spikes around known dates, such as paydays, and when major payroll changes occur. Where should you deploy the backend to minimize cost, implementation effort, and operational overhead?
+
+- [ ] A. Run the backend on Compute Engine virtual machines.
+- [ ] B. Deploy the backend to a Google Kubernetes Engine (GKE) Standard cluster.
+- [x] C. Deploy the backend as a Cloud Run service.
+- [ ] D. Implement the backend as a Cloud Run function.
 
 ### Explanation
 
-Correct answer
+**Correct Answer**
 
-**II. You configured your Serverless VPC Access connector in a different region than your Cloud Run service.**
+**C. Deploy the backend as a Cloud Run service.**
 
-I is not correct because Cloud Run connects to Memorystore via the Serverless VPC Connector. Connections are over private networks. Public addresses are not required.  
-II is correct. All of the components must be in the same region.  
-III is not correct because for connectivity between Cloud Run and Memorystore all that is required is a Serverless VPC Access connector.  
-IV is not correct. The Serverless VPC Connector is configured with a non-overlapping subnet that is not associated with the VPC.  
-  
-**References:**
+**Exam Reasoning Explanation**
 
-[https://cloud.google.com/memorystore/docs/redis/redis-overview#connecting](%0d https:/cloud.google.com/memorystore/docs/redis/redis-overview#connecting)
+The backend needs to run a gRPC server, support calls lasting up to 30 minutes, and scale with uneven demand. Cloud Run provides managed container hosting with gRPC support, a configurable request timeout, and autoscaling.
 
-[https://cloud.google.com/memorystore/docs/redis/connect-redis-instance-cloud-run](%0d https:/cloud.google.com/memorystore/docs/redis/connect-redis-instance-cloud-run%0d)
+**Key Exam Clues**
 
-[https://cloud.google.com/vpc/docs/configure-serverless-vpc-access#creating_a_connector](%0d https:/cloud.google.com/vpc/docs/configure-serverless-vpc-access#creating_a_connector)
+  * **“Dedicated gRPC connection”** points to a platform that can host the backend’s gRPC server.
 
-**⚠️ Note:** Cloud Run can now also use Direct VPC egress instead of a connector; the same-region rule applies there too (the subnet must be in the Cloud Run service's region).
+  * **“Between 1 and 30 minutes”** means a stream that stays open for the whole call needs a timeout beyond Cloud Run’s five-minute default.
+
+  * **“Mostly during business hours”** and **“Volume spikes”** favor capacity that grows under load and can scale to zero when idle.
+
+  * **“Reconnects”** means the IVR system can tolerate occasional connection interruptions.
+
+**Why This Is Correct**
+
+Cloud Run supports unary and streaming gRPC. If a gRPC stream stays open for the entire call, enable end-to-end HTTP/2 and configure a request timeout above 30 minutes. Cloud Run allows up to 60 minutes. It can add instances as concurrent requests rise and scale to zero when idle if no minimum instances are configured.
+
+**Why the Other Options Are Not the Best Fit**
+
+  * **Option A — Technically Possible but Not Best.** Compute Engine can host the gRPC server. The team would also need to manage VM images, scaling, and traffic distribution.
+
+  * **Option B — Technically Possible but Not Best.** GKE Standard can run and scale the backend. It adds cluster and node pool configuration to a workload that Cloud Run can host directly.
+
+  * **Option D — Different Use Case.** Cloud Run functions use a function entry point for HTTP requests or CloudEvents. The backend needs to run its own gRPC server, which fits the Cloud Run service deployment model.
+
+**Exam Trap**
+
+A gRPC channel can carry multiple RPCs. Cloud Run’s request timeout applies to an individual RPC, so it matters when one stream stays open for the duration of the call.
+
+**Foundation Concept**
+
+Cloud Run scales based in part on concurrent requests. A long-running gRPC stream occupies request capacity while it is active, so concurrent calls matter when sizing the service.
+
+**Real-World Connection**
+
+Load-test with payroll-day concurrency and 30-minute calls. Verify that an interrupted call can resume using its IVR session ID even if the reconnect reaches a different backend instance.
+
+**Memory Hook**
+
+For long gRPC calls on Cloud Run, check HTTP/2, timeout, and concurrency.
+
+**30-Second Exam Takeaway**
+
+Choose a Cloud Run service for a gRPC backend with bursty traffic and low infrastructure overhead. For streaming RPCs, enable HTTP/2 and set the request timeout to cover the longest expected stream.
+
+**Official References**
+
+  * [Google Cloud — Using gRPC with Cloud Run. ](https://docs.cloud.google.com/run/docs/triggering/grpc)
+
+  * [Google Cloud — Configure request timeout for Cloud Run services. ](https://docs.cloud.google.com/run/docs/configuring/request-timeout)
+
+  * [Google Cloud — About instance autoscaling in Cloud Run services. ](https://docs.cloud.google.com/run/docs/about-instance-autoscaling)
+
+  * [Google Cloud — Write Cloud Run functions. ](https://docs.cloud.google.com/run/docs/write-functions)
 
 ---
 
 ## Question 23
 
-*Domain 3: Configuring and Deploying Applications*
+*Domain 1: Designing Highly Scalable, Secure, and Reliable Cloud-Native Applications*
 
-**You're deploying an application to a Compute Engine virtual machine instance equipped with the Ops Agent (which replaces the legacy Monitoring agent). The application, a Unix process, needs monitoring to alert if it hasn't run for at least 5 minutes. However, you can't modify the application to generate metrics or logs. Which alert condition is most appropriate for this scenario?**
+You are developing an application on Google Cloud that uses an existing MySQL schema. You expect a high volume of reads and writes, and the database will need regular backups and ongoing capacity planning. Your team can handle routine configuration and monitoring but has limited time for database administration. How should you host the database?
 
-- [x] II. Configure process health monitoring to detect any issues with the Unix process.
-- [ ] III. Utilize metric absence detection to alert when the Unix process hasn't been active for the specified duration.
-- [ ] I. Set up an uptime check to monitor the availability of the virtual machine instance.
-- [ ] IV. Establish a metric threshold to trigger an alert when the Unix process activity falls below the defined threshold.
+- [ ] A. Provision a Firestore database and import the application data into it.
+- [ ] B. Provision a Spanner database and import the existing MySQL schema into it.
+- [x] C. Provision a Cloud SQL for MySQL instance and import the existing MySQL schema into it.
+- [ ] D. Deploy MySQL on Compute Engine from Google Cloud Marketplace and import the schema with a MySQL client.
+- [ ] E. Provision a Bigtable instance and import the application data into it.
 
 ### Explanation
 
-**Correct Option:**
+**Correct Answer**
 
-  * **II. Configure process health monitoring to detect any issues with the Unix process.**
+**C. Provision a Cloud SQL for MySQL instance and import the existing MySQL schema into it.**
 
-**Justification:**
+**Exam Reasoning Explanation**
 
-  * **Built for this case:** A process-health condition counts the processes on the VM that match a name or command line and alerts when the count drops below a value (here, fewer than 1 for 5 minutes). The agent collects the process data itself, so the application doesn't need to emit any metrics or logs.
+The existing schema calls for a MySQL-compatible engine. The team’s limited capacity for administration favors a managed service. Cloud SQL for MySQL meets both requirements and lets the team select and adjust instance capacity as demand grows.
 
-  * This is also the answer Google gives for this scenario in its sample questions, and the bank keys it the same way in (Exam 5 · Q47).
+**Key Exam Clues**
 
-**Incorrect Options:**
+  * **“Existing MySQL schema”** favors a managed MySQL engine that can import compatible SQL definitions.
 
-  * **I. Uptime check:** It probes the VM or an endpoint from outside. The VM can be up while the process is not running, and a process that serves no endpoint can't be checked this way.
+  * **“Regular backups”** points to a service with automated backup support.
 
-  * **III. Metric absence:** It fires when a time series stops arriving. The application emits no metrics of its own, and the VM's system metrics (CPU, memory) keep arriving whether or not the process runs, so there's no series whose absence reliably means "the process stopped".
+  * **“Ongoing capacity planning”** and **“limited time for database administration”** distinguish the work the team can own from the maintenance it wants Google Cloud to handle.
 
-  * **IV. Metric threshold:** There's no metric for this process's activity to put a threshold on, and thresholds on system-wide CPU or memory would fire on normal load changes.
+**Why This Is Correct**
 
-**References:**
+Cloud SQL for MySQL can import the schema from a compatible SQL dump. Google Cloud handles infrastructure maintenance and database patching, and Cloud SQL supports scheduled backups. The team remains responsible for choosing the instance size, configuring backup settings, and monitoring performance and growth.
 
-<https://cloud.google.com/monitoring/alerts/types-of-conditions>
+**Why the Other Options Are Not the Best Fit**
+
+  * **Option A — Different Use Case.** Firestore is a managed document database. Moving the application to Firestore would require remodeling the data into documents and collections and changing how the application queries it.
+
+  * **Option B — Technically Possible but Not Best.** Spanner supports relational workloads at scale, but a MySQL schema needs conversion to a Spanner schema. That adds migration work beyond importing a compatible MySQL dump.
+
+  * **Option D — Technically Possible but Not Best.** A Marketplace deployment can provision MySQL on a VM and preserve the schema. The team would still manage the VM and database, including patching and backup operations.
+
+  * **Option E — Different Use Case.** Bigtable supports high-throughput access using row keys and column families. Adopting it would require redesigning the MySQL schema and the application’s data access patterns.
+
+**Exam Trap**
+
+High read and write volume matters for sizing. The first selection criterion here is compatibility with the existing MySQL schema.
+
+**Foundation Concept**
+
+With managed MySQL, the team still owns workload decisions such as instance sizing and query tuning. The provider handles infrastructure and engine maintenance.
+
+**Real-World Connection**
+
+Import the schema into a Cloud SQL test instance and run a representative mix of reads and writes. Use the observed latency and resource utilization to choose the initial production capacity.
+
+**Memory Hook**
+
+Match the database engine first. Size it for the workload second.
+
+**30-Second Exam Takeaway**
+
+Choose Cloud SQL for MySQL when an application needs to preserve its MySQL schema and reduce database maintenance. Verify capacity under representative load and configure backups for the application’s recovery needs.
+
+**Official References**
+
+  * [Google Cloud — MySQL hosting options on Google Cloud. ](https://docs.cloud.google.com/compute/docs/instances/mysql/discover-mysql)
+
+  * [Google Cloud — Export and import using SQL dump files. ](https://docs.cloud.google.com/sql/docs/mysql/import-export/import-export-sql)
+
+  * [Google Cloud — Spanner migration tool for MySQL schema migration. ](https://docs.cloud.google.com/spanner/docs/use-smt-migrate-mysql-schema)
+
+  * [Google Cloud — Relational and non-relational database options. ](https://cloud.google.com/products/databases)
 
 ---
 
 ## Question 24
 
-*Domain 4: Integrating Applications with Google Cloud Services*
+*Domain 1: Designing Highly Scalable, Secure, and Reliable Cloud-Native Applications*
 
-**In order to conduct near real-time analysis of audit activity logs captured in Cloud Logging, with multiple processes performing different types of analysis on the logging data, what approach should you adopt?**
+Your ecommerce application runs behind a global external Application Load Balancer. You want to run a randomized A/B test to measure how a new product recommendation algorithm affects sales. How should you route live traffic during the experiment?
 
-- [ ] A. Develop an application to directly read the logs from the Cloud Logging API.
-- [x] B. Configure a Cloud Logging sink to Pub/Sub, and retrieve the logs from a Pub/Sub topic.
-- [ ] C. Implement a Cloud Function endpoint to directly read from the Cloud Logging API and transfer the logs to Dataproc.
-- [ ] D. Establish a Cloud Logging sink to Cloud Storage and retrieve the logs from a Cloud Storage bucket.
+- [ ] A. Duplicate incoming requests to the application version that runs the new algorithm.
+- [ ] B. Route requests to the two application versions based on HTTP header values.
+- [ ] C. Turn on the feature flag for the new algorithm on one application instance.
+- [x] D. Assign traffic weights to the backend services that run the current and new application versions.
 
 ### Explanation
 
-The most appropriate approach to conduct near real-time analysis of audit activity logs captured in Cloud Logging, with multiple processes performing different types of analysis on the logging data, is:
+**Correct Answer**
 
-**B. Configure a Cloud Logging sink to Pub/Sub, and retrieve the logs from a Pub/Sub topic.**
+**D. Assign traffic weights to the backend services that run the current and new application versions.**
 
-Explanation:
+**Exam Reasoning Explanation**
 
-Option B involves configuring a Cloud Logging sink to export the logs to a Pub/Sub topic. This approach decouples the processing of logs from the logging infrastructure and allows multiple processes to subscribe to the Pub/Sub topic and perform different types of analysis on the logs in near real-time. Pub/Sub provides reliable message delivery and scales automatically to accommodate varying message throughput, making it suitable for handling large volumes of logs.
+The experiment needs shoppers to see both versions across live traffic so their purchasing behavior can be compared. Weighted traffic splitting gives each backend version a configured share of matching traffic and serves the selected version’s response to the shopper.
 
-Option A suggests developing an application to directly read the logs from the Cloud Logging API. While this approach is feasible, it requires managing the infrastructure for log retrieval and may not be as scalable or fault-tolerant as using Pub/Sub.
+**Key Exam Clues**
 
-Option C proposes implementing a Cloud Function endpoint to directly read from the Cloud Logging API and transfer the logs to Dataproc. While Cloud Functions can be used for log processing, transferring logs directly to Dataproc may introduce additional complexity and may not be the most efficient approach for real-time analysis.
+  * **“Randomized A/B test”** calls for allocating traffic between a control and a treatment.
 
-Option D suggests establishing a Cloud Logging sink to Cloud Storage and retrieving the logs from a Cloud Storage bucket. While Cloud Storage can be used to store logs for archival purposes, retrieving logs from Cloud Storage may not provide the near real-time processing capabilities required for real-time analysis.
+  * **“Affects sales”** requires shoppers to see the recommendations served by their assigned version.
 
-Therefore, option B is the most suitable approach for conducting near real-time analysis of audit activity logs captured in Cloud Logging with multiple processes performing different types of analysis.
+**Why This Is Correct**
 
-**Documentation:**
+Configure `weightedBackendServices` in the load balancer’s URL map. Point one backend service to the current version and the other to the new version. Each backend’s target share is its weight divided by the sum of both weights. Equal weights target an even traffic split.
 
-  * Exporting Logs with Sinks: <https://cloud.google.com/logging/docs/export/configure_export#configuring-log-sinks>
+**Why the Other Options Are Not the Best Fit**
+
+  * **Option A — Different Use Case.** Mirroring sends a copy of a request to the new version. The shopper sees the response from the primary backend, so the mirrored recommendations cannot influence that shopper’s purchase.
+
+  * **Option B — Technically Possible but Not Best.** Header-based routing can send requests to a version after another component assigns an experiment group. A header match alone routes by an existing value and provides no random assignment.
+
+  * **Option C — Technically Possible but Not Best.** An instance-level flag exposes the feature to traffic that happens to reach that instance. It gives you no explicit control over the share of traffic assigned to each version.
+
+**Exam Trap**
+
+Both splitting and mirroring send production traffic to the new version. Splitting lets that version’s response reach shoppers, which is necessary to measure its effect on sales.
+
+**Foundation Concept**
+
+A URL map’s route rules determine which requests match. Backend weights determine how matching traffic is distributed across versions.
+
+**Real-World Connection**
+
+Record which recommendation variant each shopper saw and use that data to compare purchase conversion. If the experiment spans several requests, preserve the shopper’s assignment so the same person sees a consistent variant.
+
+**Memory Hook**
+
+Weights divide live traffic. Mirroring copies it.
+
+**30-Second Exam Takeaway**
+
+Use weighted backend routing when customers need to see different versions in a controlled traffic split. Use mirroring when you want to observe how a new backend handles live requests while shoppers continue to see the primary backend’s response.
+
+**Official References**
+
+  * [Google Cloud — Traffic management overview for global external Application Load Balancers. ](https://docs.cloud.google.com/load-balancing/docs/https/traffic-management-global)
+
+  * [Google Cloud — Set up traffic management for global external Application Load Balancers. ](https://docs.cloud.google.com/load-balancing/docs/https/setting-up-global-traffic-mgmt)
+
+  * [**Google Cloud — URL maps REST reference.**](https://docs.cloud.google.com/compute/docs/reference/rest/v1/urlMaps)
 
 ---
 
 ## Question 25
 
-*Domain 3: Configuring and Deploying Applications*
+*Domain 1: Designing Highly Scalable, Secure, and Reliable Cloud-Native Applications*
 
-**How can you streamline the management effort required to transition from decomposing a monolithic application into microservices, especially when dealing with multiple instances that require read and write access to a configuration file stored on a shared file system, without necessitating the rewriting of the application code?**
+A web application uploads logs daily to a Cloud Storage bucket. Authorized users frequently review logs from the first 14 days for critical events. After that, an external auditor reviews the logs once a year. The logs must be retained for at least seven years. Which two actions meet the retention requirement and minimize storage costs? **(Choose two.)**
 
-- [ ] II. Opt for a new persistent disk, configuring it as a shared PersistentVolume to fulfill the shared file system requirement.
-- [ ] IV. Introduce a new ConfigMap along with volumeMount to efficiently store and access the contents of the configuration file.
-- [x] III. Deploy a new Filestore instance and link the volume as an NFS PersistentVolume for seamless access to the configuration file.
-- [ ] I. Utilize a Cloud Storage bucket, establishing it as a mounted resource within the container using FUSE.
+- [ ] A. Issue JSON Web Tokens (JWTs) to users who need to read logs stored in Coldline.
+- [x] B. Configure an Object Lifecycle Management rule to transition log objects to Coldline after their first 14 days.
+- [ ] C. Configure an Object Lifecycle Management rule to transition log objects to Nearline after their first 14 days.
+- [ ] D. Run a scheduled job that changes the storage class of log objects to Coldline after their first 14 days.
+- [x] E. Set a bucket retention policy of at least seven years and lock it with Bucket Lock.
 
 ### Explanation
 
-**The recommended approach is:**
+**Correct Answer**
 
-**III. Deploy a new Filestore instance and link the volume as an NFS PersistentVolume for seamless access to the configuration file.**
+**B. Configure an Object Lifecycle Management rule to transition log objects to Coldline after their first 14 days.**
 
-**Justification:**
+**E. Set a bucket retention policy of at least seven years and lock it with Bucket Lock.**
 
-  * **Shared File System:** Filestore offers a managed NFS service, creating a shared file system accessible by multiple container instances, perfectly suited for your scenario. (<https://cloud.google.com/filestore/docs/overview>)
+**Exam Reasoning Explanation**
 
-  * **Performance and Scalability:** NFS offers better performance and can scale efficiently for multiple concurrent file accesses compared to FUSE-based workarounds on Cloud Storage. (<https://www.linuxtechi.com/configure-nfs-persistent-volume-kubernetes/>)
+The requirements call for two controls. An age-based lifecycle rule reduces storage costs after frequent review ends. A locked retention policy enforces the minimum time the logs must be kept.
 
-  * **No Code Changes:** This approach avoids the need to rewrite application code, minimizing the transition effort.
+**Key Exam Clues**
 
-**Considerations:**
+  * **“First 14 days”** sets the age threshold for the storage-class transition.
 
-  * **Cost:** While convenient, Filestore can be more expensive than object storage solutions. Evaluate your budget and expected usage patterns.
+  * **“Once a year”** favors Coldline over Nearline among the listed classes.
 
-  * **Management Overhead:** Introducing a new service like Filestore adds a small layer of additional management complexity.
+  * **“At least seven years”** requires a retention policy that prevents early deletion or replacement.
 
-**Why Other Options Are Less Ideal:**
+**Why This Is Correct**
 
-  * **I. Utilize a Cloud Storage bucket, establishing it as a mounted resource within the container using FUSE.**
+  * **Option B:** Use the `SetStorageClass` lifecycle action with an `age` condition of 14 days. Cloud Storage applies the transition automatically when objects become eligible. Coldline trades higher access charges for lower at-rest storage costs, which fits the annual review pattern.
 
-    * **Performance Limitations:** FUSE-based mounts on Cloud Storage can introduce performance overhead and latency, especially with frequent reads and writes compared to native file systems like NFS. (<https://cloud.google.com/storage/docs/gcs-fuse>)
+  * **Option E:** The retention policy prevents objects from being deleted or replaced before they reach the required age. Bucket Lock makes that minimum permanent by preventing the policy from being shortened or removed.
 
-  * **II. Opt for a new persistent disk, configuring it as a shared PersistentVolume to fulfill the shared file system requirement.**
+**Why the Other Options Are Not the Best Fit**
 
-    * **Complexity and Single Point of Failure:** Shared PersistentVolumes often involve complex setups like ReadWriteMany volumes in Kubernetes. Additionally, a single disk failure would impact all instances accessing the configuration file. (<https://www.shebanglabs.io/how-to-set-up-read-write-many-rwx-persistent-volumes-with-nfs-on-kubernetes/>)
+  * **Option A — Different Use Case.** A JWT can participate in authentication, but issuing one alone grants no permission to read the logs and addresses neither storage cost nor retention. Cloud Storage access can be granted through IAM.
 
-  * **IV. Introduce a new ConfigMap along with volumeMount to efficiently store and access the contents of the configuration file.**
+  * **Option C — Technically Possible but Not Best.** Nearline supports automatic transitions, but it has higher at-rest storage costs than Coldline. The annual review pattern favors Coldline’s lower storage rate.
 
-    * **Limited Use Case:** ConfigMaps are well-suited for storing configuration data within a Kubernetes cluster, but they are not designed for concurrent modification by multiple containers, which is a key requirement for your shared configuration file. (<https://kubernetes.io/docs/concepts/configuration/configmap/>)
+  * **Option D — Technically Possible but Not Best.** A scheduled job can perform the transition, but it requires custom code and ongoing maintenance. Cloud Storage can apply the same age-based rule directly.
+
+**Exam Trap**
+
+The 14-day threshold determines when the **storage class changes**. The seven-year threshold determines when the object becomes **eligible for deletion**. A class transition can happen while the retention policy remains in effect.
+
+**Foundation Concept**
+
+Object Lifecycle Management controls how Cloud Storage handles objects as they age. A retention policy controls how long each object must be kept. Locking the policy is irreversible.
+
+**Real-World Connection**
+
+Upload new log files as Standard storage for frequent review, transition them to Coldline after two weeks, and grant the auditor read access to the logs needed for the annual review.
+
+**Memory Hook**
+
+Lifecycle rules move objects between classes. Retention policies keep them.
+
+**30-Second Exam Takeaway**
+
+Use an age-based lifecycle rule when access becomes infrequent, and use a locked bucket retention policy when the minimum retention period must be enforced. Evaluate access permissions separately.
+
+**Official References**
+
+  * [Google Cloud — Bucket Lock and retention policies. ](https://docs.cloud.google.com/storage/docs/bucket-lock)
+
+  * [Google Cloud — Object Lifecycle Management. ](https://docs.cloud.google.com/storage/docs/lifecycle)
+
+  * [**Google Cloud — Cloud Storage classes.**](https://docs.cloud.google.com/storage/docs/storage-classes)
+
+  * [**Google Cloud — Identity and Access Management for Cloud Storage.**](https://docs.cloud.google.com/storage/docs/access-control/iam)
 
 ---
 
 ## Question 26
 
-*Domain 4: Integrating Applications with Google Cloud Services*
+*Domain 2: Building and Testing Applications*
 
-**In the context of an application monitoring numerous stock prices, how should the Pub/Sub subscription be configured to manage a high volume of messages and update the current stock price in a single large in-memory database, considering each message includes the stock symbol, price, and timestamp?**
+Your team is developing a Cloud Run function that responds to Cloud Storage events. You want to shorten the edit-and-test cycle while verifying how the function handles those events. Which approach follows Google Cloud’s recommended practices?
 
-- [x] IV. Establish a pull subscription with both ordering and exactly-once delivery disabled.
-- [ ] II. Create a push subscription with both ordering and exactly-once delivery disabled.
-- [ ] I. Set up a pull subscription with exactly-once delivery enabled.
-- [ ] III. Configure a push subscription with exactly-once delivery enabled.
+- [x] A. Install the Functions Framework and run a local copy of the function. Edit the copy and use `curl` to send mock Cloud Storage events to it.
+- [ ] B. Duplicate the function in the Google Cloud console and edit the copy in the source editor. Update the web application to invoke the copy and test it in production.
+- [ ] C. Create a second function that reacts to Cloud Audit Logs for the original function’s `cloudfunctions.functions.sourceCodeSet` operation. Send mock requests to the second function to evaluate its behavior.
+- [ ] D. Duplicate the function and rewrite the copy as an HTTP-triggered function. Edit the copy and send mock requests to its HTTP endpoint.
 
 ### Explanation
 
-**IV. Establish a pull subscription with both ordering and exactly-once delivery disabled.**
+**Correct Answer**
 
-Here's why:
+**A. Install the Functions Framework and run a local copy of the function. Edit the copy and use**`**curl**`**to send mock Cloud Storage events to it.**
 
-  * **Pull for high volume:** A single large in-memory database is updated by subscribers that pull (ideally with StreamingPull) at their own pace. Pull subscriptions give the highest throughput and let the consumer control flow; push subscriptions are less suited to very large volumes.
+**Exam Reasoning Explanation**
 
-  * **The timestamp makes ordering unnecessary:** Each message carries the stock symbol, price and timestamp, so the subscriber can simply keep the price with the newest timestamp for each symbol and ignore older ones. Ordering keys would only add latency and limit throughput.
+The behavior under test is how the function processes a Cloud Storage event. The Functions Framework runs the same event handler locally, so you can edit the code and replay representative events without a cloud deployment for every change.
 
-  * **Duplicates are harmless:** Writing the same price for the same symbol and timestamp twice gives the same result (the update is idempotent), so exactly-once delivery isn't needed. Exactly-once delivery also adds significant publish-to-subscribe latency.
+**Key Exam Clues**
 
-**Why the other options are wrong:**
+  * **“Responds to Cloud Storage events”** identifies the event format the test should preserve.
 
-  * **I. Pull with exactly-once enabled:** Works, but pays the extra latency and throughput cost of exactly-once delivery for no benefit, since duplicate updates are idempotent.
+  * **“Shorten the edit-and-test cycle”** favors running the function locally and reusing mock inputs.
 
-  * **II. Push with both disabled:** Push subscriptions are less suited to very high message volumes than pull, and the endpoint must absorb whatever rate Pub/Sub pushes.
+  * **“Verify how the function handles those events”** points to testing the existing handler signature.
 
-  * **III. Push with exactly-once enabled:** Not possible. Exactly-once delivery is supported only on pull subscriptions (including StreamingPull); push and export subscriptions don't support it.
+**Why This Is Correct**
 
-**References:**
+Start the local Functions Framework with the function’s entry point and CloudEvent signature. Use `curl` to send a representative event to the local endpoint. For an object upload, use the event type `google.cloud.storage.object.v1.finalized` and include the bucket and object details in the payload.
 
-<https://cloud.google.com/pubsub/docs/exactly-once-delivery>
+**Why the Other Options Are Not the Best Fit**
 
-<https://cloud.google.com/pubsub/docs/subscriber>
+  * **Option B — Technically Possible but Not Best.** The console can edit and redeploy a function, but this workflow requires cloud deployments and a production application change for testing.
+
+  * **Option C — Incorrect.** `cloudfunctions.functions.sourceCodeSet` is an IAM permission associated with source-code administration. The audit activity it relates to describes changes to a function, which is a different input from a Cloud Storage object event.
+
+  * **Option D — Technically Possible but Not Best.** An HTTP-triggered copy can accept mock requests, but rewriting the handler changes the interface the team needs to test.
+
+**Exam Trap**
+
+`curl` sends HTTP requests, and HTTP can carry a CloudEvent. The Functions Framework can decode that event and pass it to the original event handler.
+
+**Foundation Concept**
+
+Local testing verifies how the handler processes an event. A deployed integration test verifies that Cloud Storage and Eventarc deliver the event with the expected permissions and configuration.
+
+**Real-World Connection**
+
+Keep sample events for a valid upload and an unexpected object name. Replay both locally after each change and check that the function processes the expected object and handles the other case correctly.
+
+**Memory Hook**
+
+Keep the event handler. Replay the event locally.
+
+**30-Second Exam Takeaway**
+
+For rapid iteration on a Cloud Storage-triggered function, run its existing CloudEvent handler locally with the Functions Framework and send representative CloudEvents with `curl`.
+
+**Official References**
+
+  * [Google Cloud — Local functions development. ](https://docs.cloud.google.com/run/docs/local-dev-functions)
+
+  * [Google Cloud — Cloud Run function triggers. ](https://docs.cloud.google.com/run/docs/function-triggers)
+
+  * [Google Cloud — Cloud Run functions audit logging. ](https://docs.cloud.google.com/functions/docs/monitoring/audit-logging)
+
+  * [Google Cloud — Deploy and edit a Cloud Run function using the console. ](https://docs.cloud.google.com/run/docs/quickstarts/functions/deploy-functions-console)
 
 ---
 
 ## Question 27
 
-*Domain 4: Integrating Applications with Google Cloud Services*
+*Domain 3: Configuring Cloud-Native Applications for Deployment*
 
-**As part of an e-commerce company, you are designing a new Orders API to be hosted via Apigee. You created two environments in Apigee, orders-test and orders-prod, and plan to use unique URLs, test.lnk-42.com/api/v1/orders and lnk-42.com/api/v1/orders, for each environment. How can you ensure that each environment is only accessible via its designated URL?**
+Your organization uses Cloud Deploy to release a web application to three Google Kubernetes Engine (GKE) clusters in order: Dev, Test, and Prod. When a release rolls out successfully to Dev, it should be promoted automatically to Test. Which configuration follows Google Cloud’s recommended approach?
 
-- [x] D. 1. Attach orders-test to the test environment group and orders-prod to the production environment group.  
-  2\. Add each hostname to the relevant environment group.
-- [ ] A. 1. Attach orders-test and orders-prod to the orders environment group.  
-  2\. Add each hostname to the respective environment.
-- [ ] C. 1. Attach orders-test to the test environment group and orders-prod to the production environment group.  
-  2\. Add each hostname to the appropriate environment.
-- [ ] B. 1. Attach orders-test and orders-prod to the orders environment group.  
-  2\. Add each hostname to the orders environment group.
+- [ ] A. Trigger a Cloud Build pipeline on successful build notifications from `cloud-builds` and use the `gke-deploy` builder to deploy directly to Test.
+- [ ] B. Trigger a Cloud Build pipeline on successful Dev rollout notifications from `clouddeploy-operations` and have the pipeline promote the release to Test.
+- [ ] C. Trigger a Cloud Run function on successful build notifications from `cloud-builds` and have it call the Cloud Deploy API to promote the release to Test.
+- [x] D. Add a Cloud Deploy `Automation` resource that selects Dev and uses a `promoteReleaseRule` to promote the release to Test.
 
 ### Explanation
 
-The correct answer is **D.**
+**Correct Answer**
 
-  1. **Attach**`**orders-test**`**to the test environment group and**`**orders-prod**`**to the production environment group.**
+**D. Add a Cloud Deploy**`**Automation**`**resource that selects Dev and uses a**`**promoteReleaseRule**`**to promote the release to Test.**
 
-  2. **Add each hostname to the relevant environment group.**
+**Exam Reasoning Explanation**
 
-Explanation:
+The event that should trigger promotion is a successful **Dev rollout**. Cloud Deploy already tracks that result and can use it to promote the same release to Test.
 
-In **Apigee** , environment groups allow you to manage hostnames and route traffic based on environments. To ensure that each environment (`orders-test` and `orders-prod`) is only accessible via its designated URL, you need to:
+**Key Exam Clues**
 
-  1. **Attach**`**orders-test**`**to the test environment group** and `orders-prod` to the production environment group.** This setup isolates the environments by their groups, so test environments and production environments don’t overlap in URL accessibility.
+  * **“Uses Cloud Deploy”** identifies the service that already manages the release and its progression.
 
-  2. **Add each hostname to the relevant environment group** (e.g., `test.lnk-42.com` to the test environment group and `lnk-42.com` to the production environment group). By adding each hostname to its specific environment group, you ensure that each URL points only to the corresponding environment.
+  * **“Rolls out successfully to Dev”** makes rollout success the prerequisite.
 
-Justifications for Incorrect Options:
+  * **“Promoted automatically to Test”** calls for a release promotion rule scoped to that transition.
 
-  * **Option A: Attach both**`**orders-test**`**and**`**orders-prod**`**to the orders environment group**  
-Attaching both environments to a single environment group would make both URLs accessible within the same group, which would not isolate them as intended.
+**Why This Is Correct**
 
-  * **Option B: Add each hostname to the**`**orders**`**environment group**  
-Like Option A, using a single environment group does not separate access to test and production URLs, allowing possible cross-access between environments.
+Create an `Automation` resource for the delivery pipeline. Select Dev as the source target and set `destinationTargetId` to the Test target ID. After the Dev rollout succeeds, Cloud Deploy uses the configured automation service account to create a Test rollout for the same release.
 
-  * **Option C: Attach**`**orders-test**`**to the test environment group and**`**orders-prod**`**to the production environment group, then add each hostname to the appropriate environment**  
-Adding hostnames directly to environments, instead of environment groups, will not configure host-based access control correctly, as hostname bindings must be set at the environment group level.
+**Why the Other Options Are Not the Best Fit**
 
-**Relevant Documentation:**
+  * **Option A — Different Use Case.** The `gke-deploy` builder can deploy to GKE directly. This workflow bypasses the Cloud Deploy promotion and uses build success as its trigger.
 
-For more on Apigee environment groups and hostnames, refer to:
+  * **Option B — Technically Possible but Not Best.** `clouddeploy-operations` provides the right rollout event. A Cloud Build subscriber adds a separate workflow for a transition that Cloud Deploy can already automate.
 
-  * [Apigee Environment Groups](https://cloud.google.com/apigee/docs/api-platform/fundamentals/environmentgroups-working-with)
+  * **Option C — Incorrect.** The function can call the Cloud Deploy API, but `cloud-builds` reports build status. A successful build does not establish that the release rolled out successfully to Dev.
+
+**Exam Trap**
+
+The revised item includes Cloud Deploy’s native promotion rule as the current best answer. A Pub/Sub-driven workflow is useful when an external check must run between stages. This scenario requires only a successful Dev rollout.
+
+**Foundation Concept**
+
+A **release** is the version being promoted. A **rollout** is the deployment of that release to a specific target. Promotion creates a rollout for the same release in the destination target.
+
+**Real-World Connection**
+
+Automate Dev-to-Test promotion and keep Prod behind its own approval policy. Selecting Dev as the source scopes the automation to the intended transition.
+
+**Memory Hook**
+
+Dev rollout succeeds. Cloud Deploy promotes the same release to Test.
+
+**30-Second Exam Takeaway**
+
+Use `promoteReleaseRule` when success in one Cloud Deploy target should automatically promote the release to another. Use `clouddeploy-operations` when an external workflow needs to react to rollout events.
+
+**Official References**
+
+  * [**Google Cloud — Using Cloud Deploy automation rules.**](https://docs.cloud.google.com/deploy/docs/automation-rules)
+
+  * [Google Cloud — Integrating Cloud Deploy with other systems. ](https://docs.cloud.google.com/deploy/docs/integrating)
+
+  * [Google Cloud — Subscribe to Cloud Build notifications. ](https://docs.cloud.google.com/build/docs/subscribe-build-notifications)
+
+  * [**Google Cloud — Deploying to GKE with Cloud Build.**](https://docs.cloud.google.com/build/docs/deploying-builds/deploy-gke)
 
 ---
 
 ## Question 28
 
-*Domain 2: Building and Testing Applications*
+*Domain 3: Configuring Cloud-Native Applications for Deployment*
 
-**To align with your company's IAM tracking procedures and support rapid release cycles with minimal merge conflicts, how should you design a version control system?**
+A containerized application runs on Google Kubernetes Engine (GKE). You need to make a new credential available to the application at runtime. Which approach provides the most secure access among the options?
 
-- [ ] III. Create a GitHub repository, mirror it to a Cloud Source Repositories repository, and implement trunk-based development.
-- [ ] IV. Create a GitHub repository, mirror it to a Cloud Source Repositories repository, and employ feature-based development.
-- [x] I. Establish a Cloud Source Repositories repository and implement trunk-based development.
-- [ ] II. Set up a Cloud Source Repositories repository and employ feature-based development.
+- [ ] A. Store the credential in a Kubernetes Secret and expose it to the container as an environment variable.
+- [ ] B. Store the credential in Cloud Key Management Service (Cloud KMS). Grant an IAM service account access and mount its exported JSON key in the container so the application can retrieve the credential.
+- [x] C. Store the credential in Secret Manager and grant an IAM service account access to it. Run the Pod as a Kubernetes ServiceAccount and use Workload Identity Federation for GKE to let it impersonate the IAM service account.
+- [ ] D. Enable application-layer secrets encryption on the GKE cluster using a Cloud KMS key.
 
 ### Explanation
 
-**Likely Best Solution:**
+**Correct Answer**
 
-**I. Establish a Cloud Source Repositories repository and implement trunk-based development.**
+**C. Store the credential in Secret Manager and grant an IAM service account access to it. Run the Pod as a Kubernetes ServiceAccount and use Workload Identity Federation for GKE to let it impersonate the IAM service account.**
 
-  * **IAM Tracking:** Cloud Source Repositories integrates well with Google Cloud's IAM auditing and logging, providing a clear audit trail for changes.
+**Exam Reasoning Explanation**
 
-  * **Reduced Merge Conflicts:** Trunk-based development encourages small, frequent commits to the main branch, minimizing the likelihood of large, complex merge conflicts.
+The application needs both a place to store the credential and an identity it can use to retrieve it. Secret Manager stores the credential. Workload Identity Federation for GKE gives the Pod short-lived credentials for calling the API.
 
-**Consideration if GitHub is Mandated:**
+**Key Exam Clues**
 
-**III. Create a GitHub repository, mirror it to a Cloud Source Repositories repository, and implement trunk-based development.**
+  * **“Available to the application at runtime”** calls for a way for the running workload to retrieve the credential.
 
-  * **Workflow Familiarity:** Allows developers to leverage GitHub if it's their preferred tool.
+  * **“Runs on Google Kubernetes Engine”** identifies the workload identity mechanism available to the Pod.
 
-  * **IAM Tracking:** Mirroring to Cloud Source Repositories ensures IAM auditability within Google Cloud.
+  * **“Most secure access”** favors limiting permission to the specific secret and avoiding a service account key file.
 
-  * **Potential Complexity:** Maintaining synchronization between repositories introduces a slight overhead.
+**Why This Is Correct**
 
-**Why the Feature Branch Options Are Less Ideal:**
+Grant the IAM service account `roles/secretmanager.secretAccessor` on the specific secret. Authorize the Kubernetes ServiceAccount to impersonate that IAM account and configure the Pod to run as the Kubernetes ServiceAccount. The application can then use Application Default Credentials to call the Secret Manager API.
 
-  * **II. Set up a Cloud Source Repositories repository and employ feature-based development.** Feature branches, while common, increase the potential for larger merge conflicts, especially in rapid release environments.
+**Why the Other Options Are Not the Best Fit**
 
-  * **IV. Create a GitHub repository, mirror it to a Cloud Source Repositories repository, and employ feature-based development.** Adds the complexity of mirroring on top of the merge conflict concerns with feature branches.
+  * **Option A — Technically Possible but Not Best.** Kubernetes can inject a Secret as an environment variable. Debug endpoints or dependencies that log the process environment can expose the value.
 
-**⚠️ Note:** Cloud Source Repositories is closed to new customers. Today the same goal is met with a GitHub, GitLab or Bitbucket repository connected to Cloud Build (or Secure Source Manager), still using trunk-based development. Expect the bank's key on older exam versions.
+  * **Option B — Incorrect.** Cloud KMS manages cryptographic keys and performs operations such as encryption and decryption. Secret Manager stores application credentials for retrieval. Mounting a service account JSON key also places a long-lived credential in the Pod.
+
+  * **Option D — Different Use Case.** Application-layer encryption adds protection for Kubernetes Secret objects stored in the cluster’s state database. Enabling it alone gives the application no credential to retrieve.
+
+**Exam Trap**
+
+Encryption at rest and runtime access solve different problems. Ask where the secret is stored, which identity can retrieve it, and how that identity authenticates.
+
+**Foundation Concept**
+
+Secret Manager holds the payload. IAM grants access to it. Workload Identity Federation supplies the credentials the Pod uses to make the request.
+
+**Real-World Connection**
+
+A GKE application can retrieve its database password from Secret Manager at startup. Grant its service account access to that password alone so other application secrets stay outside its permission scope.
+
+**Memory Hook**
+
+Store the secret in Secret Manager. Authenticate the Pod with Workload Identity Federation.
+
+**30-Second Exam Takeaway**
+
+For a GKE workload that needs an application secret, use Secret Manager with a narrowly scoped IAM grant and Workload Identity Federation for GKE. The Pod can retrieve the secret without carrying a service account key file.
+
+**Official References**
+
+  * [Google Cloud — Secret Manager best practices. ](https://docs.cloud.google.com/secret-manager/docs/best-practices)
+
+  * [**Google Cloud — Authenticate to Google Cloud APIs from GKE workloads.**](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/workload-identity)
+
+  * [Google Cloud — Secret Manager overview and comparison with Cloud KMS. ](https://docs.cloud.google.com/secret-manager/docs/overview)
+
+  * [Google Cloud — Encrypt GKE secrets at the application layer. ](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/encrypting-secrets)
 
 ---
 
 ## Question 29
 
-*Domain 3: Configuring and Deploying Applications*
+*Domain 1: Designing Highly Scalable, Secure, and Reliable Cloud-Native Applications*
 
-**How can you ensure that your Google Kubernetes Engine (GKE) cluster optimizes performance and minimizes cost by automatically adjusting the number of pods and nodes based on CPU load fluctuations?**
+You develop an application at a financial institution and use Cloud Shell to administer Google Cloud resources. The application reads and writes sensitive user files on an ephemeral disk. A new regulation prohibits storing those files on ephemeral media. The replacement must retain the files during extended Cloud Shell inactivity and preserve the application’s existing filesystem access with minimal code changes. Where should you store the data?
 
-- [ ] IV. Modify the MIG to enable Autoscaling to configure max and min amount of nodes based on CPU load, and configure the Vertical Pod Autoscaler (VPA) to scale workloads based on CPU load.
-- [ ] I. Modify the managed instance group (MIG) to enable Autoscaling to configure max and min amount of nodes based on CPU load.
-- [x] II. Enable Cluster Autoscaler on the GKE cluster, and configure the Horizontal Pod Autoscaler (HPA) to autoscale the workload based on CPU load.
-- [ ] III. Enable Cluster Autoscaler on the GKE cluster, and configure the HPA to autoscale the workloads based on a custom metric.
+- [x] A. Store the files on a Persistent Disk volume attached to a Compute Engine VM.
+- [ ] B. Store the user data in BigQuery tables.
+- [ ] C. Store the files in the Cloud Shell home directory and start a session at least once every 120 days.
+- [ ] D. Store the files as objects in a Cloud Storage bucket.
 
 ### Explanation
 
-The best solution is
+**Correct Answer**
 
-**II. Enable Cluster Autoscaler on the GKE cluster, and configure the Horizontal Pod Autoscaler (HPA) to autoscale the workload based on CPU load.**
+**A. Store the files on a Persistent Disk volume attached to a Compute Engine VM.**
 
-**Explanation:**
+**Exam Reasoning Explanation**
 
-  * **Cluster Autoscaler:** This is the essential component for scaling the number of nodes in a GKE cluster based on resource demands (<https://cloud.google.com/kubernetes-engine/docs/concepts/cluster-autoscaler>).
+The application already uses regular file reads and writes. A mounted Persistent Disk preserves that access pattern and retains data independently of Cloud Shell sessions.
 
-  * **Horizontal Pod Autoscaler (HPA):** The HPA works in tandem with Cluster Autoscaler. It scales the number of pods in your deployments based on CPU utilization metrics (<https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/>).
+**Key Exam Clues**
 
-**Why other options are less ideal:**
+  * **“Ephemeral disk”** identifies the storage lifecycle that must change.
 
-  * **I. Modify the managed instance group (MIG) to enable Autoscaling to configure max and min amount of nodes based on CPU load.** While MIG autoscaling helps, it does not directly manage the scaling of pods within your Kubernetes deployments.
+  * **“Extended Cloud Shell inactivity”** rules out relying on a developer to keep the storage active.
 
-  * **III. Enable Cluster Autoscaler on the GKE cluster, and configure the HPA to autoscale the workloads based on a custom metric.** In most cases, CPU utilization is the ideal metric for horizontal pod scaling to match demand. Custom metrics might be needed in specific scenarios, but they introduce potential additional complexity.
+  * **“Existing filesystem access”** favors a mounted disk that supports the application’s current file operations.
 
-  * **IV. Modify the MIG to enable Autoscaling to configure max and min amount of nodes based on CPU load, and configure the Vertical Pod Autoscaler (VPA) to scale workloads based on CPU load.** The VPA adjusts resource requests and limits for individual pods but doesn't directly increase or decrease the number of pods like the HPA.
+**Why This Is Correct**
+
+Persistent Disk provides durable block storage that a Compute Engine VM can mount as a filesystem. Mount it at the application’s existing data path, or update that path in configuration. The application can continue using its existing file operations.
+
+**Why the Other Options Are Not the Best Fit**
+
+  * **Option B — Different Use Case.** BigQuery stores data in tables for analytics. Using it would require changing the application from filesystem access to table operations.
+
+  * **Option C — Violates Requirement.** The Cloud Shell home directory persists between sessions, but Google deletes it after 120 days without Cloud Shell access. Data retention would depend on someone starting a session.
+
+  * **Option D — Technically Possible but Not Best.** Cloud Storage provides durable object storage. Cloud Storage FUSE can expose a bucket through a filesystem interface, but it has different semantics, including limitations on file locking and patching. A mounted disk preserves ordinary filesystem behavior more directly.
+
+**Exam Trap**
+
+The revised item makes retention during Cloud Shell inactivity explicit because the Cloud Shell home disk is persistent between sessions. Its 120-day inactivity rule is what makes it unsuitable here.
+
+**Foundation Concept**
+
+Block storage can back a filesystem with the file operations the application already uses. Object storage exposes objects, and an analytics warehouse exposes tables.
+
+**Real-World Connection**
+
+Mount the Persistent Disk as a separate data volume at the existing application path. If the VM is later replaced, retain the volume and attach it to the replacement VM.
+
+**Memory Hook**
+
+Keep the file operations. Change the disk lifecycle.
+
+**30-Second Exam Takeaway**
+
+When a VM workload needs durable storage and must preserve ordinary filesystem behavior, use a mounted persistent data disk. Check retention rules separately when evaluating storage tied to a developer environment.
+
+**Official References**
+
+  * [Google Cloud — Persistent Disk. ](https://docs.cloud.google.com/compute/docs/disks/persistent-disks)
+
+[Google Cloud — Cloud Shell quotas and limits. ](https://docs.cloud.google.com/shell/docs/quotas-limits)
+
+  * [**Google Cloud — Cloud Storage FUSE and filesystem semantics.**](https://docs.cloud.google.com/storage/docs/cloud-storage-fuse/overview)
+
+  * [Google Cloud — BigQuery overview. ](https://docs.cloud.google.com/bigquery/docs/introduction)
 
 ---
 
 ## Question 30
 
-*Domain 3: Configuring and Deploying Applications*
+*Domain 1: Designing Highly Scalable, Secure, and Reliable Cloud-Native Applications*
 
-**In order to deploy new features quickly while minimizing the risk of negatively impacting all users in a Cloud Run application with significant traffic volume, which approach should you choose?**
+Your team is creating a build pipeline for an application that will run on Google Kubernetes Engine (GKE). The cluster must reject application images that were built outside the approved pipeline. Which combination of Google Cloud services should you use?
 
-- [ ] I. Schedule weekly load tests against the production application.
-- [x] IV. Implement traffic splitting to have a smaller portion of users test out new features, gradually adjusting traffic splitting until all users receive the new features.
-- [ ] II. Utilize the local development environment to perform load testing outside Google Cloud.
-- [ ] III. Deploy new features as a new version, conduct smoke tests before allowing all users access, and then enable all users to access the new features.
+- [x] A. Cloud Build, Artifact Registry, and Binary Authorization
+- [ ] B. Cloud Build, Cloud Storage, and Binary Authorization
+- [ ] C. Cloud Deploy, Cloud Storage, and Google Cloud Armor
+- [ ] D. Cloud Deploy, Artifact Registry, and Google Cloud Armor
 
 ### Explanation
 
-The best approach for your scenario is
+**Correct Answer**
 
-**IV. Implement traffic splitting to have a smaller portion of users test out new features, gradually adjusting traffic splitting until all users receive the new features.**
+**A. Cloud Build, Artifact Registry, and Binary Authorization**
 
-Here's a breakdown of why this is superior and the limitations of the other choices:
+**Exam Reasoning Explanation**
 
-**IV. Traffic Splitting:**
+The pipeline needs to build the image, publish it to a container registry, and prove that the approved pipeline produced it. GKE must enforce that proof when a workload is deployed. The three services cover those steps.
 
-  * **Controlled Rollout:** Allows you to expose new features to a subset of users, minimizing the blast radius of potential issues.
+**Key Exam Clues**
 
-  * **Monitoring and Feedback:** You can monitor real-world performance and gather feedback from the initial rollout before exposing all users.
+  * **“Build pipeline”** points to Cloud Build for producing the container image.
 
-  * **Gradual Increase:** Traffic splitting allows you to carefully increase the exposure of new features, making it easier to identify and address problems before they become widespread.
+  * **“Reject application images”** calls for enforcement at deployment time.
 
-**Limitations of Other Approaches:**
+  * **“Outside the approved pipeline”** means the policy must verify which pipeline approved the image.
 
-  * **I. Schedule weekly load tests against the production application.** Load testing is important but doesn't fully simulate real-world user behavior and edge cases that might arise with new features.
+**Why This Is Correct**
 
-  * **II. Utilize the local development environment to perform load testing outside of Google Cloud.** Local environments rarely match the production environment's scale and complexity, making testing less reliable.
+Use Cloud Build to build and publish the image to Artifact Registry. Have the approved pipeline create a signed attestation for the image digest. Configure Binary Authorization on GKE to require that pipeline’s attestation before admitting the image.
 
-  * **III. Deploy new features as a new version, conduct smoke tests before allowing all users access, and then enable all users to access the new features.** While smoke testing is valuable, it lacks the phased rollout and user feedback that traffic splitting provides.
+**Why the Other Options Are Not the Best Fit**
 
-**Traffic Splitting on Cloud Run**
+  * **Option B — Incorrect.** Cloud Build and Binary Authorization provide the build and enforcement capabilities. Cloud Storage can hold build files or exported archives, but it does not provide the Docker or OCI registry endpoint that GKE uses to pull images.
 
-Cloud Run natively supports traffic splitting, allowing you to precisely control the percentage of traffic directed to different revisions of your service (<https://cloud.google.com/run/docs/rollouts-rollbacks-traffic-migration>).
+  * **Option C — Incorrect.** Cloud Deploy orchestrates releases, Cloud Storage stores objects, and Google Cloud Armor protects application traffic. This combination lacks both a container registry and an image admission control.
+
+  * **Option D — Incorrect.** Artifact Registry stores the images and Cloud Deploy can roll them out. Google Cloud Armor filters network and application traffic. It does not verify image attestations at deployment time.
+
+**Exam Trap**
+
+A registry location tells GKE where to pull an image. A signed attestation tied to the image digest provides evidence that the image passed through the approved pipeline.
+
+**Foundation Concept**
+
+An attestation is a signed statement about a specific image digest. Binary Authorization checks the attestation against the cluster’s policy before allowing the image to deploy.
+
+**Real-World Connection**
+
+Use a dedicated attestor for the approved pipeline and restrict signing permission to its build identity. Verify the policy by checking that GKE admits an attested image and rejects an unattested one.
+
+**Memory Hook**
+
+Cloud Build builds it. Artifact Registry stores it. Binary Authorization decides if it can run.
+
+**30-Second Exam Takeaway**
+
+For trusted builds on GKE, publish images to Artifact Registry, attest the approved image digests, and enforce the attestation requirement with Binary Authorization.
+
+**Official References**
+
+  * [**Google Cloud — Create a Binary Authorization attestation in a Cloud Build pipeline.**](https://docs.cloud.google.com/binary-authorization/docs/cloud-build)
+
+  * [Google Cloud — Binary Authorization overview. ](https://docs.cloud.google.com/binary-authorization/docs/overview)
+
+  * [Google Cloud — Cloud Deploy overview. ](https://docs.cloud.google.com/deploy/docs/overview)
+
+  * [Google Cloud — Cloud Armor overview. ](https://docs.cloud.google.com/armor/docs/cloud-armor-overvie)
 
 ---
 
@@ -1257,55 +2191,78 @@ Cloud Run natively supports traffic splitting, allowing you to precisely control
 
 *Domain 1: Designing Highly Scalable, Secure, and Reliable Cloud-Native Applications*
 
-You are developing a mobile app for creating and managing **to-do lists** with the following requirements:
+Customers provide encryption keys through your application, and Cloud Storage uses those keys to encrypt the uploaded objects. When the application tries to download an object’s contents through the Cloud Storage JSON API, it receives an HTTP 4xx response. Which request detail could cause this error?
 
-  * **Data storage and synchronization** across multiple mobile devices.
-
-  * **Offline access** capability.
-
-  * **Real-time updates** on each user’s device.
-
-You need to select a database solution that minimizes operational effort. Which approach should you choose?
-
-- [ ] D. Implement a SQLite database on each device and use a scheduled job to synchronize each device’s database with a copy stored in Cloud Storage.
-- [ ] A. Set up a Cloud SQL for MySQL instance, design a data model for storing to-do information, and create indexes for frequently used queries.
-- [ ] B. Set up a Bigtable instance, design the schema to avoid write hotspots, and use Bigtable change streams to capture data changes.
-- [x] C. Use Firestore as the database, enable offline persistence to cache data locally, and listen for document changes to update the app in real-time.
+- [ ] A. The request specifies `AES256`, the algorithm used to encrypt the object.
+- [ ] B. The request includes the original customer-supplied key in Base64 format.
+- [x] C. The request omits the Base64-encoded SHA-256 hash of the customer-supplied key.
+- [ ] D. The request includes the correct SHA-256 hash of the customer-supplied key in Base64 format.
 
 ### Explanation
 
-The correct answer is 
+**Correct Answer**
 
-**C. Use Firestore as the database, enable offline persistence to cache data locally, and listen for document changes to update the app in real-time.**
+**C. The request omits the Base64-encoded SHA-256 hash of the customer-supplied key.**
 
-Explanation:
+**Exam Reasoning Explanation**
 
-**Firestore** is ideal for mobile apps with requirements for **data storage, synchronization, offline access, and real-time updates**. Firestore provides built-in features that address these needs with minimal operational effort:
+A direct JSON API request to download an object encrypted with a customer-supplied key needs both the original key and its SHA-256 hash. Providing the key alone leaves the encryption headers incomplete.
 
-  1. **Offline Persistence** : Firestore supports offline data persistence, enabling users to access and update their data even when disconnected. Data is automatically synchronized with the cloud when the device reconnects.
+**Key Exam Clues**
 
-  2. **Real-Time Updates** : Firestore’s real-time listeners allow the app to receive updates whenever data changes, keeping multiple devices in sync without additional setup.
+  * **“Customers provide encryption keys”** identifies customer-supplied encryption keys (CSEKs).
 
-  3. **Automatic Scaling and Managed Service** : Firestore is fully managed, eliminating the need to handle operational tasks like scaling, backups, and server management.
+  * **“Download an object’s contents”** requires Cloud Storage to decrypt the object.
 
-Justifications for Incorrect Options:
+  * **“Cloud Storage JSON API”** points to the encryption headers the application must supply.
 
-  * **Option A: Set up a Cloud SQL for MySQL instance**  
-While Cloud SQL supports relational data, it lacks built-in offline persistence and real-time updates, both of which would require additional development work. Also, managing Cloud SQL would introduce operational overhead.
+**Why This Is Correct**
 
-  * **Option B: Set up a Bigtable instance**  
-**Bigtable** is a NoSQL database designed for high-throughput analytics rather than real-time mobile app use cases. It doesn’t support offline access or real-time updates, making it less suited to this requirement.
+Cloud Storage expects three encryption headers for this request:
 
-  * **Option D: Implement a SQLite database on each device with synchronization via Cloud Storage**  
-Using SQLite would require custom synchronization logic, and Cloud Storage is not designed for database-like synchronization or real-time updates. This approach would involve significant operational and development overhead to meet the requirements.
+  * `x-goog-encryption-algorithm` carries `AES256`.
 
-**Relevant Documentation:**
+  * `x-goog-encryption-key` carries the Base64-encoded AES-256 key.
 
-For more on Firestore’s offline persistence and real-time capabilities, refer to:
+  * `x-goog-encryption-key-sha256` carries the Base64-encoded SHA-256 hash of that key.
 
-  * [Firestore Offline Persistence](https://firebase.google.com/docs/firestore/manage-data/enable-offline)
+A missing hash can produce the error reason `customerEncryptionKeySha256IsInvalid`.
 
-  * [Firestore Real-Time Updates](https://firebase.google.com/docs/firestore/query-data/listen)
+**Why the Other Options Are Not the Best Fit**
+
+  * **Option A — Incorrect.** `AES256` is the required algorithm header value.
+
+  * **Option B — Incorrect.** The original key in Base64 format is the required value for `x-goog-encryption-key`.
+
+  * **Option D — Incorrect.** The matching hash in Base64 format is the required value for `x-goog-encryption-key-sha256`.
+
+**Exam Trap**
+
+The key and its hash belong in separate headers. Base64 represents the key bytes as text, while SHA-256 produces a digest of those bytes.
+
+**Foundation Concept**
+
+Cloud Storage records the key’s hash in the object metadata. The application supplies the original key to decrypt the object and the matching hash to complete the request.
+
+**Real-World Connection**
+
+When troubleshooting failed downloads, log the API error reason and verify that the request builder sets all three headers. Keep the key and its hash out of application logs.
+
+**Memory Hook**
+
+CSEK download headers carry the algorithm, the key, and the key’s hash.
+
+**30-Second Exam Takeaway**
+
+For a direct JSON API download of a CSEK-encrypted object, send `AES256`, the Base64-encoded original key, and its Base64-encoded SHA-256 hash.
+
+**Official References**
+
+  * [**Google Cloud — Customer-supplied encryption keys.**](https://docs.cloud.google.com/storage/docs/encryption/customer-supplied-keys)
+
+  * [Google Cloud — Cloud Storage JSON API Objects: get. ](https://docs.cloud.google.com/storage/docs/json_api/v1/objects/get)
+
+  * [Google Cloud — Cloud Storage JSON API status and error codes. ](https://docs.cloud.google.com/storage/docs/json_api/v1/status-codes)
 
 ---
 
@@ -1313,143 +2270,216 @@ For more on Firestore’s offline persistence and real-time capabilities, refer 
 
 *Domain 4: Integrating Applications with Google Cloud Services*
 
-**In the process of developing an application on Cloud Run that relies on REST API calls to interact with Google Cloud services, and considering the absence of support for Cloud Client Libraries in the selected programming language, the goal is to configure the associated service account to serve as the authorization identity for these calls. What is the recommended approach to achieve this?**
+You support a business-critical application running on Cloud Run. HTTP 500 responses are affecting production users. You need an automatic notification whenever more than 15% of the service’s requests return HTTP 500 within a specified time window. What should you do?
 
-- [ ] I. Embed an API key within the application and transmit its value through the Authorization header.
-- [ ] III. Utilize an API key associated with the service account by setting its value as the GOOGLE_APPLICATION_CREDENTIALS environment variable.
-- [x] II. Obtain the access token from the metadata server and transmit its value through the Authorization header.
-- [ ] IV. During startup, fetch and store the access token using gcloud auth application-default print-access-token, saving it in a file whose path is specified in the GOOGLE_APPLICATION_CREDENTIALS environment variable.
+- [ ] A. Open the service’s Metrics tab in the Google Cloud console and refresh the error chart daily to check for breaches.
+- [ ] B. Write a Cloud Run function that queries the Cloud Monitoring API and sends an alert when the threshold is exceeded. Invoke it daily with Cloud Scheduler.
+- [ ] C. Write a Cloud Run function that queries the Cloud Monitoring API and sends an alert when the threshold is exceeded. Invoke it daily with Managed Service for Apache Airflow.
+- [x] D. Create a Cloud Monitoring alerting policy that evaluates the percentage of requests returning HTTP 500 over the specified window and sends a notification when it exceeds 15%.
 
 ### Explanation
 
-A breakdown of why 
+**Correct Answer**
 
-**II (obtain the access token from the metadata server) is the best approach** and why the others aren't as suitable:
+**D. Create a Cloud Monitoring alerting policy that evaluates the percentage of requests returning HTTP 500 over the specified window and sends a notification when it exceeds 15%.**
 
-**II. Obtain the access token from the metadata server and transmit its value through the Authorization header.**
+**Exam Reasoning Explanation**
 
-  * **Security:** The metadata server provides a secure way to get short-lived access tokens, minimizing the risk of exposing long-term credentials.
+The threshold is a percentage of requests. Count HTTP 500 responses and total requests for the same service over the same window, then divide the first count by the second. Cloud Monitoring can evaluate that ratio automatically and notify the on-call team.
 
-  * **Cloud Run Integration:** Cloud Run automatically injects a service account into your container. Using the metadata server leverages this seamlessly.
+**Key Exam Clues**
 
-  * **Ease of Use:** This method is the standard way to authorize Google Cloud API calls from within Cloud Run.
+  * **“HTTP 500”** identifies the exact response code to count.
 
-**Why other options aren't as ideal:**
+  * **“More than 15% of the service’s requests”** defines a ratio with all requests as its denominator.
 
-  * **I. Embed an API key within the application and transmit its value through the Authorization header.**
+  * **“Within a specified time window”** requires both counts to use the same interval.
 
-    * **Security Risk:** Embedding keys directly in code is strongly discouraged. If code is compromised, the key is exposed.
+**Why This Is Correct**
 
-    * **Management:** API keys typically have more limited scope compared to service accounts.
+Use `run.googleapis.com/request_count` for both counts. Filter the numerator to `response_code="500"` and include all response codes in the denominator. Aggregate requests across the service’s revisions over the same window, compare the ratio to `0.15`, and attach a notification channel.
 
-  * **III. Utilize an API key associated with the service account by setting its value as the GOOGLE_APPLICATION_CREDENTIALS environment variable.**
+**Why the Other Options Are Not the Best Fit**
 
-    * **Same Risks as I:** Embedding a key, even if it's an API Key associated with a service account, poses similar security risks.
+  * **Option A — Different Use Case.** The Metrics tab helps you investigate error trends. A daily manual check provides no automatic notification.
 
-  * **IV. During startup, fetch and store the access token using gcloud auth application-default print-access-token...**
+  * **Option B — Technically Possible but Not Best.** Cloud Scheduler can invoke the function, but daily execution can delay notification. The team would also maintain code that Cloud Monitoring can replace with a policy.
 
-    * **Unnecessary Complexity:** Requires external scripts running at startup and file management for storing the token.
+  * **Option C — Technically Possible but Not Best.** Managed Service for Apache Airflow can schedule the check, but it adds workflow infrastructure and still evaluates the condition only when the daily job runs.
 
-    * **Token Expiration:** Access tokens expire; your application would need a mechanism to refresh the token. The metadata server handles all of this automatically.
+**Exam Trap**
 
-**Documentation:**
+A raw error count can rise simply because traffic increased. Use the error ratio, and filter for `500` specifically so other `5xx` responses stay outside the numerator.
 
-  * **Cloud Run service account and the Metadata Server:** <https://cloud.google.com/compute/docs/metadata/overview>
+**Foundation Concept**
 
-  * **Obtaining Access Tokens on Cloud Run:** <https://cloud.google.com/run/docs/authenticating/service-to-service>
+The measurement window defines which requests contribute to the ratio. A retest window controls how long the condition must remain above the threshold before Cloud Monitoring opens an incident.
+
+**Real-World Connection**
+
+If 180 out of 1,000 requests return HTTP 500 during the measurement window, the error ratio is 18%. The policy can notify the on-call team when the configured condition is met.
+
+**Memory Hook**
+
+Same service, same window, HTTP 500 responses divided by all requests.
+
+**30-Second Exam Takeaway**
+
+For a percentage-based Cloud Run alert, use a Cloud Monitoring metric ratio. Filter the numerator to the relevant response code and evaluate it against all requests over the same window.
+
+**Official References**
+
+  * [Google Cloud — Cloud Run request metrics and response-code labels. ](https://docs.cloud.google.com/stackdriver/docs/solutions/slo-monitoring/sli-metrics/req-resp-metrics)
+
+  * [Google Cloud — About ratios of metrics. ](https://docs.cloud.google.com/monitoring/charts/metric-ratios)
+
+  * [**Google Cloud — Monitor Cloud Run health and performance.**](https://docs.cloud.google.com/run/docs/monitoring)
+
+  * [**Google Cloud — Behavior of metric-based alerting policies.**](https://docs.cloud.google.com/monitoring/alerts/concepts-indepth)
 
 ---
 
 ## Question 33
 
-*Domain 4: Integrating Applications with Google Cloud Services*
+*Domain 3: Configuring Cloud-Native Applications for Deployment*
 
-**To allow a Compute Engine instance without a public IP address to access the Cloud Storage API, what should you implement?**
+During a Kubernetes Deployment rollout on Google Kubernetes Engine (GKE), a container was terminated before the application closed its database connection. You want the application to close the connection as part of a graceful shutdown during future rollouts. What should you do?
 
-- [ ] II. Implement VPC Network Peering.
-- [ ] I. Utilize Carrier Peering.
-- [ ] III. Deploy Shared VPC networks.
-- [x] IV. Enable Private Google Access.
+- [ ] A. Increase the Pod’s `terminationGracePeriodSeconds` setting.
+- [x] B. Update the application to handle `SIGTERM` by closing its database connection before exiting.
+- [ ] C. Configure a PodDisruptionBudget to prevent the Pod from being terminated during the rollout.
+- [ ] D. Configure a `preStop` lifecycle hook to stop the application.
 
 ### Explanation
 
-Here's the breakdown of why the correct answer is 
+**Correct Answer**
 
-**IV – Enable Private Google Access** and why the other options aren't the best fit.
+**B. Update the application to handle**`**SIGTERM**`**by closing its database connection before exiting.**
 
-**IV. Enable Private Google Access**
+**Exam Reasoning Explanation**
 
-  * **Purpose:** Private Google Access allows VMs in a subnet to access Google APIs and services using internal IP addresses, even if they don't have external IPs. This is the exact functionality needed in this scenario.
+Kubernetes gives the container a chance to shut down before forcing it to stop. The application owns the database connection, so its shutdown handler should close the connection during that grace period.
 
-  * **How it Works:** It extends the internal IP address space of your VPC network to include Google's network. (<https://cloud.google.com/vpc/docs/configure-private-google-access>)
+**Key Exam Clues**
 
-**Why other options aren't suitable:**
+  * **“During a Kubernetes Deployment rollout”** identifies a normal Pod termination event.
 
-  * **I. Utilize Carrier Peering**
+  * **“Before the application closed its database connection”** identifies the cleanup the application must perform.
 
-    * Carrier Peering facilitates direct network connections between your on-premises infrastructure and Google Cloud. It's unrelated to internal traffic within a VPC. (<https://cloud.google.com/network-connectivity/docs/carrier-peering>)
+**Why This Is Correct**
 
-  * **II. Implement VPC Network Peering**
+During normal termination, the container runtime typically sends `SIGTERM` to the container’s main process. The application should handle that signal, finish in-flight database work, close its connection or connection pool, and exit within the grace period. If the process is still running when the grace period expires, Kubernetes can force it to stop with `SIGKILL`.
 
-    * VPC Network Peering connects two VPC networks privately for resource sharing. It doesn't directly solve the issue of a VM without an external IP accessing Google APIs. (<https://cloud.google.com/vpc/docs/vpc-peering>)
+**Why the Other Options Are Not the Best Fit**
 
-  * **III. Deploy Shared VPC Networks**
+  * **Option A — Technically Possible but Not Best.** A longer grace period helps when an existing cleanup routine needs more time. Increasing it alone leaves the application without logic to close the connection.
 
-    * Shared VPC enables centralized management of network resources across multiple projects. It doesn't inherently solve the issue of internal VMs reaching Google APIs without external IPs. (<https://cloud.google.com/vpc/docs/shared-vpc>)
+  * **Option C — Incorrect.** A PodDisruptionBudget limits voluntary evictions. It does not control Pod replacement during a Deployment rollout.
+
+  * **Option D — Technically Possible but Not Best.** A `preStop` hook can invoke an existing graceful shutdown mechanism. A hook that merely stops the process does not close the connection gracefully.
+
+**Exam Trap**
+
+The grace period controls **how long** the workload has to shut down. The signal handler controls **what cleanup** happens during that time.
+
+**Foundation Concept**
+
+If configured, `preStop` runs before the termination signal and consumes part of the same grace period. The application’s cleanup must finish within the time available.
+
+**Real-World Connection**
+
+In a test rollout, verify that an old Pod finishes its in-flight database work, closes its connection pool, and exits before the grace period expires.
+
+**Memory Hook**
+
+`SIGTERM` starts cleanup. The grace period gives it time to finish.
+
+**30-Second Exam Takeaway**
+
+When a GKE application must release resources during a rollout, handle `SIGTERM` in the application and complete cleanup before the Pod’s termination grace period expires.
+
+**Official References**
+
+  * [Kubernetes — Termination of Pods. ](https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/)
+
+  * [**Kubernetes — Container lifecycle hooks.**](https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/)
+
+  * [**Kubernetes — Disruptions and PodDisruptionBudgets.**](https://kubernetes.io/docs/concepts/workloads/pods/disruptions/)
+
+  * [Google Cloud — GKE application best practices for graceful shutdown. ](https://docs.cloud.google.com/architecture/best-practices-for-running-cost-effective-kubernetes-applications-on-gke)
 
 ---
 
 ## Question 34
 
-*Domain 1: Designing Highly Scalable, Secure, and Reliable Cloud-Native Applications*
+*Domain 2: Building and Testing Applications*
 
-**You are designing a Node.js-based mobile news feed application that will store data on Google Cloud. The database should provide zonal resiliency by default, low-latency responses, ACID compliance, optional middle-tier functionality, semi-structured data storage, and support for network-partition-tolerant and offline-mode client libraries. Which database should you choose?**
+You are developing a Cloud Run web application and pushing changes to an existing Cloud Source Repositories repository. You already have a Cloud Build YAML configuration that builds the container image and runs `gcloud run deploy`. You want to deploy new code efficiently. What should you configure next?
 
-- [ ] D. Set up BigQuery and use the BigQuery REST API in the application.
-- [x] A. Set up Firestore and use the Firestore client library in the application.
-- [ ] C. Set up Cloud SQL and use the Google Client Library for Cloud SQL in the application.
-- [ ] B. Set up Bigtable and use the Bigtable client in the application.
+- [x] A. Create a Cloud Build trigger that runs the YAML configuration when changes are pushed to the development branch.
+- [ ] B. Create a Cloud Build webhook trigger that runs the YAML configuration when its endpoint receives an HTTP POST request.
+- [ ] C. Configure the repository to publish push notifications to a Pub/Sub topic, then create a Pub/Sub trigger that runs the YAML configuration.
+- [ ] D. Schedule a cron job to run `gcloud builds submit` once every 24 hours.
 
 ### Explanation
 
-The correct answer is
+**Correct Answer**
 
-**A. Set up Firestore and use the Firestore client library in the application**.
+**A. Create a Cloud Build trigger that runs the YAML configuration when changes are pushed to the development branch.**
 
-Explanation:
+**Exam Reasoning Explanation**
 
-**Firestore** is a managed NoSQL document database on Google Cloud that meets the requirements specified for the mobile news feed application:
+The build and deployment steps are already defined. The remaining task is to connect them to the source change that should start a release. A native repository trigger handles that event directly and filters it by branch.
 
-  * **Zonal resiliency by default** : Firestore offers high availability and resilience, automatically replicating data across multiple zones within a region.
+**Key Exam Clues**
 
-  * **Low-latency responses** : Firestore provides low-latency access suitable for mobile applications with real-time data needs.
+  * **“Pushing changes to an existing Cloud Source Repositories repository”** identifies the event and its source.
 
-  * **ACID compliance** : Firestore transactions are ACID-compliant, ensuring data consistency.
+  * **“Already have a Cloud Build YAML configuration”** means you can reuse the build and deployment steps.
 
-  * **Optional middle-tier functionality** : Firestore can be accessed directly from client-side applications, allowing for direct client-server interactions without needing a middle-tier.
+  * **“Deploy new code efficiently”** favors starting the workflow as soon as a relevant push occurs.
 
-  * **Semi-structured data storage** : Firestore supports semi-structured data storage, allowing for flexible data models that can adapt to evolving data structures.
+**Why This Is Correct**
 
-  * **Network-partition-tolerant and offline-mode client libraries** : Firestore’s client libraries offer offline mode, allowing apps to function when disconnected and synchronizing data when connectivity is restored.
+Select **Push to a branch** as the trigger event, specify the development branch, and point the trigger to the YAML file. On a matching push, Cloud Build checks out the commit that triggered the build and runs the configured steps.
 
-**Justifications for Incorrect Options:**
+**Why the Other Options Are Not the Best Fit**
 
-  * **Option B: Set up Bigtable and use the Bigtable client in the application**  
-**Bigtable** is a NoSQL wide-column database suitable for analytics and high-throughput use cases but does not support ACID transactions or offline-mode client libraries, making it unsuitable for this mobile application’s needs.
+  * **Option B — Technically Possible but Not Best.** The webhook needs a system to send an HTTP POST when the repository changes. Cloud Build can receive the branch-push event directly.
 
-  * **Option C: Set up Cloud SQL and use the Google Client Library for Cloud SQL in the application**  
-**Cloud SQL** is a relational database service that provides ACID compliance and zonal resiliency, but it does not support offline mode for client libraries. It is also not optimized for semi-structured data or mobile application latency needs.
+  * **Option C — Technically Possible but Not Best.** Cloud Source Repositories can publish push notifications to Pub/Sub, and Cloud Build can respond to them. This adds a topic and notification configuration to a workflow the native trigger already supports.
 
-  * **Option D: Set up BigQuery and use the BigQuery REST API in the application**  
-**BigQuery** is designed for large-scale data analysis and is not suitable for transactional, low-latency, or semi-structured data storage needs for a mobile application.
+  * **Option D — Technically Possible but Not Best.** A daily schedule can delay deployment until the next run and can start a build even when the code hasn’t changed.
 
-**Relevant Documentation:**
+**Exam Trap**
 
-For more details, refer to:
+The YAML defines what the build does. The trigger defines when it runs. An existing build file needs an event configuration to run automatically.
 
-  * [Firestore Documentation](https://cloud.google.com/firestore/docs)
+**Foundation Concept**
 
-  * [Google Cloud Storage Options](https://cloud.google.com/products/storage?hl=en)
+A branch trigger ties the build to a specific source revision. That lets the pipeline associate the container image and deployment with the triggering commit.
+
+**Real-World Connection**
+
+Tag the image with Cloud Build’s $COMMIT_SHA, push it to Artifact Registry, and deploy that image to Cloud Run. The tag makes it easier to trace a deployed revision back to its source.
+
+**Memory Hook**
+
+The push starts the pipeline. The YAML runs it.
+
+**30-Second Exam Takeaway**
+
+When Cloud Build already has a deployment configuration and supports the source repository directly, create a branch-push trigger that points to the existing file.
+
+**Official References**
+
+  * [Google Cloud — Automating builds from Cloud Source Repositories. ](https://docs.cloud.google.com/source-repositories/docs/integrating-with-cloud-build)
+
+  * [Google Cloud — Deploying to Cloud Run using Cloud Build. ](https://docs.cloud.google.com/build/docs/deploying-builds/deploy-cloud-run)
+
+  * [**Google Cloud — Cloud Build trigger types.**](https://docs.cloud.google.com/build/docs/triggers)
+
+  * [Google Cloud — Pub/Sub notifications for Cloud Source Repositories. ](https://docs.cloud.google.com/source-repositories/docs/pubsub-notifications)
 
 ---
 
@@ -1457,41 +2487,72 @@ For more details, refer to:
 
 *Domain 4: Integrating Applications with Google Cloud Services*
 
-**In deploying an application on a Google Kubernetes Engine (GKE) cluster, it needs to connect to a legacy REST service spread across two GKE clusters in different regions. The objective is to establish a resilient connection with minimal steps and enable probe-based health checks on the legacy service via a separate port. How should the connection be configured? (Select two options.)**
+You lead development of a retail application that uses Cloud Run and Firestore in Datastore mode. The web UI must show available products when users open it and let them browse the entire catalog. The initial implementation fetches every available product for each catalog request.
 
-- [ ] V. Configure the legacy service's firewall to allow health checks initiated from the Cloud Service Mesh control plane.
-- [x] III. Configure the legacy service's firewall to allow health checks initiated from the sidecar proxy.
-- [ ] II. Implement a proxyless Cloud Service Mesh configuration for the application.
-- [x] I. Utilize Cloud Service Mesh alongside a sidecar proxy to link the application to the service.
-- [ ] IV. Configure the legacy service's firewall to allow health checks initiated from the application.
+Several months after launch, Cloud Run instances exceed their memory limits and return HTTP 500 errors during busy periods. Datastore entity reads spike at the same time. Which change reduces memory pressure and unnecessary reads while preserving access to the full catalog?
+
+- [x] A. Paginate the product query using Datastore cursors.
+- [ ] B. Paginate the product query using integer offsets.
+- [ ] C. Add a result limit to the product query.
+- [ ] D. Increase the Cloud Run service’s memory limit.
 
 ### Explanation
 
-**To configure the connection between the application deployed on a Google Kubernetes Engine (GKE) cluster and the legacy REST service spread across two GKE clusters in different regions, while enabling probe-based health checks on the legacy service via a separate port, the following options would be suitable:**
+**Correct Answer**
 
-**I. Utilize Cloud Service Mesh alongside a sidecar proxy to link the application to the service.**
+**A. Paginate the product query using Datastore cursors.**
 
-  * **Cloud Service Mesh can help manage traffic between different services and clusters. Using a sidecar proxy alongside Cloud Service Mesh can facilitate connectivity and resilience between the application and the legacy service.**
+**Exam Reasoning Explanation**
 
-**III. Configure the legacy service's firewall to allow health checks initiated from the sidecar proxy.**
+Fetching the entire catalog on each request increases memory use and reads products the user may never view. Cursor-based pagination fetches one bounded page at a time and lets the next query resume where the previous one ended.
 
-  * **Since the health checks are initiated from the sidecar proxy, the firewall rules of the legacy service should allow these health checks to pass through.**
+**Key Exam Clues**
 
-Explanation for excluding other options:
+  * **“Fetches every available product”** identifies why each request can use substantial memory and trigger many reads.
 
-II. Implement a proxyless Cloud Service Mesh configuration for the application.
+  * **“Browse the entire catalog”** requires a way to continue beyond the first page.
 
-  * Proxyless Cloud Service Mesh configuration might not provide the necessary flexibility and control required for connecting to the legacy service, especially when dealing with health checks on a separate port.
+  * **“Reduces memory pressure and unnecessary reads”** calls for changing how the application retrieves data.
 
-IV. Configure the legacy service's firewall to allow health checks initiated from the application.
+**Why This Is Correct**
 
-  * It's not typically recommended to directly initiate health checks from the application, as it may introduce complexities and potential issues with managing health checks separately from the networking infrastructure.
+Apply a page-size limit and return a continuation cursor with the results. When the user requests the next page, reuse the same query with that cursor as its starting point. Datastore resumes at the cursor position without rereading the entities from earlier pages. Requests load only the pages users ask to see.
 
-V. Configure the legacy service's firewall to allow health checks initiated from the Cloud Service Mesh control plane.
+**Why the Other Options Are Not the Best Fit**
 
-  * Health checks initiated from the Cloud Service Mesh control plane might not directly interact with the legacy service's firewall. The health checks are typically initiated from proxies or other agents deployed alongside the application, which then communicate with the legacy service. Therefore, configuring the firewall to allow health checks from the sidecar proxy (option III) is more appropriate.
+  * **Option B — Technically Possible but Not Best.** Offsets can limit what the application receives, but Datastore still reads and bills for skipped entities. Later pages therefore incur extra reads.
 
-**⚠️ Note:** In Cloud Service Mesh, backend health checks are sent by Google Cloud's health-check probers (35.191.0.0/16 and 130.211.0.0/22), so the firewall really needs to allow those ranges; none of the options says that exactly. Learn the key (sidecar proxy + allow health checks), but it's shaky.
+  * **Option C — Technically Possible but Not Best.** A limit bounds the first response. By itself, it gives the application no position from which to fetch the next page.
+
+  * **Option D — Technically Possible but Not Best.** More memory can reduce terminations, but the application still retrieves the entire catalog and incurs the same Datastore reads per query.
+
+**Exam Trap**
+
+A limit controls **how many** results you receive. A cursor controls **where** the next query starts. Use both to browse a large result set efficiently.
+
+**Foundation Concept**
+
+A Datastore cursor marks a position in the query’s index results. An offset asks Datastore to skip a number of results, which still requires retrieving those entities internally.
+
+**Real-World Connection**
+
+Load the first 24 products when the catalog opens and fetch the next 24 only when the shopper selects **Next**. A shopper who views one page triggers reads for just that page’s products.
+
+**Memory Hook**
+
+The limit sets the page size. The cursor remembers where to resume.
+
+**30-Second Exam Takeaway**
+
+Use cursor-based pagination when users need to browse all Datastore results without loading them at once. Pair the cursor with a page-size limit to bound each response and avoid the skipped reads that offsets incur.
+
+**Official References**
+
+  * [Google Cloud — Datastore queries, limits, and cursors. ](https://docs.cloud.google.com/datastore/docs/concepts/queries)
+
+  * [Google Cloud — Datastore best practices. ](https://docs.cloud.google.com/datastore/docs/cloud-datastore-best-practices)
+
+  * [Google Cloud — Troubleshoot Cloud Run memory limit errors. ](https://docs.cloud.google.com/run/docs/troubleshooting)
 
 ---
 
@@ -1499,156 +2560,220 @@ V. Configure the legacy service's firewall to allow health checks initiated from
 
 *Domain 1: Designing Highly Scalable, Secure, and Reliable Cloud-Native Applications*
 
-**In accordance with the principle of least privilege, which role should you assign to the service account linked to your application's instance, which communicates with Cloud SQL via Cloud SQL Auth Proxy on Google Kubernetes Engine?**
+Several teams develop microservices in a single namespace on a large Google Kubernetes Engine (GKE) cluster. Your organization is onboarding more teams and needs to separate their development environments, restrict access to each team’s resources, and prevent any team from consuming a disproportionate share of cluster capacity. Which approach follows Google Cloud’s recommendations while minimizing cost?
 
-- [ ] II. Assign the Project Owner role.
-- [ ] I. Assign the Project Editor role.
-- [x] III. Assign the Cloud SQL Client role.
-- [ ] IV. Assign the Cloud SQL Editor role.
+- [ ] A. Create a namespace for each deployment environment in the existing cluster and apply quotas to each environment’s namespace.
+- [x] B. Create a namespace for each team in the existing cluster and apply resource quotas to each team’s namespace.
+- [ ] C. Provision a dedicated GKE cluster for each team.
+- [ ] D. Keep the shared namespace, add separate Kubernetes RBAC bindings for each team, and apply resource quotas to the shared namespace.
 
 ### Explanation
 
-**The correct answer is**
+**Correct Answer**
 
-**III. Assign the Cloud SQL Client role.**
+**B. Create a namespace for each team in the existing cluster and apply resource quotas to each team’s namespace.**
 
-**Justification:**
+**Exam Reasoning Explanation**
 
-  * **Principle of Least Privilege:** This principle dictates that you should only grant the minimum necessary permissions for a task. The Cloud SQL Client role specifically grants the ability to connect to Cloud SQL instances.
+The team is the unit that needs separate access and resource limits. A namespace per team gives administrators a place to enforce both. The teams can continue sharing one cluster and its capacity.
 
-  * **Security:** Assigning broader roles (Project Editor or Owner) opens up unnecessary permissions to a wide range of resources in the project, increasing potential attack vectors.
+**Key Exam Clues**
 
-**Why other options are not suitable:**
+  * **“Onboarding more teams”** points to a repeatable setup for each team.
 
-  * **I. Project Editor:** This role grants far-reaching permissions to edit most resources within a project, far exceeding what's required for simply connecting to Cloud SQL.
+  * **“Restrict access to each team’s resources”** calls for namespace-scoped authorization.
 
-  * **II. Project Owner:** This role has full administrative control over the entire project, posing a high security risk if the service account is compromised.
+  * **“Prevent any team from consuming a disproportionate share”** calls for quotas scoped to the team.
 
-  * **IV. Cloud SQL Editor:** This role allows modification of Cloud SQL instances themselves. Unless your application specifically requires database modification capabilities, this role also grants excessive permissions.
+  * **“Minimizing cost”** favors reusing the existing cluster.
 
-**References:**
+**Why This Is Correct**
 
-[https://cloud.google.com/iam/docs/understanding-roles](https://cloud.google.com/iam/docs/understanding-roles  https://cloud.google.com/iam/docs/overview  https://cloud.google.com/sql/docs/mysql/connect-instance-kubernetes#set_up_a_service_account  https://cloud.google.com/sql/docs/postgres/connect-instance-kubernetes#set_up_a_service_account)
+Give each team its own namespace. Apply a `ResourceQuota` to cap aggregate CPU and memory requests and, where needed, object counts such as the number of Pods. Use namespace-scoped `RoleBinding` objects to grant each team access to its own resources.
 
-[https://cloud.google.com/iam/docs/overview](https://cloud.google.com/iam/docs/understanding-roles  https://cloud.google.com/iam/docs/overview  https://cloud.google.com/sql/docs/mysql/connect-instance-kubernetes#set_up_a_service_account  https://cloud.google.com/sql/docs/postgres/connect-instance-kubernetes#set_up_a_service_account)
+**Why the Other Options Are Not the Best Fit**
 
-[https://cloud.google.com/sql/docs/mysql/connect-instance-kubernetes#set_up_a_service_account](https://cloud.google.com/iam/docs/understanding-roles  https://cloud.google.com/iam/docs/overview  https://cloud.google.com/sql/docs/mysql/connect-instance-kubernetes#set_up_a_service_account  https://cloud.google.com/sql/docs/postgres/connect-instance-kubernetes#set_up_a_service_account)
+  * **Option A — Different Use Case.** Environment-level namespaces separate stages such as development and testing. Teams within the same stage still share a namespace and its quota.
 
-[https://cloud.google.com/sql/docs/postgres/connect-instance-kubernetes#set_up_a_service_account](https://cloud.google.com/iam/docs/understanding-roles  https://cloud.google.com/iam/docs/overview  https://cloud.google.com/sql/docs/mysql/connect-instance-kubernetes#set_up_a_service_account  https://cloud.google.com/sql/docs/postgres/connect-instance-kubernetes#set_up_a_service_account)
+  * **Option C — Technically Possible but Not Best.** Dedicated clusters provide stronger isolation. They also add per-cluster costs and operational overhead beyond what this shared development setup requires.
+
+  * **Option D — Technically Possible but Not Best.** Separate RBAC bindings can grant different permissions, but a `ResourceQuota` caps usage across the namespace. The teams would still share one resource budget.
+
+**Exam Trap**
+
+RBAC answers **who can act**. A quota answers **how much can be allocated**. Separate RBAC bindings inside one namespace do not create separate resource budgets.
+
+**Foundation Concept**
+
+A namespace provides a logical scope for policies. RBAC enforces API access, `ResourceQuota` limits aggregate allocations, and NetworkPolicy can restrict traffic between workloads.
+
+**Real-World Connection**
+
+Give the catalog and checkout teams separate namespaces. Bind each team’s developer group to its namespace and set its CPU and memory quotas according to expected workload size.
+
+**Memory Hook**
+
+One namespace per team. Scope access and quota to that namespace.
+
+**30-Second Exam Takeaway**
+
+For internal teams sharing a GKE cluster, use per-team namespaces with scoped RBAC and resource quotas. This gives each team its own access scope and resource budget while preserving shared capacity.
+
+**Official References**
+
+  * [Google Cloud — Best practices for enterprise multi-tenancy in GKE. ](https://docs.cloud.google.com/kubernetes-engine/docs/best-practices/enterprise-multitenancy)
+
+  * [Google Cloud — Best practices for GKE RBAC. ](https://docs.cloud.google.com/kubernetes-engine/docs/best-practices/rbac)
+
+  * [Kubernetes — Resource Quotas. ](https://kubernetes.io/docs/concepts/policy/resource-quotas/)
+
+  * [Kubernetes — Multi-tenancy and isolation trade-offs. ](https://kubernetes.io/docs/concepts/security/multi-tenancy/)
 
 ---
 
 ## Question 37
 
-*Domain 3: Configuring and Deploying Applications*
+*Domain 4: Integrating Applications with Google Cloud Services*
 
-**As a cluster administrator overseeing Google Kubernetes Engine (GKE), your organization's clusters are enrolled in a release channel. You require timely updates on pertinent events impacting your GKE clusters, including available upgrades and security bulletins. What is the recommended approach?**
+A Java application runs on Cloud Run and needs to connect to a Cloud SQL database. A regulatory requirement specifies that the application must use the instance’s private IP address. Which configuration gives the Cloud Run service the required network path?
 
-- [ ] IV. Establish an RSS subscription to receive a daily summary of the GKE release notes.
-- [ ] II. Schedule a query against the google_cloud_release_notes BigQuery dataset to retrieve relevant information.
-- [x] I. Set up cluster notifications to be dispatched to a Pub/Sub topic.
-- [ ] III. Query the GKE API to ascertain available versions.
+- [ ] A. Configure the application to connect through a Cloud SQL Auth Proxy instance.
+- [ ] B. Add the Cloud SQL instance to the Cloud Run service’s Cloud SQL connections settings.
+- [x] C. Configure the Cloud Run service to use a Serverless VPC Access connector on a VPC network that can reach the Cloud SQL instance.
+- [ ] D. Configure the application to use the Cloud SQL Java Connector.
 
 ### Explanation
 
-**Correct Option:**
+**Correct Answer**
 
-**I. Set up cluster notifications to be dispatched to a Pub/Sub topic.**
+**C. Configure the Cloud Run service to use a Serverless VPC Access connector on a VPC network that can reach the Cloud SQL instance.**
 
-**Justification:**
+**Exam Reasoning Explanation**
 
-  * **Proactive Updates:** GKE cluster notifications pushed to a Pub/Sub topic provide real-time alerts for important events, including upgrade availability and security notices.
+The requirement is about **network reachability**. Cloud Run needs a route into a VPC that can reach the Cloud SQL private address. Of the listed choices, the Serverless VPC Access connector provides that route.
 
-  * **Flexibility:** You can integrate Pub/Sub with various tools (e.g., email, Slack, webhooks) to tailor how you receive the critical notifications.
+**Key Exam Clues**
 
-  * **Minimizes Manual Effort:** Avoids the need for manual queries or polling.
+  * **“Private IP address”** identifies the destination the service must reach through the VPC.
 
-**Why Other Options Are Less Ideal:**
+  * **“Gives the Cloud Run service the required network path”** points to egress configuration.
 
-  * **II. Schedule a query against the google_cloud_release_notes BigQuery dataset...**
+  * **“Java application”** makes the Java Connector relevant for authentication and encryption once the network path exists.
 
-    * **Reactive:** Regularly querying BigQuery is still a manual approach. While you'll get release information, it's less timely than Pub/Sub notifications.
+**Why This Is Correct**
 
-  * **III. Query the GKE API to ascertain available versions.**
+Attach the Serverless VPC Access connector to the Cloud Run service and configure egress so database traffic passes through it. The application can then open a TCP connection to the Cloud SQL instance’s private IP and database port.
 
-    * **Focused Scope:** Only provides information on available versions, missing out on other important security notices.
+**Why the Other Options Are Not the Best Fit**
 
-  * **IV. Establish an RSS subscription to receive a daily summary...**
+  * **Option A — Different Use Case.** The Cloud SQL Auth Proxy handles connection authorization and encryption. To use the instance’s private IP, the proxy must already run somewhere with network access to that address.
 
-    * **Delayed:** Daily summaries may not be timely enough for critical security bulletins or essential upgrades.
+  * **Option B — Different Use Case.** Adding a Cloud SQL connection configures the built-in connection integration. Private IP access still requires VPC egress from Cloud Run.
 
-**References:**
+  * **Option D — Different Use Case.** The Cloud SQL Java Connector can use IAM-based authorization and encryption. Setting `ipTypes=PRIVATE` selects the instance’s private address, which must already be reachable.
 
-<https://cloud.google.com/kubernetes-engine/docs/concepts/cluster-notifications>
+**Exam Trap**
 
-<https://cloud.google.com/kubernetes-engine/docs/concepts/release-channels#channels>
+Google currently recommends **Direct VPC egress** for Cloud Run where available. A **Serverless VPC Access connector** remains supported and is the VPC egress option listed here.
 
-<https://cloud.google.com/kubernetes-engine/docs/concepts/cluster-notifications>
+**Foundation Concept**
+
+VPC egress determines whether the service can reach the database. The Java Connector or Auth Proxy can secure the database connection over that network path.
+
+**Real-World Connection**
+
+A team can configure Cloud Run VPC egress first, then set the Java Connector to `ipTypes=PRIVATE` so the application explicitly selects the private address.
+
+**Memory Hook**
+
+VPC egress provides the route. The database connector secures the connection.
+
+**30-Second Exam Takeaway**
+
+When Cloud Run must reach Cloud SQL through a private IP, configure VPC egress first. Use Direct VPC egress where available or a Serverless VPC Access connector where appropriate, then configure database authentication.
+
+**Official References**
+
+  * [Google Cloud — Connect to Cloud SQL from Cloud Run. ](https://docs.cloud.google.com/sql/docs/mysql/connect-run)
+
+  * [Google Cloud — Send serverless traffic to a VPC network. ](https://docs.cloud.google.com/vpc/docs/serverless-vpc-access)
+
+  * [Google Cloud — Connect using Cloud SQL Language Connectors. ](https://docs.cloud.google.com/sql/docs/mysql/connect-connectors)
+
+  * [Google Cloud — About the Cloud SQL Auth Proxy. ](https://docs.cloud.google.com/sql/docs/mysql/sql-proxy)
 
 ---
 
 ## Question 38
 
-*Domain 2: Building and Testing Applications*
+*Domain 1: Designing Highly Scalable, Secure, and Reliable Cloud-Native Applications*
 
-**As a lead developer, you need to recommend a development environment for an organization that recently integrated multiple Google Cloud services within VPC environments secured by VPC Service Controls and Private Service Connect endpoints. Developers use various operating systems, frameworks, and IDEs. Your recommendation should:**
+You need to deploy a Cloud Run function in Project A. The function must save each result as a new object in a Cloud Storage bucket owned by Project B. Which runtime identity and IAM configuration follows the principle of least privilege?
 
-  * **Enforce consistent security controls.**
-
-  * **Access Google Cloud resources and applications within the VPC.**
-
-  * **Allow installation of custom tools and utilities in the development environments.**
-
-**What solution should you recommend?**
-
-- [ ] D. Use the Cloud Code extension with the organization’s IDEs and enable access to VPC services using Identity-Aware Proxy.
-- [x] B. Use Cloud Workstations with preconfigured base images, and for custom tools and utilities, use custom images that are rebuilt weekly.
-- [ ] C. Use the Cloud Code extension with the organization’s IDEs and configure Cloud VPN for VPC access.
-- [ ] A. Use Cloud Workstations and allow developers to create custom images as needed.
+- [ ] A. Identify Project B’s default App Engine service account, attach it to the function in Project A, and grant it `roles/storage.objectCreator` on the bucket in Project B.
+- [ ] B. Create a user-managed service account in Project B, attach it to the function in Project A, and grant it `roles/storage.objectCreator` on the bucket in Project B.
+- [x] C. Create a user-managed service account in Project A, attach it to the function in Project A, and grant it `roles/storage.objectCreator` on the bucket in Project B.
+- [ ] D. Identify Project A’s default App Engine service account, attach it to the function in Project A, and grant it `roles/storage.objectCreator` on the bucket in Project B.
 
 ### Explanation
 
-**B. Use Cloud Workstations with preconfigured base images, and for custom tools and utilities, use custom images that are rebuilt weekly.**
+**Correct Answer**
 
-**Explanation:**
+**C. Create a user-managed service account in Project A, attach it to the function in Project A, and grant it**`**roles/storage.objectCreator**`**on the bucket in Project B.**
 
-**Why B is the best choice:**
+**Exam Reasoning Explanation**
 
-  * **Enforces Consistent Security Controls:**
+The function needs its own runtime identity and permission to create objects in one bucket. A dedicated service account in Project A gives it that identity. Project B can grant that account access directly on the bucket.
 
-    * Preconfigured base images ensure that all development environments start with a standardized security baseline.
+**Key Exam Clues**
 
-    * Weekly rebuilds guarantee that the latest security patches and configurations are applied.
+  * **“Cloud Run function in Project A”** identifies where to attach the runtime identity.
 
-  * **Access to Google Cloud Resources and Applications within the VPC:**
+  * **“Save each result as a new object”** calls for `roles/storage.objectCreator`.
 
-    * Cloud Workstations provide a secure and isolated development environment that can access VPC resources and applications.
+  * **“A Cloud Storage bucket owned by Project B”** identifies the resource where the IAM binding belongs.
 
-    * VPC Service Controls and Private Service Connect ensure that only authorized resources can access the VPC.
+**Why This Is Correct**
 
-  * **Allows Installation of Custom Tools and Utilities:**
+Deploy the function with the dedicated service account as its runtime identity. The Cloud Storage client library can use Application Default Credentials to authenticate as that account. The bucket-level Storage Object Creator role permits new uploads and leaves reading, deleting, and overwriting objects outside the grant.
 
-    * Custom images enable developers to install specific tools and utilities tailored to their needs, while maintaining security standards.
+**Why the Other Options Are Not the Best Fit**
 
-    * Weekly rebuilds of custom images keep them up-to-date and secure.
+  * **Option A — Technically Possible but Not Best.** This combines cross-project service account attachment, which requires additional IAM and organization policy configuration, with a default identity that other workloads in Project B may use.
 
-**Why other options are not as suitable:**
+  * **Option B — Technically Possible but Not Best.** A dedicated service account is appropriate, but attaching an account from Project B to a function in Project A requires additional delegation. The bucket grant alone covers the required cross-project access when the account resides in Project A.
 
-  * **A. Cloud Workstations with Custom Images:** While this option provides flexibility, it can lead to inconsistencies in security configurations if not managed carefully.
+  * **Option D — Technically Possible but Not Best.** The bucket grant would also apply to any other workload using Project A’s default App Engine service account. A dedicated identity confines the grant to this function.
 
-  * **C. Cloud Code Extension with Cloud VPN:** This option can be complex to set up and manage, and it may not provide the same level of security and isolation as Cloud Workstations.
+**Exam Trap**
 
-  * **D. Cloud Code Extension with Identity-Aware Proxy:** This option can be more complex to configure and manage than Cloud Workstations, and it may not provide the same level of security and isolation.
+Cross-project **resource access** and cross-project **service account attachment** are separate operations. Here, only the bucket access needs to cross projects.
 
-By choosing Option B, the organization can balance security, flexibility, and developer productivity.
+**Foundation Concept**
 
-**For more information, refer to the following documentation:**
+The service account identifies the caller. The bucket’s IAM policy determines what that caller can do, even when the identity belongs to a different project.
 
-  * Cloud Workstations: <https://cloud.google.com/workstations/docs>
+**Real-World Connection**
 
-  * VPC Service Controls: <https://cloud.google.com/vpc-service-controls/docs>
+Use a unique object name for each result so the function can write its outputs using creation permissions alone.
 
-  * Private Service Connect: <https://cloud.google.com/vpc/docs/private-service-connect>
+**Memory Hook**
+
+Attach the identity in Project A. Grant object creation on the bucket in Project B.
+
+**30-Second Exam Takeaway**
+
+For a function writing new objects across projects, attach a dedicated service account from the function’s project and grant Storage Object Creator on the destination bucket.
+
+**Official References**
+
+  * [Google Cloud — Cloud Run service identity and Application Default Credentials. ](https://docs.cloud.google.com/run/docs/securing/service-identity)
+
+  * [Google Cloud — Configure service identity and cross-project attachment. ](https://docs.cloud.google.com/run/docs/configuring/services/service-identity)
+
+  * [**Google Cloud — IAM roles for Cloud Storage.**](https://docs.cloud.google.com/storage/docs/access-control/iam-roles)
+
+  * [Google Cloud — Best practices for using service accounts securely. ](https://docs.cloud.google.com/iam/docs/best-practices-service-accounts)
 
 ---
 
@@ -1656,116 +2781,221 @@ By choosing Option B, the organization can balance security, flexibility, and de
 
 *Domain 4: Integrating Applications with Google Cloud Services*
 
-**In your mobile web application where global users vote on popular topics, with a very high volume of votes expected during each 30-minute voting window for each topic, you need to capture and count votes within these intervals while also storing them for future analysis and reporting. How should you approach this?**
+A new regulation requires your organization to send a copy of selected application logs to a separate Google Cloud project whose log readers are restricted to the security team. The application project must continue storing those logs through its existing routing. What should you do?
 
-- [ ] I. Save the votes to Memorystore, then utilize Cloud Functions to insert the counts into BigQuery, and visualize the results in Data Studio.
-- [ ] III. Publish the votes to Pub/Sub and use Cloud Functions to insert both the counts and votes into Cloud Storage, thereafter displaying the results in Data Studio.
-- [ ] IV. Implement Firebase for user authentication, enabling the direct publication of votes to Firestore. Export the votes to a CSV file and import them into Sheets for reporting purposes.
-- [x] II. Publish the votes to Pub/Sub, and employ a Dataflow pipeline to insert both the counts and votes into BigQuery, subsequently visualizing the results in Data Studio.
+- [ ] A. Run a job that copies entries from the application project’s `_Required` log bucket to a log bucket in the security project.
+- [ ] B. Run a job that copies System Event audit logs from the application project’s `_Required` log bucket to a log bucket in the security project.
+- [ ] C. Change the application project’s `_Default` sink to route entries to a log bucket in the security project.
+- [x] D. Create a user-defined log bucket in the security project. Create a filtered Cloud Logging sink in the application project that routes the selected entries to that bucket.
 
 ### Explanation
 
-Given the high volume of votes expected during each voting window for each topic in your mobile web application, along with the need to capture, count, and store votes for future analysis and reporting, the most suitable approach would be:
+**Correct Answer**
 
-**II. Publish the votes to Pub/Sub, and employ a Dataflow pipeline to insert both the counts and votes into BigQuery, subsequently visualizing the results in Data Studio.**
+**D. Create a user-defined log bucket in the security project. Create a filtered Cloud Logging sink in the application project that routes the selected entries to that bucket.**
 
-Explanation:
+**Exam Reasoning Explanation**
 
-Option I suggests saving the votes to Memorystore and using Cloud Functions to insert counts into BigQuery. While this approach can work, using Memorystore might not be the most efficient solution for capturing and storing high volumes of votes, especially if real-time processing and analysis are required. Dataflow is better suited for processing large streams of data, making it a more appropriate choice.
+The requirement is to **duplicate selected entries**. Cloud Logging sinks evaluate incoming entries independently, so a new sink can route matching logs to the security project while the existing sink continues routing them in the application project.
 
-Option III proposes publishing votes to Pub/Sub and using Cloud Functions to insert both counts and votes into Cloud Storage. While this approach could work, Cloud Storage is primarily used for object storage rather than structured data storage like BigQuery. Additionally, Cloud Functions might not be the best choice for handling high-volume data processing and insertion.
+**Key Exam Clues**
 
-Option IV suggests using Firebase for user authentication and Firestore for storing votes. While Firebase and Firestore are suitable for real-time data synchronization and user authentication, exporting votes to a CSV file and importing them into Sheets for reporting purposes might not be the most efficient or scalable solution for large volumes of data.
+  * **“Send a copy”** calls for an additional route.
 
-Option II is the recommended approach because it leverages Pub/Sub for handling high-volume data streams, Dataflow for processing and transforming data in real-time, and BigQuery for storing and analyzing structured data. Visualizing the results in Data Studio allows for easy and customizable reporting and visualization.
+  * **“Selected application logs”** calls for a sink inclusion filter.
 
-Therefore, option II is the most appropriate approach for capturing, counting, and storing votes in your mobile web application while also facilitating future analysis and reporting.
+  * **“Separate Google Cloud project”** identifies where the destination log bucket belongs.
 
-**Documentation:**
+**Why This Is Correct**
 
-  * Pub/Sub: <https://cloud.google.com/pubsub/docs/overview>
+Create the destination bucket in the security project. In the application project, configure a sink with an inclusion filter for the required logs and the destination bucket’s fully qualified name. Grant the sink’s writer identity the required write permissions in the security project and scope read access to the security team.
 
-  * Dataflow: <https://cloud.google.com/dataflow/docs>
+**Why the Other Options Are Not the Best Fit**
 
-  * BigQuery: <https://cloud.google.com/bigquery/docs>
+  * **Option A — Incorrect.** The `_Required` bucket stores designated audit and compliance logs. A job that reads from it would miss the application logs described in the scenario.
 
-  * Data Studio: <https://datastudio.google.com/>
+  * **Option B — Incorrect.** System Event audit logs describe actions taken by Google Cloud systems, such as autoscaling events. Copying those entries targets the wrong log category.
+
+  * **Option C — Violates Requirement.** Changing the `_Default` sink’s destination redirects entries that would otherwise reach the application project’s `_Default` bucket. The requirement calls for an additional copy.
+
+**Exam Trap**
+
+Each sink has one destination. Multiple sinks can match the same log entry and send it to different destinations.
+
+**Foundation Concept**
+
+A sink’s filter selects the entries, its destination determines where they are stored, and IAM controls who can read them there.
+
+**Real-World Connection**
+
+Filter the new sink by the application’s log ID and relevant resource labels. Generate a matching entry and verify that it appears in both projects.
+
+**Memory Hook**
+
+Add a filtered sink to create a second copy.
+
+**30-Second Exam Takeaway**
+
+For cross-project log duplication, create a filtered sink in the source project and point it at a user-defined log bucket in the destination project. Keep the existing route in place.
+
+**Official References**
+
+  * [Google Cloud — Route logs to supported destinations. ](https://docs.cloud.google.com/logging/docs/export/configure_export_v2)
+
+  * [Google Cloud — How Cloud Logging routes log entries. ](https://docs.cloud.google.com/logging/docs/routing/overview)
+
+  * [Google Cloud — Log bucket types and storage behavior. ](https://docs.cloud.google.com/logging/docs/store-log-entries)
+
+  * [**Google Cloud — Cloud Audit Logs overview.**](https://docs.cloud.google.com/logging/docs/audit/)
 
 ---
 
 ## Question 40
 
-*Domain 3: Configuring and Deploying Applications*
+*Domain 2: Building and Testing Applications*
 
-**Your application logs to Cloud Logging, and you need to obtain the count of all requests made to endpoints starting with /api/alpha/. How can you achieve this?**
+You are deploying a new Go application to Cloud Run. Its source code is already in a Cloud Source Repositories repository. You want a fully managed pipeline that builds and deploys the application whenever a commit is pushed to the release branch. Which approach requires the least operational effort?
 
-- [ ] IV. Export the logs to Cloud Pub/Sub and count the lines matching the pattern /api/alpha.
-- [ ] I. Create a logs-based counter metric for the path /api/alpha/.
-- [x] II. Create a logs-based counter metric for the endpoint /api/alpha/*.
-- [ ] III. Export the logs to Cloud Storage and count the lines matching the pattern /api/alpha.
+- [x] A. Create a Cloud Build repository trigger that builds the container image and deploys it to Cloud Run on each matching push.
+- [ ] B. Connect the repository through Cloud Run’s built-in continuous deployment setup and select buildpacks.
+- [ ] C. Configure Jenkins to build the container image and deploy it to Cloud Run whenever a commit is pushed to the repository.
+- [ ] D. Schedule a cron job on developer workstations to periodically run `gcloud run deploy --source` from the working directory.
 
 ### Explanation
 
-**The most suitable approaches:**
+**Correct Answer**
 
-  * **II. Create a logs-based counter metric for the endpoint /api/alpha/*.** This is the most direct and efficient way. Steps involved:
+**A. Create a Cloud Build repository trigger that builds the container image and deploys it to Cloud Run on each matching push.**
 
-    1. Go to Cloud Logging (Logs-based Metrics).
+**Exam Reasoning Explanation**
 
-    2. Create a counter metric.
+The deployment must start when code is pushed to the existing repository. Cloud Build supports branch-push triggers for Cloud Source Repositories and can run both the build and deployment steps as a managed service.
 
-    3. Filter this metric with the HTTP request path `/api/alpha/*`
+**Key Exam Clues**
 
-**Why the other options aren't the best fit:**
+  * **“Already in a Cloud Source Repositories repository”** identifies the repository the trigger must support.
 
-  * **I. Create a logs-based counter metric for the path /api/alpha/.** This is too specific. It won't count requests to sub-endpoints like `/api/alpha/resource1`.
+  * **“Whenever a commit is pushed”** calls for a repository event trigger.
 
-  * **III. Export the logs to Cloud Storage and count the lines matching the pattern /api/alpha.** This method works, but it's less efficient for real-time monitoring:
+  * **“Fully managed pipeline”** favors a service that runs the build and deployment without a separate CI server.
 
-Set up a logs export to Cloud Storage.
+**Why This Is Correct**
 
-Filter logs for lines containing `/api/alpha/*`.
+Create a **Push to a branch** trigger in Cloud Build and select the release branch. Configure the build to create the Go container image, publish it to Artifact Registry, and deploy that image as a new Cloud Run revision.
 
-Use tools (like command-line tools or a script) to count the matching lines.
+**Why the Other Options Are Not the Best Fit**
 
-* **IV. Export the logs to Cloud Pub/Sub and count the lines matching the pattern /api/alpha.** This adds unnecessary complexity. Pub/Sub is good for real-time message distribution, but not optimized for log analysis and counting.
+  * **Option B — Incorrect.** Cloud Run’s built-in repository connection flow supports GitHub through Cloud Build, and GitHub, GitLab, and Bitbucket through Developer Connect. For the existing Cloud Source Repositories repository, create the trigger in Cloud Build.
+
+  * **Option C — Technically Possible but Not Best.** Jenkins can automate the workflow, but it adds a separate CI system to configure and maintain.
+
+  * **Option D — Violates Requirement.** The cron job runs on a timer and depends on a workstation’s availability and local checkout. The required trigger is a push to the remote repository.
+
+**Exam Trap**
+
+Buildpacks determine **how the image is built**. The repository trigger determines **when the pipeline runs**. You can use buildpacks inside a Cloud Build pipeline triggered by a push.
+
+**Foundation Concept**
+
+A branch-push trigger ties a build to the commit that started it. The pipeline can then deploy the image built from that commit.
+
+**Real-World Connection**
+
+Tag the image with Cloud Build’s $COMMIT_SHA so the team can trace a deployed Cloud Run revision back to its source commit.
+
+**Memory Hook**
+
+A push starts the trigger. Cloud Build builds and deploys the commit.
+
+**30-Second Exam Takeaway**
+
+For an existing Cloud Source Repositories repository, use a Cloud Build branch-push trigger for continuous deployment to Cloud Run. Configure the pipeline to build, publish, and deploy the resulting image.
+
+**Official References**
+
+  * [Google Cloud — Automating builds from Cloud Source Repositories. ](https://docs.cloud.google.com/source-repositories/docs/integrating-with-cloud-build)
+
+  * [Google Cloud — Deploying to Cloud Run using Cloud Build. ](https://docs.cloud.google.com/build/docs/deploying-builds/deploy-cloud-run)
+
+  * [Google Cloud — Continuously deploy to Cloud Run from a repository. ](https://docs.cloud.google.com/run/docs/continuous-deployment)
 
 ---
 
 ## Question 41
 
-*Domain 4: Integrating Applications with Google Cloud Services*
+*Domain 1: Designing Highly Scalable, Secure, and Reliable Cloud-Native Applications*
 
-**What action should you take to ensure that consumers of your API endpoint are notified when a write request to Firestore in Datastore mode fails due to encountering an HTTP 5xx server error?**
+An application running on Google Kubernetes Engine (GKE) calls a legacy REST service deployed in two GKE clusters in different regions. The service must remain reachable if one region’s backends become unhealthy. Health checks must use a port separate from the REST serving port. Which two actions should you take? **(Choose two.)**
 
-- [ ] B. Return an HTTP 406 Not Acceptable response.
-- [ ] A. Return an HTTP 204 No Content response.
-- [x] C. Return an HTTP 500 Internal Server Error response.
-- [ ] D. Retry the Datastore API with exponential backoff until Firestore returns an HTTP 2xx response.
+- [x] A. Connect the application to the REST service through an Envoy sidecar configured by Cloud Service Mesh.
+- [ ] B. Allow traffic from the client application Pods to reach the backend health-check port.
+- [x] C. Allow traffic from Google Cloud’s centralized health-check probers to reach the backend health-check port.
+- [ ] D. Connect the application to the REST service using Cloud Service Mesh’s proxyless gRPC mode.
+- [ ] E. Allow traffic from the client-side Envoy proxies to reach the backend health-check port.
 
 ### Explanation
 
-**C. Return an HTTP 500 Internal Server Error response.**
+**Correct Answer**
 
-**Explanation:**
+**A. Connect the application to the REST service through an Envoy sidecar configured by Cloud Service Mesh.**
 
-  * The question asks how to make sure your API's consumers are **notified** of the failure. Returning **HTTP 500** clearly tells them a server-side error occurred: their request was likely valid, but the server couldn't complete it, so they can retry later or report it.
+**C. Allow traffic from Google Cloud’s centralized health-check probers to reach the backend health-check port.**
 
-  * It's still good practice to retry transient 5xx errors from Firestore internally with **bounded** exponential backoff first. If the write still fails after a limited number of attempts, return the 500.
+**Exam Reasoning Explanation**
 
-**Why Other Options are Wrong:**
+The REST client needs HTTP routing to healthy backends across regions. The backend also needs a firewall rule that allows Google Cloud’s health-check probes to reach its dedicated port. These are separate traffic paths.
 
-  * **A. Return an HTTP 204 No Content response.** A 204 response means success, which would mislead API consumers into thinking the write worked.
+**Key Exam Clues**
 
-  * **B. Return an HTTP 406 Not Acceptable response.** A 406 response indicates a content-negotiation problem with the client's request, not a server-side failure.
+  * **“Legacy REST service”** points to HTTP routing through Envoy.
 
-  * **D. Retry the Datastore API with exponential backoff until Firestore returns an HTTP 2xx response.** Retrying without a limit never notifies the consumer, and the request can hang indefinitely during a longer outage. Retries help, but they don't replace reporting the failure.
+  * **“Two GKE clusters in different regions”** calls for routing that can use healthy endpoints in either region.
 
-**Documentation:**
+  * **“A port separate from the REST serving port”** means the health check and firewall rule must use that dedicated port.
 
-  * **HTTP Status Codes:** <https://developer.mozilla.org/en-US/docs/Web/HTTP/Status>
+**Why This Is Correct**
 
-  * **Retry strategy:** <https://cloud.google.com/datastore/docs/concepts/errors>
+  * **Option A:** Cloud Service Mesh configures the Envoy sidecar to route HTTP requests to healthy backends. Register the service endpoints from both GKE regions so the mesh can route traffic to the healthy region if the other becomes unavailable.
+
+  * **Option C:** For GKE backends registered as zonal network endpoint groups, Google Cloud’s centralized probers send backend health checks. Configure the health check to use the dedicated port and allow the documented prober source ranges to reach it.
+
+**Why the Other Options Are Not the Best Fit**
+
+  * **Option B — Incorrect.** The client Pods originate application requests. A firewall rule scoped to those Pods would omit the centralized health-check probers.
+
+  * **Option D — Incorrect.** Proxyless mode uses compatible gRPC clients that receive routing configuration directly. The legacy backend exposes a REST interface.
+
+  * **Option E — Incorrect.** Envoy forwards REST traffic in this setup. Google Cloud’s centralized probers send the backend health checks for these GKE endpoints.
+
+**Exam Trap**
+
+Cloud Service Mesh configures routing, Envoy forwards application requests, and Google Cloud’s probers check backend health. Use the prober’s source ranges when configuring the health-check firewall rule.
+
+**Foundation Concept**
+
+The serving port carries application requests. A separate health-check port gives the platform an independent endpoint for deciding whether a backend should receive traffic.
+
+**Real-World Connection**
+
+Verify that both regions’ endpoints pass the configured health check. In a controlled test, make one region’s health endpoint fail and confirm that requests shift to the healthy region.
+
+**Memory Hook**
+
+Envoy routes REST traffic. Google’s probers check GKE backend health.
+
+**30-Second Exam Takeaway**
+
+Use Cloud Service Mesh with an Envoy sidecar for resilient REST routing across GKE regions. Allow Google Cloud’s centralized probers to reach the dedicated health-check port on the backends.
+
+**Official References**
+
+  * [Google Cloud — Set up Envoy proxies with HTTP services. ](https://docs.cloud.google.com/service-mesh/docs/service-routing/set-up-envoy-http-mesh)
+
+  * [Google Cloud — Set up GKE Pods using automatic Envoy injection. ](https://docs.cloud.google.com/service-mesh/legacy/load-balancing-apis/set-up-gke-pods-auto)
+
+  * [**Google Cloud — Health checks and probe source ranges.**](https://docs.cloud.google.com/load-balancing/docs/health-check-concepts)
+
+  * [**Google Cloud — Cloud Service Mesh with proxyless gRPC.**](https://docs.cloud.google.com/service-mesh/docs/service-routing/proxyless-overview)
 
 ---
 
@@ -1773,334 +3003,609 @@ Use tools (like command-line tools or a script) to count the matching lines.
 
 *Domain 1: Designing Highly Scalable, Secure, and Reliable Cloud-Native Applications*
 
-**Which approach should you take to quickly gather data points and suggest improvements to your Tech Lead for optimizing the performance and cost-effectiveness of the web application after migrating it to Google Cloud?**
+You are deploying an internet-facing microservices application to Google Kubernetes Engine (GKE). You need to release new container images without downtime and use A/B testing to validate each release with a subset of production users before exposing it more broadly. Which approach should you use?
 
-- [x] III. Migrate the database to Cloud SQL. Then import the data into Firestore in Native mode.
-- [ ] II. Migrate the database to BigQuery. Then import the data into Firestore in Native mode.
-- [ ] IV. Create a Compute Engine virtual machine instance in Google Cloud, and install PostgreSQL and MongoDB Server software. Migrate the database to the new PostgreSQL, and then migrate the data to MongoDB.
-- [ ] I. Migrate the database to Cloud SQL. Then import the data into Cloud Storage.
+- [x] A. Enable Cloud Service Mesh on the GKE cluster. Run the stable and new versions in separate Deployments with distinct version labels. Configure an Istio routing rule to send a small percentage of production traffic to the new version.
+- [ ] B. Perform a rolling update that gradually replaces existing Pods with Pods running the new image. Evaluate the new version during the rollout and roll back if issues appear.
+- [ ] C. Have the CI/CD pipeline update the image in the existing Deployment manifest. Apply the manifest to replace the Pods, compare the release with the previous version, and roll back if issues appear.
+- [ ] D. Create a second namespace with its own Deployment and replica count. Deploy the new images there, then switch the production Ingress to the new release.
 
 ### Explanation
 
-To quickly gather data points and suggest improvements to your Tech Lead for optimizing the performance and cost-effectiveness of the web application after migrating it to Google Cloud, the most appropriate approach would be:
+**Correct Answer**
 
-**III. Migrate the database to Cloud SQL. Then import the data into Firestore in Native mode.**
+**A. Enable Cloud Service Mesh on the GKE cluster. Run the stable and new versions in separate Deployments with distinct version labels. Configure an Istio routing rule to send a small percentage of production traffic to the new version.**
 
-Explanation:
+**Exam Reasoning Explanation**
 
-Option I suggests migrating the database to Cloud SQL and then importing the data into Cloud Storage. While Cloud SQL can be a suitable choice for relational databases, importing data into Cloud Storage might not directly provide insights into optimizing performance and cost-effectiveness. Additionally, Cloud Storage is an object storage solution and may not be the best fit for database storage.
+The stable version must continue serving while a limited share of live traffic reaches the new release. Separate Deployments keep both versions available, and weighted routing lets the team control exposure independently of Pod replacement.
 
-Option II suggests migrating the database to BigQuery and then importing the data into Firestore in Native mode. BigQuery is a data warehouse solution and is typically used for analytical purposes rather than transactional databases. Firestore in Native mode is a NoSQL document database, and while it might be suitable for some use cases, it may not provide the necessary insights for optimizing performance and cost-effectiveness of a web application.
+**Key Exam Clues**
 
-Option IV suggests creating a Compute Engine virtual machine instance, installing PostgreSQL and MongoDB Server software, and migrating the database. This approach introduces unnecessary complexity and may not align with best practices for managing databases on Google Cloud. Managing databases on Compute Engine instances requires manual provisioning, scaling, and maintenance, which can increase operational overhead and costs.
+  * **“Without downtime”** favors keeping healthy stable replicas available while the new release starts.
 
-Option III is the most appropriate approach because it involves migrating the database to Cloud SQL, which is a fully managed relational database service on Google Cloud. This simplifies database management and allows you to quickly gather performance and cost-related metrics. Additionally, importing data into Firestore in Native mode can provide insights into optimizing performance and cost-effectiveness, especially if the application can benefit from Firestore's scalability and flexibility.
+  * **“A/B testing”** requires both versions to serve traffic during the comparison.
 
-Therefore, option III is the most suitable approach for quickly gathering data points and suggesting improvements for optimizing the performance and cost-effectiveness of the web application after migrating it to Google Cloud.
+  * **“A subset of production users”** calls for deliberate control over which traffic reaches the new version.
 
-**Documentation:**
+**Why This Is Correct**
 
-  * Cloud SQL: <https://cloud.google.com/sql>
+Use an Istio `DestinationRule` to define subsets based on the version labels. Then use a `VirtualService` at the ingress gateway to weight traffic between the stable and new subsets. Start sending traffic to the new subset after its Pods are ready. If validation fails, route traffic back to the still-running stable subset.
 
-  * Firestore: <https://cloud.google.com/firestore>
+**Why the Other Options Are Not the Best Fit**
 
-**⚠️ Note:** The question is missing its scenario (no current database or workload is described), so the key can't be justified from the stem. Don't build rules from it; if it appears, pick the answer that moves to a managed Google Cloud database.
+  * **Option B — Technically Possible but Not Best.** A rolling update can preserve availability while replacing Pods. The traffic mix changes as the replica counts change, so it does not give the experiment an explicit traffic split.
+
+  * **Option C — Technically Possible but Not Best.** Applying an updated manifest releases the new image through the existing Deployment. This workflow provides no separate routing rule to keep a controlled share of live traffic on each version.
+
+  * **Option D — Violates Requirement.** A second namespace lets both versions run in parallel. The proposed Ingress cutover sends production traffic to the new release all at once, skipping validation with a subset.
+
+**Exam Trap**
+
+Rolling updates control **how Pods are replaced**. Weighted routing controls **how much traffic each version receives**. A gradual replacement can keep the service available while still lacking the traffic control needed for an A/B test.
+
+**Foundation Concept**
+
+Routing weights allocate a share of matching **requests**. If a test requires each shopper to see the same variant across visits, use a stable cohort assignment and route on that assignment.
+
+**Real-World Connection**
+
+Start with 5% of production requests going to the new version. Compare error rates and latency by version before increasing the weight. If the release regresses, restore the stable version’s weight to 100%.
+
+**Memory Hook**
+
+Keep both versions running. Use routing weights to control exposure.
+
+**30-Second Exam Takeaway**
+
+For live validation on GKE, deploy the versions side by side and use Cloud Service Mesh to route a controlled share of traffic to the new release. Keep the stable version available so rollback is a routing change.
+
+**Official References**
+
+  * [Google Cloud — Cloud Service Mesh canary deployments. ](https://docs.cloud.google.com/service-mesh/docs/tutorials/canary-deployment)
+
+  * [Istio — VirtualService subsets and weighted routing. ](https://istio.io/latest/docs/reference/config/networking/virtual-service/)
+
+  * [Kubernetes — Deployments and rolling updates. ](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/)
 
 ---
 
 ## Question 43
 
-*Domain 4: Integrating Applications with Google Cloud Services*
+*Domain 2: Building and Testing Applications*
 
-**Your company relies on a BigQuery data mart to furnish analytics insights to numerous employees. One user requires the ability to run jobs without impeding important workloads, showing no concern for job duration. Your goal is to fulfill this request while minimizing both company expenses and your own effort. What action should you take?**
+Your application runs on a production Google Kubernetes Engine (GKE) cluster, and Cloud Deploy handles production releases. Developers need to test frequent source changes on their laptops before pushing commits. The tools must automatically test local changes, build and run the container, and reproduce the Kubernetes deployment workflow with minimal resource overhead. Which tools should you use?
 
-- [ ] IV. Permit the user to execute jobs during periods when critical workloads are not active, ensuring minimal disruption while utilizing existing resources efficiently.
-- [ ] II. Establish a separate project dedicated to the user, providing autonomy for job execution without impacting existing workloads.
-- [ ] III. Grant the user the job.user role within the current project, enabling them to submit jobs without unnecessary administrative overhead.
-- [x] I. Instruct the user to execute the jobs as batch jobs, allowing for flexible scheduling and resource allocation.
+- [ ] A. Use Docker Compose with the Docker daemon (`dockerd`).
+- [ ] B. Use Terraform with `kubeadm`.
+- [ ] C. Use `kaniko` with Tekton.
+- [x] D. Use Minikube with Skaffold.
 
 ### Explanation
 
-**Correct Option:**
+**Correct Answer**
 
-  * **I. Instruct the user to execute the jobs as batch jobs, allowing for flexible scheduling and resource allocation.**
+**D. Use Minikube with Skaffold.**
 
-**Reasoning:**
+**Exam Reasoning Explanation**
 
-  * **Cost-effective and Efficient:** Batch jobs in BigQuery are the ideal solution for this scenario. They are executed when resources are available, ensuring other workloads are not impacted. Batch priority doesn't change the price (batch and interactive queries are billed the same), but it avoids the cost and effort of extra projects, reservations or manual scheduling.
+Minikube provides a local Kubernetes cluster that can run the application’s Kubernetes manifests. Skaffold automates the build, test, and deploy loop as developers edit files.
 
-  * **Minimal Overhead:** This option minimizes administrative effort, as batch jobs require no extra project setup or advanced permissions. It's a straightforward way to accommodate the user's needs.
+**Key Exam Clues**
 
-**Incorrect Options and Why:**
+  * **“Before pushing commits”** means the workflow needs to run against local source changes.
 
-  * **II. Establish a separate project dedicated to the user, providing autonomy for job execution without impacting existing workloads.**
+  * **“Automatically test local changes”** points to Skaffold’s file-watching development mode.
 
-    * While isolating the user's jobs would work, creating and managing a separate project introduces unnecessary complexity and overhead.
+  * **“Reproduce the Kubernetes deployment workflow”** calls for a local Kubernetes target and compatible deployment manifests.
 
-  * **III. Grant the user the job.user role within the current project, enabling them to submit jobs without unnecessary administrative overhead.**
+**Why This Is Correct**
 
-    * The `job.user` role doesn't address the core problem of prioritizing workloads. Providing it won't guarantee that the user's jobs won't interfere with important tasks.
+Run `skaffold dev` against the Minikube cluster. Skaffold watches source files and can rebuild the image, run configured tests, and redeploy the application when files change. It can load images directly into Minikube, avoiding a remote registry round trip. Cloud Deploy also uses Skaffold to render and apply Kubernetes manifests, so the two workflows can share compatible configuration.
 
-  * **IV. Permit the user to execute jobs during periods when critical workloads are not active, ensuring minimal disruption while utilizing existing resources efficiently.**
+**Why the Other Options Are Not the Best Fit**
 
-    * This requires continuous monitoring and manual timing, making it inconvenient and prone to error. It doesn't leverage BigQuery's built-in resource management capabilities.
+  * **Option A — Different Use Case.** Docker Compose can run containers locally and watch for changes. It uses Compose configuration, so it does not exercise the Kubernetes manifests used for the GKE deployment.
 
-**Supporting Documentation:**
+  * **Option B — Different Use Case.** Terraform provisions infrastructure, and `kubeadm` bootstraps a Kubernetes cluster. The pair leaves the file-watching build, test, and deploy loop to other tools.
 
-  * **BigQuery Batch Queries:** <https://cloud.google.com/bigquery/docs/running-queries#batch>
+  * **Option C — Technically Possible but Not Best.** `kaniko` builds container images, and Tekton runs CI/CD tasks on Kubernetes. This combination requires an existing cluster and additional setup to trigger the pipeline from local file changes.
 
-  * **BigQuery Pricing** <https://cloud.google.com/bigquery/pricing>
+**Exam Trap**
+
+A container running successfully on a laptop only answers part of the question. The local workflow also needs to exercise how Kubernetes deploys that container.
+
+**Foundation Concept**
+
+Minikube supplies the Kubernetes target. Skaffold coordinates the development loop. Cloud Deploy manages releases to the production target.
+
+**Real-World Connection**
+
+Reuse the application’s base Kubernetes manifests and use a Skaffold profile to supply local settings. Developers can test changes on one local node while exercising the same workload definitions used in production.
+
+**Memory Hook**
+
+Minikube runs Kubernetes. Skaffold watches, builds, tests, and deploys.
+
+**30-Second Exam Takeaway**
+
+For automatic pre-commit testing that follows a GKE-style deployment workflow, run `skaffold dev` against Minikube. Share compatible manifests between local development and Cloud Deploy.
+
+**Official References**
+
+  * [Google Cloud — Get started with Skaffold in Cloud Deploy. ](https://docs.cloud.google.com/deploy/docs/using-skaffold/getting-started-skaffold)
+
+  * [Skaffold — Continuous development with skaffold dev. ](https://skaffold.dev/docs/workflows/dev/)
+
+  * [Skaffold — Working with local Kubernetes clusters. ](https://skaffold.dev/docs/environment/local-cluster/)
+
+  * [Docker — Docker Compose overview. ](https://docs.docker.com/compose/)
 
 ---
 
 ## Question 44
 
-*Domain 4: Integrating Applications with Google Cloud Services*
+*Domain 2: Building and Testing Applications*
 
-**In order to minimize operational overhead while using Cloud Run to write every Pub/Sub message to both a Cloud Storage object and a BigQuery table, which architecture should you implement?**
+Your team releases a Python service to Cloud Run from an existing Cloud Source Repositories repository. Cloud Build runs the following pipeline for each release:
+    
+          1. steps:
+      2.   - name: python
+      3.     entrypoint: pip
+      4.     args: ['install', '-r', 'requirements.txt', '--user']
+      5.  
+      6.   - name: gcr.io/cloud-builders/docker
+      7.     args:
+      8.       - build
+      9.       - '-t'
+      10.       - 'us-central1-docker.pkg.dev/${PROJECT_ID}/${_REPO_NAME}/myimage:${SHORT_SHA}'
+      11.       - '.'
+      12.  
+      13.   - name: gcr.io/cloud-builders/docker
+      14.     args:
+      15.       - push
+      16.       - 'us-central1-docker.pkg.dev/${PROJECT_ID}/${_REPO_NAME}/myimage:${SHORT_SHA}'
+      17.  
+      18.   - name: google/cloud-sdk
+      19.     args:
+      20.       - gcloud
+      21.       - run
+      22.       - deploy
+      23.       - 'helloworld-${SHORT_SHA}'
+      24.       - '--image=us-central1-docker.pkg.dev/${PROJECT_ID}/${_REPO_NAME}/myimage:${SHORT_SHA}'
+      25.       - '--region'
+      26.       - 'us-central1'
+      27.       - '--platform'
+      28.       - managed
+      29.       - '--allow-unauthenticated'
 
-- [ ] D. Two topics, 2 subscriptions, 2 Cloud Run services: Two independent Pub/Sub topics are used. Each topic has its own subscription, and a Cloud Run service listens to each subscription. This configuration allows for handling completely separate message streams with independent processing.
-- [ ] A. One topic, 1 subscription, 2 Cloud Run services: A single Pub/Sub topic publishes messages to one subscription. Two separate Cloud Run services can be configured to listen on that subscription and process the messages.
-- [ ] C. One topic, 1 Cloud Run service, 1 push subscription: One Pub/Sub topic with a single subscription. A Cloud Run service receives messages via a push subscription, meaning Pub/Sub actively delivers messages to the service. Data can be written to BigQuery and then Cloud Storage.
-- [x] B. One topic, 2 subscriptions, 2 Cloud Run services: Similar to A, but with two subscriptions. Each Cloud Run service listens to a different subscription, allowing for further message filtering or processing specialization.
+You want to shorten the release cycle by avoiding unnecessary work in the pipeline. What should you do?
+
+- [ ] A. Store the built container image in a Cloud Storage bucket in the same region as the Cloud Run service.
+- [x] B. Add `--cache-from` to the `docker build` step and use a previously built image as the cache source.
+- [ ] C. Set up a Docker registry in a VPC network and run the pipeline in a Cloud Build private pool connected to that network.
+- [ ] D. Remove the step that pushes the newly built container image to Artifact Registry.
 
 ### Explanation
 
-To minimize operational overhead while using Cloud Run to write every Pub/Sub message to both a Cloud Storage object and a BigQuery table, the most suitable architecture to implement is:
+**Correct Answer**
 
-**B. One topic, 2 subscriptions, 2 Cloud Run services: Similar to A, but with two subscriptions. Each Cloud Run service listens to a different subscription, allowing for further message filtering or processing specialization.**
+**B. Add**`**--cache-from**`**to the**`**docker build**`**step and use a previously built image as the cache source.**
 
-Explanation:
+**Exam Reasoning Explanation**
 
-Option B involves setting up one Pub/Sub topic with two subscriptions. Each subscription can be configured to deliver messages to a separate Cloud Run service. This architecture allows for decoupling of message processing logic, enabling each Cloud Run service to handle a specific aspect of message processing (e.g., writing to Cloud Storage or BigQuery). It also provides flexibility for future enhancements or modifications to each processing pipeline independently.
+The release pipeline builds a new image for each commit. When a commit changes only application code, Docker can reuse earlier layers whose inputs are unchanged. Reusing those layers can shorten the build stage and get the new image to Cloud Run sooner.
 
-Option A, while simpler, may result in a single Cloud Run service handling all message processing tasks, leading to potential scalability and maintenance challenges as the system grows.
+**Key Exam Clues**
 
-Option C suggests using a single Cloud Run service with a push subscription, which may limit scalability and introduce complexity if the processing logic for writing to Cloud Storage and BigQuery needs to be separated or modified independently in the future.
+  * “Cloud Build runs the following pipeline for each release” describes a recurring build that can use an earlier image as a cache source.
 
-Option D involves using two independent Pub/Sub topics, each with its own subscription and Cloud Run service. This option may introduce unnecessary complexity unless there are distinct message streams that require separate processing pipelines.
+  * `${SHORT_SHA}` gives each release a commit-specific image tag.
 
-Therefore, option B is the most suitable architecture to minimize operational overhead while using Cloud Run to write every Pub/Sub message to both a Cloud Storage object and a BigQuery table.
+  * The `--image` argument points Cloud Run to the image published by the preceding `push` step.
 
-**Documentation:**
+**Why This Is Correct**
 
-  * Cloud Run: <https://cloud.google.com/run>
+Configure the build to pull a previous successful image from Artifact Registry, then pass that image to `docker build --cache-from`. Docker can reuse matching layers and rebuild the layers affected by the new commit. The first build can proceed without a cache, and subsequent builds still publish and deploy the new `${SHORT_SHA}` image.
 
-  * Pub/Sub: <https://cloud.google.com/pubsub>
+**Why the Other Options Are Not the Best Fit**
+
+  * **Option A — Different Use Case.** Cloud Storage can hold an image archive. The shown Cloud Run command pulls a container image from Artifact Registry, and storing an archive in the same region provides no Docker layer reuse.
+
+  * **Option C — Technically Possible but Not Best.** A private pool can reach a registry in a VPC. Moving the pipeline there adds infrastructure, and the Docker build would still need a cache configuration to reuse layers.
+
+  * **Option D — Violates Requirement.** In this pipeline, the push publishes the new commit-tagged image before Cloud Run tries to pull it. Removing the push leaves the deployment pointing to an image that the build has only created locally.
+
+**Exam Trap**
+
+Cloud Build’s top-level `images` field pushes images after all build steps finish. A Cloud Run deploy step in the same build needs the image published before that step runs, so the explicit push serves a purpose here.
+
+**Foundation Concept**
+
+Docker caches build layers. A change to an input can invalidate that layer and the layers that follow it. Copying `requirements.txt` and installing Python dependencies before copying application code lets ordinary code changes reuse the dependency layer.
+
+**Real-World Connection**
+
+Publish a stable cache tag alongside the commit-specific release tag. Use the stable tag to find the previous build’s layers and the commit-specific tag to deploy the intended release.
+
+**Memory Hook**
+
+Pull the previous image, reuse matching layers, push the new image, then deploy.
+
+**30-Second Exam Takeaway**
+
+Use `--cache-from` with a previous image to speed up repeated Docker builds. Publish the new image to Artifact Registry before the Cloud Run deploy step references it.
+
+**Official References**
+
+  * [Cloud Build guidance on speeding up Docker builds. ](https://docs.cloud.google.com/build/docs/optimize-builds/speeding-up-builds)
+
+  * [Cloud Build workflow for building, pushing, and deploying to Cloud Run. ](https://docs.cloud.google.com/build/docs/deploying-builds/deploy-cloud-run)
+
+  * [Cloud Build guidance on publishing container images during or after a build. ](https://docs.cloud.google.com/build/docs/building/build-containers)
 
 ---
 
 ## Question 45
 
-*Domain 1: Designing Highly Scalable, Secure, and Reliable Cloud-Native Applications*
+*Domain 2: Building and Testing Applications*
 
-**As a developer at a social media firm transitioning from MySQL to Firestore on Google Cloud to manage user profiles and posts, how should you structure the Firestore collections?**
+You have created a Pub/Sub topic for an event-driven application. The application must process messages as they arrive, operate independently of the systems that publish them, and avoid paying for compute while waiting for new messages. Which architecture should you use?
 
-- [ ] I. Opt for a single root collection for user profiles and another for user posts.
-- [ ] IV. Create a root collection for user posts, with subcollections dedicated to each user's profile.
-- [x] II. Choose a single root collection for user profiles, and establish subcollections for each user's posts.
-- [ ] III. Implement a single root collection for user profiles, storing each user's posts as a nested list within their profile document.
+- [x] A. Deploy the processing code as a Cloud Run function and configure a Pub/Sub trigger for the existing topic.
+- [ ] B. Run the application on Compute Engine and configure a Pub/Sub push subscription to deliver messages to it.
+- [ ] C. Run the application on Google Kubernetes Engine (GKE) and use the Pub/Sub API to create a pull subscription that the application reads from.
+- [ ] D. Deploy the processing code as a Cloud Run function with a Pub/Sub trigger. Use the Pub/Sub API to create a separate pull subscription that the function reads from when invoked.
 
 ### Explanation
 
-**II. Choose a single root collection for user profiles, and establish subcollections for each user's posts.**
+**Correct Answer**
 
-**Explanation:**
+**A. Deploy the processing code as a Cloud Run function and configure a Pub/Sub trigger for the existing topic.**
 
-  * **Scalability:** Root-level collections scale better than large, nested documents. This accommodates potential growth in the number of users and their posts.
+**Exam Reasoning Explanation**
 
-  * **Optimized Queries:** Separating user profiles and posts facilitates efficient queries. You can easily fetch a user's profile without loading all their associated posts.
+The key decision is what starts the processor. A Pub/Sub trigger invokes the function when a message is published. The publisher only needs to know the topic, and Cloud Run can scale the function to zero when idle.
 
-  * **Data Relationships:** Subcollections establish a clear one-to-many relationship between users and their posts.
+**Key Exam Clues**
 
-**Why Other Options Are Less Ideal:**
+  * “Process messages as they arrive” points to automatic invocation on message delivery.
 
-  * **I. Opt for a single root collection for user profiles and another for user posts.** While workable, completely separate collections might make it harder to fetch a user's profile and posts together when needed.
+  * “Operate independently of the systems that publish them” points to Pub/Sub decoupling.
 
-  * **III. Implement a single root collection for user profiles, storing each user's posts as a nested list within their profile document.** This risks hitting the 1 MB document size limit in Firestore if users have many posts. It also hinders efficient querying for posts.
+  * “Avoid paying for compute while waiting” points to scale-to-zero execution with request-based billing.
 
-  * **IV. Create a root collection for user posts, with subcollections dedicated to each user's profile.** This structure prioritizes posts over users, which might not be optimal for a social media application where the user is the central entity.
+**Why This Is Correct**
+
+The trigger delivers the published message to the function, which can process the payload directly. With request-based billing and zero minimum instances, the function can scale to zero between bursts. Compute charges are tied to handling requests and the associated instance startup and shutdown.
+
+**Why the Other Options Are Not the Best Fit**
+
+  * **Option B — Violates Requirement.** A push subscription can deliver messages promptly. The Compute Engine VM still needs to run between messages so its endpoint can receive them, incurring ongoing compute charges.
+
+  * **Option C — Violates Requirement.** A pull subscription relies on a running subscriber to request messages. As configured, the GKE workload needs a running consumer even when the topic is quiet.
+
+  * **Option D — Technically Possible but Not Best.** The trigger already delivers the message payload. A separate pull subscription creates a second delivery path and adds subscriber logic to the function.
+
+**Exam Trap**
+
+Evaluate message delivery and compute billing separately. Pub/Sub push supports prompt delivery, while the destination’s runtime determines whether idle compute is billed.
+
+**Foundation Concept**
+
+A pull subscription requires a subscriber to request messages. With push delivery, Pub/Sub initiates the request. A managed trigger uses that incoming event to invoke the processing code.
+
+**Real-World Connection**
+
+A retailer can publish order events to a topic and use a Cloud Run function to validate each order. The order service publishes the same event regardless of how many downstream processors subscribe.
+
+**Memory Hook**
+
+Publish to the topic. Let the trigger invoke the function.
+
+**30-Second Exam Takeaway**
+
+For near-real-time Pub/Sub processing without an always-running worker, use a Pub/Sub trigger on a Cloud Run function. Keep minimum instances at zero and use request-based billing to avoid idle compute charges.
+
+**Official References**
+
+  * [Cloud Run Pub/Sub triggers and automatic function invocation.](https://docs.cloud.google.com/run/docs/triggering/pubsub-triggers)
+
+  * [Cloud Run request-based billing and minimum-instance charges. ](https://cloud.google.com/run/pricing)
+
+  * [Pub/Sub push and pull subscription behavior. ](https://docs.cloud.google.com/pubsub/docs/subscriber)
+
+  * [Compute Engine instance states and their effect on billing. ](https://docs.cloud.google.com/compute/docs/instances/suspend-stop-reset-instances-overview)
 
 ---
 
 ## Question 46
 
-*Domain 2: Building and Testing Applications*
+*Domain 4: Integrating Applications with Google Cloud Services*
 
-**To troubleshoot the performance difference between your locally tested application and its deployed version on a Compute Engine instance with minimal adjustments, what approach is recommended?**
+An application on Google Kubernetes Engine (GKE) uses a logging library to write to standard output. You need the application logs to reach Cloud Logging and include metadata about each request. Which approach requires the least setup?
 
-- [ ] II. Utilize Cloud Debugger snapshots to examine a specific moment in the application's execution.
-- [ ] IV. Integrate logging commands into the application and use Cloud Logging to identify areas of latency.
-- [x] III. Leverage Cloud Profiler to identify the functions within the application that consume the most time.
-- [ ] I. File a ticket with Cloud Support to report the performance gap between local and deployed environments.
+- [ ] A. Replace the current logging library with a Cloud Logging client library and configure the application to write log entries directly to Cloud Logging.
+- [ ] B. Install Fluent Bit on every GKE node and configure it to forward all logs under `/var/log`.
+- [ ] C. Configure the existing logger to write CSV records to standard output and include the request metadata in each record.
+- [x] D. Configure the existing logger to write one JSON object per line to standard output and include the request metadata in each object.
 
 ### Explanation
 
-The recommended approach for troubleshooting the performance difference between a locally tested application and its deployed version on a Compute Engine instance with minimal adjustments is:
+**Correct Answer**
 
-**III. Leverage Cloud Profiler to identify the functions within the application that consume the most time.**
+**D. Configure the existing logger to write one JSON object per line to standard output and include the request metadata in each object.**
 
-Explanation:
+**Exam Reasoning Explanation**
 
-  1. **Identifying Performance Bottlenecks** : Cloud Profiler is a powerful tool designed specifically for analyzing the performance of applications running on Google Cloud Platform. It provides detailed insights into which functions or methods within your application are consuming the most time, helping you identify performance bottlenecks.
+With GKE workload logging enabled, the managed logging agent already collects the container’s standard output and sends it to Cloud Logging. The application only needs to include request metadata and emit it in a format the agent recognizes as structured data.
 
-  2. **Minimal Adjustments** : Cloud Profiler requires minimal adjustments to your application code or deployment configuration. Once enabled, it automatically profiles your application's performance without requiring significant modifications.
+**Key Exam Clues**
 
-Options I, II, and IV are not the most suitable for this scenario:
+  * “Write to standard output” identifies the stream that GKE’s managed logging agent already collects.
 
-I. Filing a ticket with Cloud Support may not be the most efficient or effective approach for troubleshooting performance differences, especially when there are dedicated tools available for performance analysis like Cloud Profiler. Support tickets are typically reserved for addressing technical issues or inquiries that cannot be resolved through self-service methods.
+  * “Metadata about each request” points to fields the application can attach to each log entry.
 
-II. While Cloud Debugger can be useful for examining specific moments in the application's execution, it may not provide comprehensive insights into overall performance differences between the local and deployed environments. Cloud Debugger is more focused on debugging specific issues or errors rather than performance analysis.
+  * “Least setup” favors configuring the existing logger and using GKE’s built-in collection.
 
-IV. Integrating logging commands into the application and using Cloud Logging can help identify areas of latency, but it may not provide the detailed insights into performance bottlenecks that Cloud Profiler offers. Logging can be useful for capturing information about application behavior, but it may not be as effective for pinpointing specific performance issues within the codebase.
+**Why This Is Correct**
 
-Therefore, leveraging Cloud Profiler to identify the functions within the application that consume the most time is the recommended approach for troubleshooting performance differences between a locally tested application and its deployed version on a Compute Engine instance with minimal 
+GKE’s logging agent parses single-line JSON from standard output. Cloud Logging stores custom fields such as `requestId` in `jsonPayload` and maps recognized keys such as `httpRequest` to dedicated log entry fields. You can then filter by those fields in Logs Explorer.
 
-**Reference:**
+**Why the Other Options Are Not the Best Fit**
 
-<https://cloud.google.com/profiler/docs/>
+  * **Option A — Technically Possible but Not Best.** The client library can write structured entries directly, but switching libraries and configuring direct API writes adds setup when GKE already collects standard output.
+
+  * **Option B — Technically Possible but Not Best.** GKE already provides a managed Fluent Bit-based agent. A second agent can duplicate logs, and forwarding files cannot add request metadata that the application never recorded.
+
+  * **Option C — Incorrect.** The built-in agent can collect CSV lines as text, but it does not parse CSV columns into individually queryable fields.
+
+**Exam Trap**
+
+GKE adds infrastructure metadata such as the pod, container, and cluster. Your application supplies request-specific details such as a request ID or HTTP status.
+
+**Foundation Concept**
+
+Structured logs store metadata in named fields. This lets Logs Explorer filter on a specific request ID without searching through the full message text.
+
+**Real-World Connection**
+
+When investigating a failed checkout, an engineer can filter on `jsonPayload.requestId` to find every application log entry for that request.
+
+**Memory Hook**
+
+Write JSON to standard output. Let GKE ship it.
+
+**30-Second Exam Takeaway**
+
+For GKE workloads that already log to standard output, emit one JSON object per line and include request metadata as fields. GKE’s managed agent delivers the structured entries to Cloud Logging.
+
+**Official References**
+
+  * [GKE log collection, structured output, and custom logging agents.](https://docs.cloud.google.com/kubernetes-engine/docs/concepts/about-logs)
+
+  * [Cloud Logging structured payloads and recognized JSON fields. ](https://docs.cloud.google.com/logging/docs/structured-logging)
+
+  * [Cloud Logging client libraries and the integrated GKE logging agent. ](https://docs.cloud.google.com/logging/docs/reference/libraries)
 
 ---
 
 ## Question 47
 
-*Domain 2: Building and Testing Applications*
+*Domain 1: Designing Highly Scalable, Secure, and Reliable Cloud-Native Applications*
 
-**As a developer within a large organization utilizing Git for source code management (SCM), you aim to align your team with Google-recommended best practices to enhance software delivery efficiency. Which SCM process should your team adopt?**
+Your Cloud Build pipeline pulls code from a source repository, builds a container image, and pushes the image to Artifact Registry. You need to add vulnerability scanning and make the findings available to a deployment pipeline running in Google Cloud. You want to minimize changes that could disrupt other teams’ workflows. What should you do?
 
-- [x] III. Each developer creates a branch for their individual work, commits their changes to their branch, and merges their code into the main branch on a daily basis.
-- [ ] IV. Groups of developers create a feature branch from the main branch for their work, commit their changes to their branch, and merge their code into the main branch following approval from the change advisory board.
-- [ ] II. Groups of developers copy the repository, commit their changes to their respective repositories, and merge their code into the main repository before each product release.
-- [ ] I. Developers commit their code to the main branch before each product release, conduct testing, and initiate rollbacks if integration issues arise.
+- [ ] A. Push a copy of each built image to Docker Hub and use Docker Hub’s scanning capabilities to check it for vulnerabilities.
+- [ ] B. Connect Artifact Registry to your Aqua Security instance and configure Aqua to scan the built images.
+- [ ] C. Enable Binary Authorization and configure it to require an attestation that the image contains no vulnerabilities.
+- [x] D. Enable the Container Scanning API for the Artifact Registry project so Artifact Analysis scans newly pushed images. Have the deployment pipeline retrieve the findings for the image it will deploy.
 
 ### Explanation
 
-**Correct Option:**
+**Correct Answer**
 
-  * **III. Each developer creates a branch for their individual work, commits their changes to their branch, and merges their code into the main branch on a daily basis.**
+**D. Enable the Container Scanning API for the Artifact Registry project so Artifact Analysis scans newly pushed images. Have the deployment pipeline retrieve the findings for the image it will deploy.**
 
-**Justification:**
+**Exam Reasoning Explanation**
 
-  * **Trunk-based development:** Google's DORA research (the "Trunk-based development" capability in Google Cloud's DevOps guidance) identifies short-lived branches merged into the main branch (trunk) at least once a day as a key predictor of high software delivery performance.
+The pipeline already pushes images to Artifact Registry. That push can trigger Artifact Analysis automatically, and the deployment pipeline can retrieve the findings through the Container Analysis API. This preserves the existing build and publish workflow.
 
-  * **Small, frequent merges:** Merging daily keeps each change small, so merge conflicts are rare and easy to resolve, and integration problems are found early by CI instead of right before a release.
+**Key Exam Clues**
 
-  * **Fast feedback:** Combined with automated builds and tests on every merge, this keeps the main branch always releasable.
+  * “Pushes the image to Artifact Registry” identifies the existing action that can trigger the scan.
 
-**Why Other Options Are Not Ideal:**
+  * “Make the findings available to a deployment pipeline” calls for results that automation can query.
 
-  * **I. Developers commit their code to the main branch before each product release...**
+  * “Minimize changes that could disrupt other teams’ workflows” favors scanning images in the existing registry.
 
-    * **Big-bang integration:** Code is integrated only before a release, so conflicts and integration bugs pile up and are found late, forcing rollbacks.
+**Why This Is Correct**
 
-  * **II. Groups of developers copy the repository...**
+After a new image is pushed to a repository with scanning enabled, Artifact Analysis scans it and records any findings as vulnerability occurrences. The deployment pipeline can check that the initial scan completed successfully, then query the findings for the exact image digest it plans to deploy.
 
-    * **Long-lived forks:** Merging separate copies only before each release creates large, risky merges and extra coordination.
+**Why the Other Options Are Not the Best Fit**
 
-  * **IV. Groups of developers create a feature branch... following approval from the change advisory board.**
+  * **Option A — Technically Possible but Not Best.** Docker Hub can analyze images through Docker Scout. This approach adds a second image push and requires the deployment pipeline to retrieve findings from another platform.
 
-    * **Long-lived feature branches:** Feature branches that live until a release grow large and conflict-prone.
+  * **Option B — Technically Possible but Not Best.** Aqua can scan images in Artifact Registry. The pipeline would need an additional integration to consume Aqua’s findings.
 
-    * **Heavyweight approval:** DORA research found that approval by an external change advisory board slows delivery without improving stability. Lightweight peer review (for example, pull request review) is the recommended alternative.
+  * **Option C — Different Use Case.** Binary Authorization verifies attestations at deployment. A scanner must produce the vulnerability findings before an attestation can represent the outcome.
 
-**References:**
+**Exam Trap**
 
-  * <https://cloud.google.com/architecture/devops/devops-tech-trunk-based-development>
+A successful push can trigger a scan while the results are still pending. Check scan status before treating an empty findings list as a completed scan with no findings.
 
-  * <https://dora.dev/capabilities/trunk-based-development/>
+**Foundation Concept**
 
-  * <https://dora.dev/capabilities/streamlining-change-approval/>
+An image digest identifies a specific image. Querying vulnerability occurrences by digest ties the findings to the exact artifact the deployment will use.
+
+**Real-World Connection**
+
+A deployment pipeline can surface high-severity findings for a release candidate as soon as its scan completes, while teams continue publishing images to the same registry.
+
+**Memory Hook**
+
+Push the image. Check the scan. Read findings by digest.
+
+**30-Second Exam Takeaway**
+
+For images already pushed to Artifact Registry, enable automatic scanning with the Container Scanning API. Let Artifact Analysis generate the findings, then have the deployment pipeline retrieve them for the image being released.
+
+**Official References**
+
+  * [Artifact Analysis automatic image scanning and retrieval of scan status and findings. ](https://docs.cloud.google.com/artifact-analysis/docs/scan-os-automatically)
+
+  * [Binary Authorization attestations and deploy-time verification. ](https://docs.cloud.google.com/binary-authorization/docs/attestations)
+
+  * [Docker Hub image analysis with Docker Scout. ](https://docs.docker.com/docker-hub/repos/manage/vulnerability-scanning/)
+
+  * [Aqua Security’s Google Artifact Registry integration. ](https://www.aquasec.com/integrations/)
 
 ---
 
 ## Question 48
 
-*Domain 2: Building and Testing Applications*
+*Domain 4: Integrating Applications with Google Cloud Services*
 
-**You’re preparing to load test a Cloud Run service using JMeter and need to orchestrate the process and tools for effective testing and analysis. You aim to follow Google’s recommended practices. What steps should you take?**
+Your online gaming platform runs as a set of microservices on Google Kubernetes Engine (GKE). Players are reporting on social media that certain URLs take a long time to load. You need to identify slow HTTP requests and determine which operations along each request’s path contribute to the delay. What should you do?
 
-- [x] **D.** Set up a **Compute Engine** instance, install **JMeter** on the instance, create a log sink to **BigQuery** , and use **Data Studio** for analysis.
-- [ ] **A.** Install **JMeter** on your local machine, set up a log sink to **BigQuery** , and use **Looker** to analyze the test results.
-- [ ] **C.** Set up a **Compute Engine** instance, install **JMeter** on the instance, create a log sink to a **Cloud Storage** bucket, and use **Looker** for analysis.
-- [ ] **B.** Set up a **Compute Engine** instance, install **JMeter** on the instance, create a log sink to a **Cloud Storage** bucket, and use **Data Studio** for analysis.
+- [ ] A. Configure workload metrics with `kubectl` and send metrics from all Pods to Cloud Monitoring. Build a custom dashboard to investigate performance bottlenecks.
+- [x] B. Instrument the microservices with OpenTelemetry tracing and export their spans to Cloud Trace. Use Trace Explorer to find slow requests and inspect their spans.
+- [ ] C. Write each request’s HTTP method and URL path to standard output. Use the Log Router to route the container logs to Cloud Logging, then filter by method and path to evaluate latency.
+- [ ] D. Run `tcpdump` on the GKE nodes to capture traffic over an extended period. Analyze the captures in Wireshark to investigate the delays.
 
 ### Explanation
 
-The correct answer is 
+**Correct Answer**
 
-**D. Set up a Compute Engine instance, install JMeter on the instance, create a log sink to BigQuery, and use Data Studio for analysis.**
+**B. Instrument the microservices with OpenTelemetry tracing and export their spans to Cloud Trace. Use Trace Explorer to find slow requests and inspect their spans.**
 
-Explanation:
+**Exam Reasoning Explanation**
 
-Following Google’s recommended practices for load testing a **Cloud Run** service involves the following key steps:
+You need the timing of individual requests and the operations within them. Distributed tracing links those operations across microservices so you can see where a slow request spent its time.
 
-  1. **Use a dedicated Compute Engine instance for JMeter** : Running JMeter on a Compute Engine instance allows you to scale your load tests independently of your local resources, ensuring consistent and high-performance load testing without impacting your local network or machine.
+**Key Exam Clues**
 
-  2. **Create a log sink to BigQuery** : BigQuery is designed to handle large volumes of log data efficiently, making it ideal for storing and querying log data generated during load testing. Using BigQuery allows for detailed analysis, flexible querying, and seamless integration with other Google Cloud tools.
+  * “Certain URLs take a long time to load” points to a problem affecting particular routes.
 
-  3. **Use Data Studio for analysis** : Data Studio (called Data Studio from 2022 to 2026) provides a powerful and user-friendly platform for visualizing BigQuery data. By connecting Data Studio to BigQuery, you can create interactive reports and dashboards to analyze test results and gain insights into performance trends and bottlenecks.
+  * “Identify slow HTTP requests” calls for inspecting individual requests and their durations.
 
-**Justifications for Incorrect Options:**
+  * “Which operations along each request’s path” points to correlated spans across services.
 
-  * **Option A: Install JMeter on your local machine, set up a log sink to BigQuery, and use Looker to analyze the test results**  
-Running JMeter on a local machine is not recommended for load testing at scale. Using a Compute Engine instance provides more consistent resources and scalability. Looker can also analyze BigQuery data, but Data Studio is the simpler, no-cost choice for ad hoc test reports.
+**Why This Is Correct**
 
-  * **Option B: Set up a Compute Engine instance, install JMeter, create a log sink to a Cloud Storage bucket, and use Data Studio for analysis**  
-Storing logs in **BigQuery** is preferred over Cloud Storage because BigQuery offers efficient querying and analysis capabilities, which are essential for analyzing large volumes of load test data.
+OpenTelemetry records timed spans for instrumented operations. Propagating trace context across service calls lets Cloud Trace show those spans as part of the same request. In Trace Explorer, sort spans by duration to find outliers, then open the trace to inspect the timing of its parent and child spans.
 
-  * **Option C: Set up a Compute Engine instance, install JMeter, create a log sink to Cloud Storage, and use Looker for analysis**  
-This approach is incorrect due to both the use of **Cloud Storage** (instead of BigQuery) for logs and **Looker** (instead of Data Studio) for analysis. BigQuery and Data Studio are better suited for handling and visualizing large-scale load testing data.
+**Why the Other Options Are Not the Best Fit**
 
-**⚠️ Note:** For load testing at scale, Google's documented pattern is distributed load generation (Locust or JMeter) on GKE, scaled with Pods. A single Compute Engine VM is only the best of these four options.
+  * **Option A — Different Use Case.** Workload metrics can show latency trends and resource pressure. The proposed dashboard aggregates measurements across requests, so it cannot show the individual operations within a slow request.
+
+  * **Option C — Incorrect.** HTTP methods and URL paths tell you which endpoints were called. The proposed log entries lack request durations and the timing of downstream calls.
+
+  * **Option D — Different Use Case.** Packet captures can help diagnose network symptoms such as retransmissions. They do not expose application spans for operations such as request handling or database queries.
+
+**Exam Trap**
+
+Google retired the Cloud Trace **Analysis reports** page in June 2025. **Trace Explorer** is the current interface for filtering traces and investigating slow spans.
+
+**Foundation Concept**
+
+A **trace** represents a request’s journey through a system. A **span** is a timed operation within that journey, such as an HTTP handler, a downstream service call, or a database query.
+
+**Real-World Connection**
+
+A slow game lobby request might spend most of its time waiting on a player-profile lookup. The trace timeline can show that delay even when overall Pod CPU and memory look healthy.
+
+**Memory Hook**
+
+Follow the trace. Find the slow span.
+
+**30-Second Exam Takeaway**
+
+When the question asks where a specific HTTP request spent its time across microservices, instrument with OpenTelemetry, propagate trace context, and inspect span durations in Cloud Trace’s Trace Explorer.
+
+**Official References**
+
+  * [OpenTelemetry instrumentation and trace export to Google Cloud.](https://docs.cloud.google.com/trace/docs/setup)
+
+  * [Trace Explorer filters, span durations, and individual trace inspection.](https://docs.cloud.google.com/trace/docs/finding-traces)
+
+  * [Cloud Trace release notes documenting the removal of Analysis reports. ](https://docs.cloud.google.com/trace/docs/release-notes)
+
+  * [GKE application performance metrics and aggregate latency measurements. ](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/app-performance-metrics)
 
 ---
 
 ## Question 49
 
-*Domain 3: Configuring and Deploying Applications*
+*Domain 4: Integrating Applications with Google Cloud Services*
 
-**In your Google Cloud project, you're defining system tests for an application hosted in Cloud Run. You need to establish a testing environment that's separate from the production environment. Your goal is to fully automate the creation of this testing environment with minimal effort and execute automated tests. What is the recommended approach?**
+You need to load-test REST API endpoints on Cloud Run that accept HTTP POST requests. The test must generate requests from multiple concurrent threads, send traffic from multiple source IP addresses, and let you increase the load by adding test instances. Which setup follows Google-recommended practices?
 
-- [x] I. Utilize Cloud Build to execute Terraform scripts, thereby creating a new Google Cloud project and deploying a Cloud Run instance of your application within it.
-- [ ] III. Utilize Cloud Build to execute gcloud commands, facilitating the creation of a new Google Cloud project and deploying a Cloud Run instance of your application within it.
-- [ ] II. Employ Cloud Build to execute a Terraform script, deploying a new Cloud Run revision within the existing Google Cloud project. Implement traffic splitting to direct traffic to your test environment.
-- [ ] IV. Employ Cloud Build to execute gcloud commands, deploying a new Cloud Run revision within the existing Google Cloud project. Implement traffic splitting to direct traffic to your test environment.
+- [ ] A. Package cURL and the test plan in a container image. Run one copy of the container on each VM in a managed instance group.
+- [ ] B. Pull a distributed load-testing framework’s container image into Cloud Shell. Start several copies of the container in sequence to increase the request volume.
+- [ ] C. Package cURL and the test plan in a container image. Run one copy of the container on each VM in an unmanaged instance group.
+- [x] D. Run a distributed load-testing framework on a private Google Kubernetes Engine (GKE) cluster. Scale the worker Pods to increase load and configure their egress to use multiple source IP addresses.
 
 ### Explanation
 
-**Correct Option:**
+**Correct Answer**
 
-  * **I. Utilize Cloud Build to execute Terraform scripts, thereby creating a new Google Cloud project and deploying a Cloud Run instance of your application within it.**
+**D. Run a distributed load-testing framework on a private Google Kubernetes Engine (GKE) cluster. Scale the worker Pods to increase load and configure their egress to use multiple source IP addresses.**
 
-**Justification:**
+**Exam Reasoning Explanation**
 
-  * **Isolation:** Creating a separate Google Cloud project establishes the strongest level of isolation, guaranteeing that production resources remain unaffected by your system tests.
+The test has two independent requirements. A distributed test harness controls concurrent users and scales across workers. The network configuration determines which source IPs the receiving endpoint sees.
 
-  * **Automation:** Terraform enables infrastructure-as-code, allowing you to fully define your test environment's resources in a declarative way, ensuring consistency and easy replication.
+**Key Exam Clues**
 
-  * **Cloud Build Integration:** Cloud Build seamlessly integrates with Terraform for executing your scripts, automating environment setup.
+  * “Multiple concurrent threads” calls for a test harness that controls concurrency.
 
-  * **Minimizing Production Impact:** Deploying your application in a separate project ensures your system tests won't affect your production environment's stability.
+  * “Multiple source IP addresses” requires deliberate egress configuration.
 
-**Why Other Options Are Less Ideal:**
+  * “Increase the load by adding test instances” points to a test plan that runs across multiple workers.
 
-  * **II. Employ Cloud Build to execute a Terraform script, deploying a new Cloud Run revision...**
+**Why This Is Correct**
 
-    * **Lack of Isolation:** Deploying a new revision within your production project still carries the risk of affecting the production environment if tests have unintended side effects.
+A distributed framework such as Apache JMeter can run a POST test plan with multiple threads on each worker. Adding worker Pods increases the available load. If the test runs through a public load balancer, you can route worker groups through distinct Cloud NAT egress IPs and verify the source addresses at the load balancer.
 
-  * **III. Utilize Cloud Build to execute gcloud commands...**
+**Why the Other Options Are Not the Best Fit**
 
-    * **Less Structured:** `gcloud` commands offer less declarative resource definition than Terraform, potentially making the test environment more difficult to replicate and prone to manual configuration errors.
+  * **Option A — Technically Possible but Not Best.** A managed instance group can scale the number of VMs, and cURL can generate HTTP traffic. The proposed setup leaves coordination, concurrency control, and reporting across VMs to custom scripting.
 
-  * **IV. Employ Cloud Build to execute gcloud commands, deploying a new Cloud Run revision...**
+  * **Option B — Violates Requirement.** Containers launched in the same Cloud Shell session share one host. Starting more containers there neither adds independent worker hosts nor provides distinct egress paths.
 
-    * **Shares the challenges of options II and III, with less structured configuration and lesser isolation.**
+  * **Option C — Technically Possible but Not Best.** An unmanaged instance group can run the cURL containers, but you have to provision and add VMs yourself. Coordinating the test across them still requires custom scripting.
 
-**References:**
+**Exam Trap**
 
-<https://cloud.google.com/docs/terraform/best-practices-for-terraform>
+More Pods can generate more load while sharing the same egress IP. Verify source IP diversity at the receiving endpoint separately from worker count.
 
-<https://cloud.google.com/docs/terraform/resource-management/managing-infrastructure-as-code>
+**Foundation Concept**
+
+Threads determine concurrency within a worker. Worker replicas increase total load-generation capacity. Egress routing determines the source IPs visible to the destination.
+
+**Real-World Connection**
+
+To test a staging checkout API, set the thread count per JMeter worker, add workers in stages, and verify the observed source addresses before comparing throughput and latency.
+
+**Memory Hook**
+
+Threads set concurrency. Workers scale load. Egress sets source IPs.
+
+**30-Second Exam Takeaway**
+
+Use a distributed test harness on private GKE to generate controlled, parallel POST traffic. Add worker Pods to increase load, and configure and verify distinct egress IPs to meet the source-address requirement.
+
+**Official References**
+
+  * [Cloud Run load-testing guidance, including JMeter thread groups and controlled traffic generation. ](https://docs.cloud.google.com/run/docs/about-load-testing)
+
+  * [Apache JMeter distributed testing across worker instances.](https://jmeter.apache.org/usermanual/remote-test.html)
+
+  * [Cloud NAT rules for assigning egress IP addresses based on source ranges. ](https://docs.cloud.google.com/nat/docs/nat-rules-overview)
+
+  * [Compute Engine managed and unmanaged instance group capabilities. ](https://docs.cloud.google.com/compute/docs/instance-groups)
 
 ---
 
@@ -2108,143 +3613,216 @@ This approach is incorrect due to both the use of **Cloud Storage** (instead of 
 
 *Domain 4: Integrating Applications with Google Cloud Services*
 
-**To effectively manage a significant surge in traffic and ensure efficient scalability during the redesign of the audit event ingestion from the authentication service, currently sharing a Compute Engine virtual machine with the audit service, you plan to separate them into their own pools of Compute Engine VM instances and utilize Pub/Sub for event transmission. How should you configure the Pub/Sub topics and subscriptions?**
+Your team is building a web application on Cloud Run that reads images from a private Cloud Storage bucket. You need to grant the application IAM read access and protect the bucket against accidental public exposure. Which configuration follows Google-recommended security practices?
 
-- [ ] C. Implement a single Pub/Sub topic and create a push subscription.
-- [x] A. Establish a single Pub/Sub topic and set up a single pull subscription.
-- [ ] B. Set up a single Pub/Sub topic and create a pull subscription for each instance of the audit service.
-- [ ] E. Set up a Pub/Sub topic for each instance of the authentication service and create a push subscription for each topic.
-- [ ] D. Create a Pub/Sub topic for each instance of the authentication service and set up a pull subscription for each topic.
+- [ ] A. Have the application retrieve images through signed URLs. Attach a dedicated user-managed service account to the Cloud Run service and grant it Storage Object Viewer on the bucket.
+- [ ] B. Enforce public access prevention on the bucket and grant Storage Object Viewer on the bucket to the Compute Engine default service account.
+- [x] C. Enforce public access prevention on the bucket. Attach a dedicated user-managed service account to the Cloud Run service and grant it Storage Object Viewer on the bucket.
+- [ ] D. Have the application retrieve images through signed URLs and grant Storage Object Viewer on the bucket to the Compute Engine default service account.
 
 ### Explanation
 
-**_A_ is correct. This is the most flexible way to scale, allowing the authentication and audit services to be sized independently according to load.**
+**Correct Answer**
 
-B is incorrect. This will cause messages to be duplicated, one copy per subscription.  
-C is incorrect. This will allow the system to scale, but push subscriptions are less suited to handle large volumes of messages.  
-D is incorrect. This will allow the system to scale, however each audit service will listen to all subscriptions.  
-E. is incorrect. This will allow the system to scale, however it will require each audit service to listen to all subscriptions. Also push subscriptions are less suited to handle large volumes of messages.
+**C. Enforce public access prevention on the bucket. Attach a dedicated user-managed service account to the Cloud Run service and grant it Storage Object Viewer on the bucket.**
 
-**Reference:**
+**Exam Reasoning Explanation**
 
-[https://cloud.google.com/pubsub/docs/subscriber#push-subscription](%0d https:/cloud.google.com/pubsub/docs/subscriber#push-subscription)
+Two controls satisfy the requirements. Public access prevention protects the bucket against public grants. A bucket-level IAM role gives the Cloud Run application’s own identity permission to read the images.
+
+**Key Exam Clues**
+
+  * “Reads images” calls for object read access.
+
+  * “Grant the application IAM read access” points to the Cloud Run service’s runtime identity.
+
+  * “Protect the bucket against accidental public exposure” points to public access prevention.
+
+**Why This Is Correct**
+
+Public access prevention blocks access granted through the `allUsers` and `allAuthenticatedUsers` principals. Cloud Run uses the attached service account as its runtime identity, and the application can authenticate through Application Default Credentials. Granting `roles/storage.objectViewer` on the specific bucket gives that identity permission to read and list its objects.
+
+**Why the Other Options Are Not the Best Fit**
+
+  * **Option A — Technically Possible but Not Best.** The dedicated service account is appropriate. Signed URLs give whoever holds the URL temporary access to a specific object. The bucket still needs public access prevention to block public grants.
+
+  * **Option B — Technically Possible but Not Best.** Public access prevention protects the bucket. The default service account can be shared by multiple workloads, so granting it bucket access can give those workloads the same permission.
+
+  * **Option D — Violates Requirement.** This configuration grants access to a potentially shared identity and uses signed URLs for object delivery. It leaves the bucket without the requested protection against public grants.
+
+**Exam Trap**
+
+A bucket can be private today and still accept a public grant later. Enforcing public access prevention blocks that change. A named service account can still receive explicit IAM access.
+
+**Foundation Concept**
+
+The Cloud Run service account identifies the caller. The bucket’s IAM policy determines what that caller can do. Public access prevention controls whether public principals can receive access.
+
+**Real-World Connection**
+
+A Cloud Run product catalog can read images from its catalog bucket using a dedicated service account. Other Cloud Run services using different identities receive no access from that grant.
+
+**Memory Hook**
+
+Protect the bucket. Give the workload its own identity. Grant read access where the images live.
+
+**30-Second Exam Takeaway**
+
+For a Cloud Run application reading private Cloud Storage objects, enforce public access prevention and grant bucket-level Storage Object Viewer to the service’s dedicated user-managed service account.
+
+**Official References**
+
+  * [Cloud Run service identity and the recommendation to use a user-managed service account. ](https://docs.cloud.google.com/run/docs/securing/service-identity)
+
+  * [Cloud Storage public access prevention and its effect on public grants. ](https://docs.cloud.google.com/storage/docs/public-access-prevention)
+
+  * [Cloud Storage IAM roles and Storage Object Viewer permissions. ](https://docs.cloud.google.com/iam/docs/roles-permissions/storage)
+
+  * [Cloud Storage signed URLs and time-limited access. ](https://docs.cloud.google.com/storage/docs/access-control/signed-urls)
 
 ---
 
 ## Question 51
 
-*Domain 3: Configuring and Deploying Applications*
+*Domain 1: Designing Highly Scalable, Secure, and Reliable Cloud-Native Applications*
 
-**What is the recommended method for deploying a microservice developed in C++ with custom software libraries for a Google Cloud-hosted application, ensuring minimal infrastructure management?**
+Your global ecommerce site runs on Cloud Run. The design team has created a new color scheme, and you need to determine whether it increases sales. You want to test the change using live production traffic. How should you design the study?
 
-- [ ] I. Utilize Cloud Functions for deploying the microservice.
-- [x] II. Employ Cloud Build for container creation and deployment on Cloud Run.
-- [ ] III. Utilize Cloud Shell for containerizing the microservice and deploy it on a Container-Optimized OS Compute Engine instance.
-- [ ] IV. Leverage Cloud Shell for containerization and deployment on standard Google Kubernetes Engine.
+- [ ] A. Use a global external Application Load Balancer to mirror production requests to the new version. Compare sales recorded by the original and mirrored versions.
+- [x] B. Use a global external Application Load Balancer to direct predetermined shares of live traffic to the original and new color schemes during the same test period. Compare sales outcomes between the groups for statistical significance.
+- [ ] C. Use a feature flag to show the new color scheme to half of users. Monitor sales for that group to see whether they rise during the test.
+- [ ] D. Keep all live traffic on the original color scheme while testing the new deployment. Then switch all traffic to the new color scheme and compare sales before and after the switch.
 
 ### Explanation
 
-**II. Employ Cloud Build for container creation and deployment on Cloud Run.**
+**Correct Answer**
 
-**Explanation:**
+**B. Use a global external Application Load Balancer to direct predetermined shares of live traffic to the original and new color schemes during the same test period. Compare sales outcomes between the groups for statistical significance.**
 
-  * **Cloud Run** is a fully managed serverless platform perfect for deploying stateless containerized applications. It handles scaling and infrastructure management for you.
+**Exam Reasoning Explanation**
 
-  * **Cloud Build** is a service to streamline building and deploying containers. This aligns well for creating the container image of your C++ microservice.
+A concurrent A/B test exposes one group to the original design and another to the new design. Both groups shop during the same period, which helps account for shared influences such as promotions, holidays, and changes in traffic.
 
-**Why Other Options are Less Suitable:**
+**Key Exam Clues**
 
-  * **I. Utilize Cloud Functions for deploying the microservice.** Cloud Functions are best for short-lived, event-driven tasks rather than continuously running microservices.
+  * “Determine whether it increases sales” calls for measuring the effect of the design change.
 
-  * **III. Utilize Cloud Shell for containerizing the microservice and deploy it on a Container-Optimized OS Compute Engine instance.** While viable, it introduces more manual infrastructure management than Cloud Run, which defeats the purpose of minimizing overhead.
+  * “New color scheme” identifies the single change being tested.
 
-  * **IV. Leverage Cloud Shell for containerization and deployment on standard Google Kubernetes Engine.** Kubernetes is powerful but brings complexity. For a single microservice with minimal management preference, Cloud Run is simpler.
+  * “Live production traffic” means real shoppers must see both variants and generate measurable outcomes.
+
+**Why This Is Correct**
+
+The global external Application Load Balancer supports weighted traffic splitting between backend services. For a sales experiment, randomly assign shoppers and keep each shopper’s variant consistent through checkout. For example, save the assignment in a cookie and use a URL map rule to route subsequent requests. Choose a primary metric such as **revenue per assigned shopper** , then compare that metric between groups.
+
+**Why the Other Options Are Not the Best Fit**
+
+  * **Option A — Different Use Case.** Mirroring copies requests for shadow testing. Shoppers see the original response, so mirrored traffic cannot measure their reaction to the new design. The load balancer also excludes serverless NEGs from request mirroring.
+
+  * **Option C — Technically Possible but Not Best.** A feature flag can support a valid A/B test when it assigns users consistently and the study compares both groups. The proposed setup monitors sales only for the group that sees the new design.
+
+  * **Option D — Different Use Case.** Switching all traffic is a cutover. A before-and-after sales comparison can reflect changes in promotions, seasonality, or the mix of shoppers.
+
+**Exam Trap**
+
+A percentage split allocates traffic. A shopper-level experiment also needs stable assignment. If a shopper sees both designs before purchasing, it becomes harder to attribute the sale to either variant.
+
+**Foundation Concept**
+
+The original design is the **control** , and the new design is the **treatment**. Random assignment helps make the groups comparable. Statistical analysis estimates the size of the sales difference and its uncertainty.
+
+**Real-World Connection**
+
+Track variant assignment through checkout and measure revenue per assigned shopper, including shoppers who buy nothing. This keeps the comparison meaningful even if the groups receive different amounts of traffic.
+
+**Memory Hook**
+
+Same period, stable groups, one sales metric.
+
+**30-Second Exam Takeaway**
+
+Show both designs to randomly assigned production shoppers at the same time. Keep variant assignments stable and compare a predefined sales metric across the two groups.
+
+**Official References**
+
+  * [Global external Application Load Balancer traffic splitting, cookie matching, and mirroring limitations. ](https://docs.cloud.google.com/load-balancing/docs/https/traffic-management-global)
+
+  * [Global external Application Load Balancer configuration for Cloud Run services. ](https://docs.cloud.google.com/run/docs/multiple-regions)
+
+  * [A/B experiment metrics, baseline comparisons, and statistical significance.](https://firebase.google.com/docs/ab-testing/ab-concepts)
 
 ---
 
 ## Question 52
 
-*Domain 2: Building and Testing Applications*
+*Domain 1: Designing Highly Scalable, Secure, and Reliable Cloud-Native Applications*
 
-**In an application utilizing Cloud Spanner as its primary datastore, how can you prevent performance regressions by running automated performance tests for each commit made via Cloud Build, ensuring concurrent test execution for multiple commits?**
+Your application uses Cloud Run services and Cloud Run functions. Each feature release can add more services or functions. Callers currently get their dependencies’ URLs from environment variables, which are becoming difficult to maintain. You need a scalable way for callers to discover endpoints at runtime. What should you do?
 
-- [ ] IV. Initiate the Cloud Spanner emulator locally, load necessary data, and shut down the emulator after test execution.
-- [ ] I. Generate a new project with a random name for every build, load necessary data, and delete the project post-test execution.
-- [x] II. Establish a new Cloud Spanner instance for each build, load the requisite data, and delete the Cloud Spanner instance after testing.
-- [ ] III. Set up a project with a Cloud Spanner instance containing the required data, and modify the Cloud Build build file to restore data to its initial state automatically post-test.
+- [x] A. Create a Service Directory namespace. Use the Service Directory API to register services and functions during deployment and resolve them at runtime.
+- [ ] B. Run HashiCorp Consul on a single Compute Engine VM. Register services and functions in Consul during deployment and query its catalog at runtime.
+- [ ] C. Adopt a documented naming convention for deployed services and functions so callers can construct endpoint URLs from their names.
+- [ ] D. Have each microservice query the Cloud Run Admin API and the Cloud Functions API at runtime to find deployed resources in the project.
 
 ### Explanation
 
-The **correct answer is:**
+**Correct Answer**
 
-✅ **II. Establish a new Cloud Spanner instance for each build, load the requisite data, and delete the Cloud Spanner instance after testing.**
+**A. Create a Service Directory namespace. Use the Service Directory API to register services and functions during deployment and resolve them at runtime.**
 
-✅ **Explanation for Correct Option:**
+**Exam Reasoning Explanation**
 
-**II. Create a new Cloud Spanner instance per build**
+The growing maintenance burden comes from storing endpoint URLs in each caller’s configuration. Service Directory gives deployments one place to publish endpoint information and callers one API for looking it up by service name.
 
-  * This approach ensures **isolation** between test runs from different commits.
+**Key Exam Clues**
 
-  * It **avoids shared-state conflicts** , enables **parallel execution** , and provides a **realistic performance environment** , since you’re testing against **actual Cloud Spanner infrastructure**.
+  * “Each feature release can add more services or functions” makes automated registration valuable.
 
-  * You can use **Cloud Build** to script instance creation, schema/data loading, testing, and teardown.
+  * “Environment variables, which are becoming difficult to maintain” identifies the cost of storing URLs in each caller.
 
-  * Although it incurs cost, it’s optimal for **realistic, scalable, and concurrent performance testing**.
+  * “Discover endpoints at runtime” calls for a service lookup that reflects deployed endpoints.
 
-**Official Documentation:**
+**Why This Is Correct**
 
-  * Cloud Spanner performance testing guide: https://cloud.google.com/spanner/docs/performance
+The deployment pipeline can register each workload under a logical name and store its HTTPS URL in a Service Directory annotation. At runtime, callers resolve the service name through the Lookup API and read the URL from the returned annotation. When a URL changes, the deployment updates the registry entry without requiring callers to be redeployed.
 
-  * Cloud Build integration: https://cloud.google.com/build/docs/configuring-builds/run-bash-scripts
+**Why the Other Options Are Not the Best Fit**
 
-  * Instance creation via gcloud: https://cloud.google.com/spanner/docs/instances
+  * **Option B — Technically Possible but Not Best.** Consul supports registration and discovery. Running it on a single VM creates a single point of failure and leaves your team responsible for maintaining the registry.
 
-❌ **Explanation for Incorrect Options:**
+  * **Option C — Violates Requirement.** A naming convention helps callers predict URLs when the endpoint format is known. Callers still depend on that format and deployment details such as project and region.
 
-**I. Generate a new project per build**
+  * **Option D — Technically Possible but Not Best.** The management APIs can list supported resources. Each caller would need to handle resource types, API permissions, and endpoint selection that a shared registry can centralize.
 
-  * **Creating a new GCP project for each build** is **time-consuming** , involves **org-level permissions** , and **slow resource provisioning**.
+**Exam Trap**
 
-  * It is **not recommended** for fast, automated CI pipelines.
+Service Directory stores the connection information that your deployment publishes. The lookup returns that information, and the caller uses it to connect to the workload.
 
-  * Project creation can also hit **quota limits** and requires IAM & billing setup.
+**Foundation Concept**
 
-**III. Reuse a single Spanner instance**
+Service discovery maps a stable logical service name to its current connection information. Registration writes the mapping, and resolution reads it.
 
-  * **Sharing a single Spanner instance** across builds may lead to **race conditions** and **non-deterministic test results**.
+**Real-World Connection**
 
-  * Resetting data between tests introduces complexity and increases chances of **state leakage or contention** , particularly with concurrent builds.
+If a pricing service moves to a new URL, its deployment can update the `pricing` entry. The checkout service continues to look up `pricing` using the same name.
 
-**IV. Use the Cloud Spanner emulator locally**
+**Memory Hook**
 
-  * The **Spanner emulator does not simulate performance characteristics of the real service** (e.g., latency, transactions).
+Register at deploy time. Resolve at runtime.
 
-  * Good for functional unit tests, **but not suitable for performance benchmarking** or scalability tests.
+**30-Second Exam Takeaway**
 
-**Reference:**  
-https://cloud.google.com/spanner/docs/emulator
+Use Service Directory when a growing set of workloads needs dynamic endpoint discovery. Publish each endpoint under a logical name during deployment, then let callers resolve the name on demand.
 
-**Summary:**
+**Official References**
 
-| Option | Verdict | Reason |
-|---|---|---|
-| I | ❌ | Slow and costly; creating projects needs organization-level permissions |
-| II | ✅ | Isolated per build, runs builds in parallel, realistic performance |
-| III | ❌ | Concurrent builds share state; hard to scale |
-| IV | ❌ | The emulator doesn't reproduce real Spanner performance |
+  * [Service Directory overview and scaling capabilities.](https://docs.cloud.google.com/service-directory/docs/overview)
 
-📌 **Best Practice:**  
-Use **Cloud Build** to:
+  * [Service Directory registration, annotations, and runtime resolution. ](https://docs.cloud.google.com/service-directory/docs/configuring-service-directory)
 
-  1. **Create a new Cloud Spanner instance.**
+  * [Cloud Run service inventory and endpoint URLs. ](https://docs.cloud.google.com/run/docs/managing/services)
 
-  2. **Load schema and test data.**
-
-  3. **Run performance tests.**
-
-  4. **Delete the instance post-test.**
-
-This ensures **concurrency, test isolation, and reliable performance metrics**.
+  * [HashiCorp Consul server quorum and fault tolerance.](https://developer.hashicorp.com/consul/docs/concept/consensus)
 
 ---
 
@@ -2252,87 +3830,143 @@ This ensures **concurrency, test isolation, and reliable performance metrics**.
 
 *Domain 2: Building and Testing Applications*
 
-**As you monitor a Go-based web application deployed on Google Kubernetes Engine, you notice an uptick in CPU and memory usage. How can you pinpoint the functions consuming the most CPU and memory resources?**
+Your development team uses Git to manage a shared codebase. You want to adopt a source control workflow that supports frequent, reliable software delivery. Which workflow should your team use?
 
-- [ ] III. Implement OpenTelemetry and Trace export packages within the application and set up the trace provider. Analyze latency data for the application on the Trace overview page to identify functions causing the most latency.
-- [x] IV. Incorporate the Cloud Profiler package into the application and initialize the Profiler agent. Examine the generated flame graph in the Google Cloud console to identify functions with significant time consumption.
-- [ ] I. Integrate print commands into the application's source code to log function calls, then redeploy the application.
-- [ ] II. Develop a Cloud Logging query to collect the application's logs. Utilize a Python script to compute the duration between timestamps of the longest functions, aiding in identifying time-intensive functions.
+- [ ] A. Have each group work in its own copy of the repository and merge its changes into the shared repository just before each release.
+- [ ] B. Have developers commit directly to `main` just before each release. Test the combined changes and roll them back if integration fails.
+- [ ] C. Have each group work on a shared feature branch and merge it into `main` after the change advisory board approves the changes.
+- [x] D. Have developers work in small batches on short-lived branches and merge their changes into `main` at least daily.
 
 ### Explanation
 
-**To pinpoint the functions consuming the most CPU and memory resources in a Go-based web application deployed on Google Kubernetes Engine, the most effective approach would be:**
+**Correct Answer**
 
-**IV. Incorporate the Cloud Profiler package into the application and initialize the Profiler agent. Examine the generated flame graph in the Google Cloud console to identify functions with significant time consumption.**
+**D. Have developers work in small batches on short-lived branches and merge their changes into**`**main**`**at least daily.**
 
-**Here's why:**
+**Exam Reasoning Explanation**
 
-  1. **Cloud Profiler** : Google Cloud Profiler is specifically designed for profiling applications running on Google Cloud Platform, including applications deployed on Google Kubernetes Engine. It collects CPU and memory allocation data with minimal overhead and provides detailed insights into the performance of the application.
+This is **trunk-based development**. Small, frequent merges keep branches from diverging and surface integration problems while the changes are still easy to trace. This gives the team a reliable foundation for releasing more often.
 
-  2. **Flame Graphs** : Cloud Profiler generates flame graphs, which are visual representations of stack traces showing where CPU time is being spent. This allows you to easily identify the functions and code paths that are consuming the most CPU and memory resources.
+**Key Exam Clues**
 
-Option I is less suitable because manually adding print commands to the source code and redeploying the application can be time-consuming and may not provide detailed insights into CPU and memory usage.
+  * “Shared codebase” points to a common integration branch.
 
-Option II involves developing custom scripts to analyze application logs, which may not provide accurate or comprehensive data about CPU and memory usage compared to specialized profiling tools like Cloud Profiler.
+  * “Frequent, reliable software delivery” calls for integrating small changes regularly.
 
-Option III suggests using OpenTelemetry and Trace export packages, which are primarily focused on distributed tracing for monitoring application latency and performance. While tracing can provide valuable insights into the performance of distributed systems, it may not provide the detailed CPU and memory profiling needed to identify specific functions causing resource consumption.
+  * “Source control workflow” makes merge frequency and branch lifetime central to the decision.
 
-**Therefore, option IV, incorporating the Cloud Profiler package into the application and examining the generated flame graph, is the most effective approach for pinpointing the functions consuming the most CPU and memory resources in the Go-based web application deployed on Google Kubernetes Engine.**
+**Why This Is Correct**
 
-**References:**
+Merging into `main` at least daily limits how much code must be integrated at once. Fast automated tests around each merge reveal regressions early and help the team keep `main` in a working state.
 
-[https://dev.to/billcchung/profiling-go-grpc-service-with-google-cloud-profiler-1k8l and https://www.cncf.io/blog/2020/03/27/continuous-profiling-go-application-running-in-kubernetes/](https://dev.to/billcchung/profiling-go-grpc-service-with-google-cloud-profiler-1k8l and   https://www.cncf.io/blog/2020/03/27/continuous-profiling-go-application-running-in-kubernetes/)
+**Why the Other Options Are Not the Best Fit**
+
+  * **Option A — Technically Possible but Not Best.** Separate repository copies can accumulate divergent changes. Merging them near release time delays feedback and makes conflicts harder to resolve.
+
+  * **Option B — Technically Possible but Not Best.** Direct commits to `main` can support trunk-based development. In this workflow, waiting until release time batches the changes and delays integration testing.
+
+  * **Option C — Technically Possible but Not Best.** Requiring board approval before each merge can keep feature branches open longer. Peer review and automated checks give teams faster feedback on routine changes.
+
+**Exam Trap**
+
+The branch name matters less than its lifetime. A feature branch can fit trunk-based development if it stays short-lived and merges back into `main` frequently.
+
+**Foundation Concept**
+
+Continuous integration combines frequent merges to a shared mainline with fast automated builds and tests. A merge and a production release are separate events, so developers can integrate daily even when releases follow a different schedule.
+
+**Real-World Connection**
+
+A team building a new checkout flow can merge small, tested changes behind a feature flag while keeping the unfinished flow hidden from customers.
+
+**Memory Hook**
+
+Small changes, short branches, daily merges.
+
+**30-Second Exam Takeaway**
+
+For higher delivery frequency, use trunk-based development. Keep changes small, merge into `main` at least daily, and use automated tests to catch integration problems early.
+
+**Official References**
+
+[DORA guidance on trunk-based development, short-lived branches, and daily merges. ](https://dora.dev/capabilities/trunk-based-development/)
+
+[DORA guidance on continuous integration and automated tests around each merge. ](https://dora.dev/capabilities/continuous-integration/)
+
+[DORA research on change advisory boards, peer review, and automated checks. ](https://dora.dev/capabilities/streamlining-change-approval/)
 
 ---
 
 ## Question 54
 
-*Domain 1: Designing Highly Scalable, Secure, and Reliable Cloud-Native Applications*
+*Domain 4: Integrating Applications with Google Cloud Services*
 
-**As you're finalizing the migration of an on-premises data center to Google Cloud, you encounter a web API on a server set for decommissioning. The goal is to modernize this API efficiently while transitioning to Google Cloud, ensuring it's written in Python 3.x, capable of autoscaling during peak traffic, facilitating rapid deployment of new versions due to frequent code changes, all while minimizing costs and operational overhead. Which solution is recommended?**
+You administer Google Kubernetes Engine (GKE) clusters enrolled in a release channel. You need to receive notifications when a new version becomes available in that channel or when Google publishes a security bulletin that affects one of your clusters. What should you do?
 
-- [ ] I. Modernize and deploy the code on App Engine flexible environment.
-- [x] II. Modernize and deploy the code on Cloud Run.
-- [ ] IV. Advise the development team to rewrite the application to operate as a container on Google Kubernetes Engine.
-- [ ] III. Deploy the modernized application to an n1-standard-1 Compute Engine instance.
+- [ ] A. Query the GKE API for versions available in each cluster’s location and release channel.
+- [x] B. Configure GKE cluster notifications to publish to a Pub/Sub topic and receive the events through a subscription.
+- [ ] C. Schedule a BigQuery query against the `google_cloud_release_notes` dataset to look for GKE upgrade and security announcements.
+- [ ] D. Subscribe to the GKE release notes feed and configure your feed reader to send a daily digest.
 
 ### Explanation
 
-**II. Modernize and deploy the code on Cloud Run.**
+**Correct Answer**
 
-  * **Serverless:** Cloud Run is a fully managed serverless platform, eliminating the need to manage infrastructure and simplifying operations.
+**B. Configure GKE cluster notifications to publish to a Pub/Sub topic and receive the events through a subscription.**
 
-  * **Scaling:** Cloud Run scales automatically based on traffic, including scaling down to zero when not in use, optimizing costs.
+**Exam Reasoning Explanation**
 
-  * **Container Support:** Cloud Run is ideal for containerized applications, which is likely how you'd package your modernized Python API.
+The requirement is to receive events relevant to the clusters you manage. GKE already determines which upgrade announcements and security bulletins apply and can publish those events to Pub/Sub.
 
-  * **Rapid Deployment:** Cloud Run streamlines deployments, supporting frequent code updates.
+**Key Exam Clues**
 
-**Why other options aren't as ideal:**
+  * “Enrolled in a release channel” determines which new versions are relevant.
 
-  * **I. Modernize and deploy the code on App Engine flexible environment.**
+  * “Receive notifications” points to event delivery as updates become available.
 
-    * **Operational Overhead:** App Engine flexible, while supporting Python, still involves some management of virtual machine instances.
+  * “A security bulletin that affects one of your clusters” requires information tied to the cluster’s version or configuration.
 
-    * **Scaling:** App Engine flexible's scaling model might be less dynamic compared to Cloud Run's true "scale-to-zero" feature.
+**Why This Is Correct**
 
-  * **III. Deploy the modernized application to an n1-standard-1 Compute Engine instance.**
+GKE sends `UpgradeAvailableEvent` notifications to clusters enrolled in a release channel when a new version becomes available in that channel. It sends `SecurityBulletinEvent` notifications when a bulletin directly relates to a cluster’s configuration or version. A Pub/Sub subscription lets your team consume both event types.
 
-    * **Management Burden:** This is the most traditional approach, requiring you to manage the VM, OS, and application updates.
+**Why the Other Options Are Not the Best Fit**
 
-    * **Scaling Limitations:** Manually scaling a single VM is less efficient than Cloud Run's automatic scaling.
+  * **Option A — Different Use Case.** The GKE API returns available versions and release channel configuration. Polling those fields can detect version changes, but it does not deliver cluster-specific security bulletin events.
 
-  * **IV. Advise the development team to rewrite the application to operate as a container on Google Kubernetes Engine.**
+  * **Option C — Different Use Case.** The BigQuery dataset supports analysis of public release notes. Your team would still have to determine which announcements apply to its clusters.
 
-    * **Unnecessary Complexity:** While GKE is powerful, it introduces a significant learning curve and operational complexity. Overkill for a simple modernized API unless you plan on having many services that would benefit from Kubernetes orchestration.
+  * **Option D — Different Use Case.** A daily digest summarizes GKE product updates. It leaves your team to check each announcement against its clusters’ versions and configurations.
 
-**Documentation:**
+**Exam Trap**
 
-  * **Cloud Run:** <https://cloud.google.com/run>
+GKE writes cluster notifications to Cloud Logging by default. Configure Pub/Sub delivery explicitly when a subscriber needs to receive those events.
 
-  * **App Engine Flexible:** <https://cloud.google.com/appengine/docs/flexible>
+**Foundation Concept**
 
-  * **Google Kubernetes Engine (GKE):** <https://cloud.google.com/kubernetes-engine>
+GKE evaluates which events apply to a cluster. Pub/Sub transports those events to subscribers, which can filter or route them to the appropriate team.
+
+**Real-World Connection**
+
+A platform team can route security bulletin events to its on-call channel and send upgrade availability events to the team that schedules maintenance.
+
+**Memory Hook**
+
+For cluster-specific updates, subscribe to cluster events.
+
+**30-Second Exam Takeaway**
+
+Use GKE cluster notifications with Pub/Sub when you need upgrade and security events relevant to your clusters. The release notes feed and BigQuery dataset are useful for tracking product announcements.
+
+**Official References**
+
+  * [GKE cluster notification delivery, upgrade events, and security bulletin events.](https://docs.cloud.google.com/kubernetes-engine/docs/concepts/cluster-notifications)
+
+  * [GKE API version and release channel configuration fields.](https://docs.cloud.google.com/kubernetes-engine/docs/reference/rest/v1/ServerConfig)
+
+  * [GKE product release notes and feed. ](https://docs.cloud.google.com/kubernetes-engine/docs/release-notes)
+
+  * [Google Cloud’s public release notes dataset in BigQuery. ](https://cloud.google.com/blog/products/data-analytics/whats-new-with-google-data-cloud)
 
 ---
 
@@ -2340,36 +3974,70 @@ Option III suggests using OpenTelemetry and Trace export packages, which are pri
 
 *Domain 2: Building and Testing Applications*
 
-**How can you ensure that error messages from your Java application appear in the Error Reporting console on Cloud Run?**
+Your company operates three Google Kubernetes Engine (GKE) clusters. Developers frequently switch between them and need to keep using their preferred tools on their workstations. How should you configure cluster access using Google-recommended practices?
 
-- [ ] A. Confirm that the Java application includes the necessary Cloud Monitoring client libraries.
-- [ ] D. Implement logging of exceptions using appropriate logging mechanisms rather than System.out.println.
-- [x] C. Validate that application errors are being written to the standard error (stderr) stream.
-- [ ] B. Ensure that the application logs are correctly directed to the appropriate regional storage bucket.
+- [ ] A. Have developers open Cloud Shell and run `gcloud container clusters get-credentials` for the cluster they want to use.
+- [x] B. Install the Google Cloud CLI on each developer’s workstation. Have developers use their own Google Cloud identities and run `gcloud container clusters get-credentials` locally for the cluster they want to use.
+- [ ] C. Have each developer open three terminal windows and use `kubectl config` to select a different cluster in each window.
+- [ ] D. Create and distribute a shared kubeconfig file that defines all three clusters, users, and contexts. Have developers add those entries to their local configuration with `kubectl config`.
 
 ### Explanation
 
-To ensure that error messages from your Java application appear in the Error Reporting console on Cloud Run, you should:
+**Correct Answer**
 
-**C. Validate that application errors are being written to the standard error (stderr) stream.**
+**B. Install the Google Cloud CLI on each developer’s workstation. Have developers use their own Google Cloud identities and run**`**gcloud container clusters get-credentials**`**locally for the cluster they want to use.**
 
-Explanation:
+**Exam Reasoning Explanation**
 
-Cloud Run automatically captures logs from the standard output (stdout) and standard error (stderr) streams of your containerized application. When an application encounters an error, writing the error message to the stderr stream ensures that Cloud Run captures it and sends it to Cloud Logging. From there, errors can be analyzed and viewed in the Error Reporting console.
+GKE’s `get-credentials` command generates or updates a cluster’s entry in the local kubeconfig and makes that cluster the current context. Developers can then use their existing IDEs and Kubernetes tools from the same workstation.
 
-Option A, confirming that the Java application includes the necessary Cloud Monitoring client libraries, is not directly related to ensuring error messages appear in the Error Reporting console. While Cloud Monitoring can provide additional monitoring and alerting capabilities, Error Reporting primarily relies on logs captured in Cloud Logging.
+**Key Exam Clues**
 
-Option B, ensuring that the application logs are correctly directed to the appropriate regional storage bucket, is not the recommended approach for Cloud Run. Cloud Run automatically manages logs and directs them to Cloud Logging, where they can be viewed and analyzed, including error messages.
+  * “Three Google Kubernetes Engine (GKE) clusters” means developers need multiple cluster contexts.
 
-Option D, logging exceptions with a proper logging framework rather than System.out.println, also helps: Error Reporting groups an entry as an error only when it contains a stack trace (or is a structured log entry in the Error Reporting format), and System.out.println writes to stdout without one. However, D alone does not say where the output goes. C is the bank's answer because Cloud Run picks up errors written to stderr; in practice, make sure errors go to stderr *and* include the exception's stack trace.
+  * “Frequently switch between them” favors saving contexts and selecting them as needed.
 
-Therefore, option C is the correct approach to ensure that error messages from your Java application appear in the Error Reporting console on Cloud Run.
+  * “Preferred tools on their workstations” points to configuring access locally.
 
-**Documentation:**
+**Why This Is Correct**
 
-  * **Error Reporting for Cloud Run** : <https://cloud.google.com/run/docs/error-reporting>
+Install the Google Cloud CLI, `kubectl`, and the `gke-gcloud-auth-plugin` for local Kubernetes access. Each developer signs in with their own authorized Google Cloud identity and runs `gcloud container clusters get-credentials` for the relevant cluster. After registering all three clusters, they can use `kubectl config use-context` to switch between saved contexts. Their permissions still determine which actions they can perform in each cluster.
 
-  * <https://cloud.google.com/error-reporting/docs/troubleshooting>
+**Why the Other Options Are Not the Best Fit**
+
+  * **Option A — Technically Possible but Not Best.** The command works in Cloud Shell. It configures the Cloud Shell environment, so tools on the developer’s workstation do not inherit that context.
+
+  * **Option C — Incorrect.** Three terminal windows that use the same kubeconfig share its current context. Switching in one window can change the default cluster for commands in the others.
+
+  * **Option D — Technically Possible but Not Best.** A trusted, correctly configured kubeconfig can define several contexts. Manually distributing and maintaining those entries adds work that the GKE command handles for each developer.
+
+**Exam Trap**
+
+A terminal window does not isolate the current context. When you need to target a different cluster for one command, use `kubectl --context` to select it explicitly.
+
+**Foundation Concept**
+
+A kubeconfig context associates a cluster with an authentication configuration and, optionally, a default namespace. Changing the context changes the default target for `kubectl`.
+
+**Real-World Connection**
+
+Before applying a manifest, a developer can run `kubectl config current-context` to verify that the command will target the intended cluster.
+
+**Memory Hook**
+
+`get-credentials` sets up GKE access. `use-context` switches saved targets.
+
+**30-Second Exam Takeaway**
+
+Configure GKE access on each developer’s workstation with `gcloud container clusters get-credentials` and the GKE authentication plugin. Once the contexts are saved, use `kubectl config use-context` for routine switching.
+
+**Official References**
+
+  * [GKE workstation setup, authentication plugin, and kubeconfig context generation.](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/cluster-access-for-kubectl)
+
+  * [Google Cloud CLI reference for gcloud container clusters get-credentials.](https://docs.cloud.google.com/sdk/gcloud/reference/container/clusters/get-credentials)
+
+  * [Kubernetes guidance on kubeconfig files and switching between clusters. ](https://kubernetes.io/docs/tasks/access-application-cluster/configure-access-multiple-clusters/)
 
 ---
 
@@ -2377,211 +4045,361 @@ Therefore, option C is the correct approach to ensure that error messages from y
 
 *Domain 4: Integrating Applications with Google Cloud Services*
 
-**You're developing a web application on a Compute Engine instance that writes files to users' Google Drive accounts. To enable authentication with the Google Drive API, what should you do?**
+Your retail application runs on Cloud Run and stores its product catalog in Firestore. The storefront currently loads the full catalog in one request. During busy periods, Firestore query volume spikes and Cloud Run terminates instances with `HTTP 500: Container instances are exceeding memory limits` errors.
 
-- [x] I. Implement an OAuth Client ID with the https://www.googleapis.com/auth/drive.file scope to acquire an access token for each user.
-- [ ] II. Configure an OAuth Client ID with delegated domain-wide authority.
-- [ ] IV. Employ the App Engine service account with delegated domain-wide authority.
-- [ ] III. Utilize the App Engine service account along with the https://www.googleapis.com/auth/drive.file scope to generate a signed JSON Web Token (JWT).
+You need to reduce per-request memory use and avoid reading products that shoppers never view. Shoppers must still be able to browse the entire catalog. What should you do?
+
+- [ ] A. Create a custom Firestore index for the product catalog query.
+- [ ] B. Paginate the product catalog query by using an integer offset for each page.
+- [ ] C. Increase the memory limit for the Cloud Run service.
+- [x] D. Paginate the product catalog query with a result limit and a cursor marking the end of the previous page.
 
 ### Explanation
 
-**Correct Option:**
+**Correct Answer**
 
-  * **I. Implement an OAuth Client ID with the**[**https://www.googleapis.com/auth/drive.file**](https://www.googleapis.com/auth/drive.file)**scope to acquire an access token for each user.**
+**D. Paginate the product catalog query with a result limit and a cursor marking the end of the previous page.**
 
-**Reasoning:**
+**Exam Reasoning Explanation**
 
-  * **User-Centric Authorization:** OAuth 2.0 is the standard for allowing users to grant applications access to their data on other services. In this case, you need users to directly authorize your web application to access their Google Drive.
+The full-catalog query makes Cloud Run load more product data than it needs to display at once. Fetching one page at a time bounds the amount of data handled per request. Shoppers who stop after a few pages also avoid reading the remaining product documents.
 
-  * **Appropriate Scope:** The `https://www.googleapis.com/auth/drive.file` scope grants the necessary permission to write files to the user's Drive while limiting access to only the required actions.
+**Key Exam Clues**
 
-**Incorrect Options and Why:**
+  * “Loads the full catalog in one request” identifies the oversized result set.
 
-  * **II. Configure an OAuth Client ID with delegated domain-wide authority.**
+  * “Avoid reading products that shoppers never view” points to fetching pages on demand.
 
-    * Domain-wide delegation is powerful and usually reserved for admin-like actions across an entire Google Workspace domain. It's not necessary for typical user-driven file writing.
+  * “Browse the entire catalog” means each page needs a way to continue from the previous one.
 
-  * **III. Utilize the App Engine service account along with the**[**https://www.googleapis.com/auth/drive.file**](https://www.googleapis.com/auth/drive.file)**scope to generate a signed JSON Web Token (JWT).**
+**Why This Is Correct**
 
-    * While service accounts are useful for server-to-server communication, they don't offer the user-level authorization needed in this scenario.
+Apply a stable ordering and use `limit()` to fetch one page. When a shopper requests the next page, use `startAfter()` with the last document from the previous page. Firestore resumes from that position without incurring reads for documents skipped by an offset.
 
-  * **IV. Employ the App Engine service account with delegated domain-wide authority.**
+**Why the Other Options Are Not the Best Fit**
 
-    * Like option II, this grants excessive administrative-level access, which is unnecessary and poses security risks.
+  * **Option A — Different Use Case.** An index can make a query more efficient, but it does not reduce the number of product documents returned by the full-catalog query.
 
-**Supporting Documentation:**
+  * **Option B — Technically Possible but Not Best.** Offsets can support pagination, but Firestore still bills reads for skipped documents. Later pages can therefore incur more reads than cursor-based pages.
 
-  * **OAuth 2.0 for Web Server Applications:** <https://developers.google.com/identity/protocols/oauth2/web-server>
+  * **Option C — Technically Possible but Not Best.** Increasing the memory limit gives each instance more headroom. The application would still load the full catalog, and Firestore would still read those documents.
 
-  * **Google Drive API - Scopes:** <https://developers.google.com/drive/api/v3/about-auth>
+**Exam Trap**
+
+The original wording asks for fewer Firestore queries. Cursor pagination can **increase query calls** when a shopper opens multiple pages. The revised item tests the benefit it can deliver here: smaller responses and fewer unnecessary document reads when shoppers view only part of the catalog.
+
+**Foundation Concept**
+
+A limit controls **how many** results Firestore returns. A cursor controls **where** the next page starts.
+
+**Real-World Connection**
+
+If a catalog contains 10,000 products and the storefront displays 25 per page, the first request needs only 25 product documents. A shopper who never opens page two avoids the remaining catalog reads.
+
+**Memory Hook**
+
+Limit the page. Resume after the last result.
+
+**30-Second Exam Takeaway**
+
+Use `limit()` with a Firestore query cursor to bound each response and let shoppers browse on demand. This reduces per-request memory use and avoids the skipped-document reads charged with offsets.
+
+**Official References**
+
+  * [Firestore cursor pagination with query limits.](https://docs.cloud.google.com/firestore/native/docs/query-data/query-cursors)
+
+  * [Firestore billing for documents skipped by offsets. ](https://docs.cloud.google.com/firestore/native/docs/billing-questions)
+
+  * [Firestore index behavior and configuration. ](https://firebase.google.com/docs/firestore/query-data/indexing)
+
+  * [Cloud Run memory limits and instance termination. ](https://docs.cloud.google.com/run/docs/configuring/services/memory-limits)
 
 ---
 
 ## Question 57
 
-*Domain 3: Configuring and Deploying Applications*
+*Domain 4: Integrating Applications with Google Cloud Services*
 
-**For an application deployed on Google Kubernetes Engine (GKE), how should you set up alerts to be notified when the average memory consumption of containers dips below 20% or exceeds 80%?**
+You’re developing a C++ microservice that depends on several libraries built by your team. You need to package the service and its dependencies in a container and run it on Google Cloud without managing servers or a Kubernetes cluster. How should you deploy it?
 
-- [ ] III. Create a scheduled Cloud Function to execute 'kubectl top' on all cluster workloads and send an email alert if the average memory consumption falls outside the specified bounds.
-- [ ] IV. Design a script to gather memory consumption at the OS level and send an email alert if the average memory usage crosses the defined threshold.
-- [ ] I. Develop a Cloud Function leveraging the Monitoring API. Schedule it to run hourly and alert you if the average memory consumption strays from the specified range.
-- [x] II. Within Cloud Monitoring, establish an alerting policy to notify you of any deviations in average memory consumption from the designated range.
+- [ ] A. Deploy the microservice from source as a Cloud Run function using a managed language runtime.
+- [ ] B. Build the container image in Cloud Shell and deploy it to a Google Kubernetes Engine (GKE) Standard cluster.
+- [ ] C. Build the container image in Cloud Shell and run it on a Compute Engine VM that uses Container-Optimized OS.
+- [x] D. Build a custom container image with Cloud Build and deploy it as a Cloud Run service.
 
 ### Explanation
 
-**The most suitable option:**
+**Correct Answer**
 
-**II. Within Cloud Monitoring, establish an alerting policy to notify you of any deviations in average memory consumption from the designated range.**
+**D. Build a custom container image with Cloud Build and deploy it as a Cloud Run service.**
 
-**Explanation:**
+**Exam Reasoning Explanation**
 
-  * **Native Integration:** Cloud Monitoring is tightly integrated with GKE, and designed specifically for metric-based alerting.
+The deployment needs to support both a custom C++ runtime environment and managed infrastructure. A custom container packages the executable and its libraries. Cloud Run operates the infrastructure that runs the container.
 
-  * **Efficiency:** You avoid the overhead of custom code and don't need to reinvent the wheel. Cloud Monitoring does the tracking and alerting for you.
+**Key Exam Clues**
 
-  * **Customization:** Alerting policies offer flexibility in notification channels and escalation configurations.
+  * “C++ microservice” calls for a deployment that can run a compiled C++ executable.
 
-**Why Other Options Are Less Ideal:**
+  * “Libraries built by your team” means the image must include or link those dependencies.
 
-  * **I. Develop a Cloud Function leveraging the Monitoring API. Schedule it to run hourly and alert you if the average memory consumption strays from the specified range.** This is workable, but more complex than necessary. It introduces custom code and scheduling that Cloud Monitoring already handles.
+  * “Without managing servers or a Kubernetes cluster” points to a fully managed container platform.
 
-  * **III. Create a scheduled Cloud Function to execute 'kubectl top' on all cluster workloads and send an email alert if the average memory consumption falls outside the specified bounds.** `kubectl top` is useful for spot checks, but not ideal for continuous monitoring. It's also less scalable than Cloud Monitoring's metrics collection.
+**Why This Is Correct**
 
-  * **IV. Design a script to gather memory consumption at the OS level and send an email alert if the average memory usage crosses the defined threshold.** This approach focuses on OS-level metrics rather than container-level metrics, which are more relevant for GKE. It also adds the overhead of script development and management.
+Use Cloud Build to compile the service and package its runtime dependencies into an image. Push the image to Artifact Registry and deploy it as a Cloud Run service. The image can use your chosen base image and libraries as long as it meets Cloud Run’s container runtime contract.
 
-Reference:
+**Why the Other Options Are Not the Best Fit**
 
-<https://cloud.google.com/monitoring>
+  * **Option A — Incorrect.** C++ is absent from the supported managed runtimes for source-deployed Cloud Run functions. The container deployment path supports your compiled executable and dependencies.
+
+  * **Option B — Technically Possible but Not Best.** GKE Standard can run the custom image. The team still has to operate a Kubernetes environment, including its cluster and workload configuration.
+
+  * **Option C — Technically Possible but Not Best.** Container-Optimized OS can run the image. The team still manages the VM’s lifecycle and has to configure how the service runs and scales.
+
+**Exam Trap**
+
+Check the deployment mode when a question specifies a language. Cloud Run functions have a supported runtime list. A Cloud Run service deployed from a container image follows the container runtime contract.
+
+**Foundation Concept**
+
+Cloud Build builds the image, Artifact Registry stores it, and Cloud Run runs it. The image carries the application and its dependencies, while Cloud Run manages the host infrastructure.
+
+**Real-World Connection**
+
+A multi-stage Dockerfile can compile the C++ service in a build stage, then copy the executable and required shared libraries into the runtime image. The service listens on the port supplied by Cloud Run.
+
+**Memory Hook**
+
+Package the C++ runtime yourself. Let Cloud Run operate the infrastructure.
+
+**30-Second Exam Takeaway**
+
+For a containerized C++ service with custom libraries and no server or cluster management, build the image with Cloud Build, publish it to Artifact Registry, and deploy it as a Cloud Run service.
+
+**Official References**
+
+  * [Cloud Build workflow for building, publishing, and deploying an image to Cloud Run. ](https://docs.cloud.google.com/build/docs/deploying-builds/deploy-cloud-run)
+
+  * [Cloud Run container runtime contract, including executable and port requirements. ](https://docs.cloud.google.com/run/docs/container-contract)
+
+  * [Supported language runtimes for Cloud Run functions. ](https://docs.cloud.google.com/functions/docs/runtime-support)
+
+  * [Google Cloud guidance on choosing among Cloud Run, GKE, and Compute Engine. ](https://docs.cloud.google.com/docs/compute-area/choose-compute-options)
 
 ---
 
 ## Question 58
 
-*Domain 3: Configuring and Deploying Applications*
+*Domain 2: Building and Testing Applications*
 
-You’ve deployed an application to Google Kubernetes Engine (GKE) where the Pods write data to a Compute Engine persistent disk. You’ve already created the PersistentVolume (PV) and PersistentVolumeClaim (PVC) objects and referenced the PVC in your Deployment manifest.
+Your web application publishes messages to Pub/Sub. You build new versions on your workstation and want a quick, repeatable way to test publishing without sending test messages to the managed Pub/Sub service. How should you configure local testing?
 
-After expanding the persistent disk due to nearing full capacity, you log into one of the running Pods and notice that the increased disk space isn’t reflected inside the container’s file system.  
-**What should you do to make the additional space available to the Pods?**
-
-- [x] C. Modify the `spec.resources.requests.storage` field in the PersistentVolumeClaim (PVC) to match the new disk size and apply the change using `kubectl`.
-- [ ] D. Use a tool like `fdisk` or `parted` inside the Pod to manually resize the partition to utilize the full disk.
-- [ ] B. Restart the application by deleting and reapplying the Deployment using the commands:  
-  `kubectl delete deployment DEPLOYMENT_NAME && kubectl apply -f deployment.yaml`.
-- [ ] A. Update the `spec.capacity.storage` field in the PersistentVolume (PV) configuration to reflect the new disk size, then apply the changes using `kubectl`.
+- [ ] A. Install and start the Pub/Sub emulator. Run `gcloud beta emulators pubsub env-init` by itself, then launch the application from the same shell.
+- [ ] B. Enable the Pub/Sub API through the API Library in the Google Cloud console. Point the local application to `pubsub.googleapis.com`.
+- [x] C. Install and start the Pub/Sub emulator with a correctly formatted test project ID. Export `PUBSUB_EMULATOR_HOST` with the emulator’s address and configure the application’s Pub/Sub client to use it during tests.
+- [ ] D. Use Cloud Code in your IDE to enable Pub/Sub for a Google Cloud project. Point the local application to `pubsub.googleapis.com`.
 
 ### Explanation
 
-The correct answer is:  
-**C. Modify the spec.resources.requests.storage field in the PersistentVolumeClaim (PVC) to match the new disk size and apply the change using kubectl.**
+**Correct Answer**
 
-✅ **Explanation of the Correct Option:**
+**C. Install and start the Pub/Sub emulator with a correctly formatted test project ID. Export**`**PUBSUB_EMULATOR_HOST**`**with the emulator’s address and configure the application’s Pub/Sub client to use it during tests.**
 
-✅ Option C:
+**Exam Reasoning Explanation**
 
-**"Modify the spec.resources.requests.storage field in the PersistentVolumeClaim (PVC) to match the new disk size and apply the change using kubectl."**
+Running the application locally and running Pub/Sub locally are separate decisions. The Pub/Sub client’s endpoint determines where messages go. Pointing it to the emulator lets you test publishing on your workstation.
 
-When you **resize a Compute Engine persistent disk** , GKE does **not automatically expand the file system inside the Pods**. To propagate the change, you must also update the associated **PersistentVolumeClaim (PVC)** with the new desired size.
+**Key Exam Clues**
 
-  * Kubernetes supports **expanding PVCs** if the underlying StorageClass allows volume expansion (`allowVolumeExpansion: true`).
+  * “Build new versions on your workstation” identifies where the tests run.
 
-  * After expanding the PVC, the Compute Engine persistent disk CSI driver **resizes the disk and the file system**, usually online without restarting the Pod.
+  * “Quick, repeatable” favors starting the emulator and preparing test resources locally.
 
-**Official Documentation:**
+  * “Without sending test messages to the managed Pub/Sub service” calls for using the emulator’s endpoint.
 
-  * <https://cloud.google.com/kubernetes-engine/docs/concepts/storage-overview>
+**Why This Is Correct**
 
-  * <https://kubernetes.io/docs/concepts/storage/persistent-volumes/#expanding-persistent-volumes>
+Set `PUBSUB_EMULATOR_HOST` to the emulator’s host and port in the environment that launches the tests. Many Pub/Sub client libraries detect the variable automatically. Java, C#, and Rust require explicit emulator configuration in the client. The test project ID must follow Google Cloud project ID syntax and can be a local placeholder.
 
-❌ **Why Other Options Are Incorrect:**
+**Why the Other Options Are Not the Best Fit**
 
-❌ Option A:
+  * **Option A — Incorrect.** Running `env-init` by itself prints the commands that set the environment variables. The shell must execute those commands before launching the application.
 
-**"Update the spec.capacity.storage field in the PersistentVolume (PV) configuration to reflect the new disk size."**
+  * **Option B — Violates Requirement.** Enabling the API in the console and using `pubsub.googleapis.com` sends the test requests to the managed service.
 
-  * You **should never manually edit the PV object** to reflect storage changes.
+  * **Option D — Violates Requirement.** Cloud Code can enable the API from the IDE. The configured endpoint still sends requests to the managed service.
 
-  * PVs are usually **bound to PVCs** , and their capacity is **automatically managed** by Kubernetes based on the associated PVC.
+**Exam Trap**
 
-  * Editing the PV directly can cause inconsistencies and is **not the supported method** for resizing volumes.
+In a compatible POSIX shell, `$(gcloud beta emulators pubsub env-init)` applies the printed environment settings. The `${...}` form in the source item is parameter expansion. Exporting `PUBSUB_EMULATOR_HOST` directly is also valid.
 
-**Reference:**  
-<https://kubernetes.io/docs/concepts/storage/persistent-volumes/#persistentvolume>
+**Foundation Concept**
 
-❌ Option B:
+A service emulator provides a local endpoint for testing client behavior. The endpoint configuration controls where the client sends its requests.
 
-**"Restart the application by deleting and reapplying the Deployment."**
+**Real-World Connection**
 
-  * Restarting the Deployment **does not trigger PVC resizing**.
+A local test can create a topic and subscription in the emulator, publish an event through the application, and verify the received message before the build is pushed.
 
-  * If the PVC’s `requests.storage` field hasn't been updated, **the file system inside the Pod remains at the original size**.
+**Memory Hook**
 
-❌ Option D:
+Start the emulator. Set the host. Run the test.
 
-**"Use a tool like fdisk or parted inside the Pod to manually resize the partition."**
+**30-Second Exam Takeaway**
 
-  * This is **not recommended or supported** in GKE.
+For local Pub/Sub integration tests, start the emulator and point the test client to its host and port using `PUBSUB_EMULATOR_HOST`. If you use `env-init`, apply its output before launching the application.
 
-  * Kubernetes abstracts storage management, and manual partition changes **can lead to data corruption or unsupported states**.
+**Official References**
 
-✅ Summary:
+  * [Pub/Sub emulator setup, local project IDs, and language-specific client configuration. ](https://docs.cloud.google.com/pubsub/docs/emulator)
 
-To reflect the increased disk size in the Pod’s file system, update the **PVC’s storage request**.
+  * [Google Cloud CLI reference for gcloud beta emulators pubsub env-init. ](https://docs.cloud.google.com/sdk/gcloud/reference/beta/emulators/pubsub/env-init)
 
-📌 **Correct Action:**  
-Edit the PVC and run: kubectl edit pvc YOUR_PVC_NAME
-
-Then update:
-
-spec:
-
-resources:
-
-requests:
-
-storage: 100Gi # Update to new size
-
-Kubernetes will handle the rest, especially if the StorageClass has `allowVolumeExpansion: true`.
-
-**⚠️ Note:** The normal flow is the reverse of the stem: edit the PVC and let the CSI driver grow the disk, which only works when the StorageClass has `allowVolumeExpansion: true`. With a manually created PV and a disk resized by hand, PVC expansion may not apply at all. C is still the best of the options.
+  * [Managed Pub/Sub API service endpoint. ](https://docs.cloud.google.com/pubsub/docs/reference/rest)
 
 ---
 
 ## Question 59
 
-*Domain 1: Designing Highly Scalable, Secure, and Reliable Cloud-Native Applications*
+*Domain 3: Configuring Cloud-Native Applications for Deployment*
 
-**In order to ensure global consistency and high availability for the point trading feature in your multi-player game, which database option should your company select for migrating from the current MySQL backend?**
+Your application must run its processing logic when new contents replace one specific file in a Cloud Storage bucket. Updates to other files in the bucket should be ignored. Your team expects to add or change event types later and wants a trigger configuration that several team members can maintain. What should you do?
 
-- [ ] II. Cloud SQL
-- [x] III. Google Cloud Spanner
-- [ ] IV. Cloud Bigtable
-- [ ] I. Google BigQuery
+- [ ] A. Deploy the application using Cloud Functions for Firebase. Run the processing logic whenever an object in the bucket is updated.
+- [ ] B. Deploy the application as a Cloud Run function. Configure a Cloud Storage trigger that runs the processing logic for updates to any object in the bucket.
+- [x] C. Use Eventarc to route object-finalized events from the bucket to Cloud Run. Check the full object name in the event before running the processing logic.
+- [ ] D. Send Cloud Storage notifications to Pub/Sub. Use a Pub/Sub trigger to start a Cloud Build job that executes the application.
 
 ### Explanation
 
-The best choice for your scenario is
+**Correct Answer**
 
-**III. Google Cloud Spanner.** Here's why:
+**C. Use Eventarc to route object-finalized events from the bucket to Cloud Run. Check the full object name in the event before running the processing logic.**
 
-**Cloud Spanner's Strengths:**
+**Exam Reasoning Explanation**
 
-  * **Global Consistency:** Spanner is specifically designed for globally distributed databases with strong consistency guarantees. This ensures that point balances for players are accurate and synchronized worldwide ([invalid URL removed]).
+Eventarc manages which bucket and event type send events to Cloud Run. The application checks the object name before doing any work. The team can manage the trigger separately from the processing code.
 
-  * **High Availability:** Spanner maintains exceptional uptime (99.999%) even for multi-region deployments, crucial for minimizing disruptions in a multi-player game ([invalid URL removed]).
+**Key Exam Clues**
 
-  * **Scalability:** Spanner seamlessly scales to handle fluctuations in game traffic and an increasing number of players.
+  * “New contents replace one specific file” points to an object-finalized event and an exact object-name check.
 
-  * **Relational Structure:** Since you're migrating from MySQL, Spanner's familiar relational structure and SQL-like interface ease migration.
+  * “Updates to other files in the bucket should be ignored” requires filtering within the bucket.
 
-**Why Other Options Are Less Ideal:**
+  * “Add or change event types later” favors a managed trigger that can be added or replaced independently of the service.
 
-  * **I. Google BigQuery:** While excellent for data analytics, it's not suited for highly transactional, consistent, global applications like your game. (<https://cloud.google.com/bigquery>)
+**Why This Is Correct**
 
-  * **II. Cloud SQL:** Provides managed MySQL instances but lacks Spanner's global consistency and extreme uptime guarantees. (<https://cloud.google.com/sql>)
+Configure Eventarc to deliver `google.cloud.storage.object.v1.finalized` events from the specified bucket. Cloud Storage emits this event when an object is created or overwritten. The Cloud Run handler compares the full object name, including any prefix, with the configured target and runs the processing logic only on a match. To change the event type, create a replacement trigger that targets the same service.
 
-  * **IV. Cloud Bigtable:** Bigtable is a NoSQL wide-column store; its eventual consistency model might introduce discrepancies in point balances, and the different data model from MySQL complicates the migration. (<https://cloud.google.com/bigtable>)
+**Why the Other Options Are Not the Best Fit**
+
+  * **Option A — Violates Requirement.** Cloud Functions for Firebase supports Cloud Storage triggers. The proposed handler runs for updates across the bucket, including updates to unrelated files.
+
+  * **Option B — Violates Requirement.** A Cloud Run function can receive Cloud Storage events. As configured, it runs the processing logic for every matching object update in the bucket.
+
+  * **Option D — Technically Possible but Not Best.** Cloud Build can filter Pub/Sub notifications by object ID. This setup adds a notification, a build trigger, and a build configuration to run application logic.
+
+**Exam Trap**
+
+A direct Cloud Storage trigger in Eventarc filters by bucket and event type. Cloud Run can receive events for other objects in that bucket. The exact filename check belongs in the handler so those events never reach the processing logic.
+
+**Foundation Concept**
+
+Event routing decides which events arrive at a service. The handler uses the event’s details to decide whether to act. A Cloud Storage event includes the object name so the handler can make that decision.
+
+**Real-World Connection**
+
+A retailer can replace `imports/catalog.csv` to start a catalog refresh. The same bucket can receive other files, and the handler skips them.
+
+**Memory Hook**
+
+Route by bucket and event type. Process by exact object name.
+
+**30-Second Exam Takeaway**
+
+Route Cloud Storage object-finalized events to Cloud Run with Eventarc. Match the full object name before processing so only updates to the intended file run the application logic.
+
+**Official References**
+
+  * [Eventarc Cloud Storage triggers, supported filters, and object-finalized events. ](https://docs.cloud.google.com/eventarc/standard/docs/run/route-trigger-cloud-storage)
+
+  * [Cloud Storage CloudEvent format and object name in the event subject. ](https://docs.cloud.google.com/eventarc/docs/cloudevents-json)
+
+  * [Cloud Storage triggers in Cloud Functions for Firebase. ](https://firebase.google.com/docs/functions/gcp-storage-events)
+
+  * [Cloud Build Pub/Sub triggers and object ID filtering for Cloud Storage notifications. ](https://docs.cloud.google.com/build/docs/automate-builds-pubsub-events)
+
+---
+
+## Question 60
+
+*Domain 2: Building and Testing Applications*
+
+Your application runs on Cloud Run in a production Google Cloud project. You need to run automated system tests in an environment isolated from production. Cloud Build should provision the environment and run the tests. You want repeatable provisioning with minimal maintenance. What should you do?
+
+- [ ] A. Use Cloud Build to run `gcloud` commands that deploy a new revision of the production Cloud Run service. Split traffic between the production and test revisions.
+- [ ] B. Use Cloud Build to apply Terraform that deploys a new revision of the production Cloud Run service. Split traffic between the production and test revisions.
+- [x] C. Use Cloud Build to apply Terraform that provisions a separate Google Cloud project and deploys the application as a Cloud Run service in that project. Run the system tests against the test service.
+- [ ] D. Use Cloud Build to run `gcloud` commands that create a separate Google Cloud project and deploy a Cloud Run service in that project. Run the system tests against the test service.
+
+### Explanation
+
+**Correct Answer**
+
+**C. Use Cloud Build to apply Terraform that provisions a separate Google Cloud project and deploys the application as a Cloud Run service in that project. Run the system tests against the test service.**
+
+**Exam Reasoning Explanation**
+
+The separate project provides a boundary for test resources and IAM. Terraform defines the environment in version-controlled configuration, and Cloud Build applies it before running the tests against the test service’s endpoint.
+
+**Key Exam Clues**
+
+  * “Isolated from production” points to a separate project and a separate Cloud Run service.
+
+  * “Cloud Build should provision the environment and run the tests” calls for a pipeline that provisions first and tests second.
+
+  * “Repeatable provisioning with minimal maintenance” favors declarative configuration that can be applied again.
+
+**Why This Is Correct**
+
+Terraform tracks the resources it manages and determines what needs to be created or changed on subsequent runs. Once the test service is ready, a later Cloud Build step can run the system tests against its URL. The test project can use its own service accounts and data so the tests exercise test resources.
+
+**Why the Other Options Are Not the Best Fit**
+
+  * **Option A — Violates Requirement.** Traffic splitting routes requests between revisions of the production service. The test revision still belongs to that service and its project.
+
+  * **Option B — Violates Requirement.** Terraform makes the revision deployment repeatable. The test revision still shares the production service boundary.
+
+  * **Option D — Technically Possible but Not Best.** A `gcloud` script can create an isolated project and deploy the test service. The team must maintain the logic that handles existing resources, configuration changes, and retries.
+
+**Exam Trap**
+
+A new revision gives you another version of an existing service. Traffic splitting is useful for a gradual rollout. For isolated system tests, provision a separate service in a test project.
+
+**Foundation Concept**
+
+Infrastructure as code records the desired environment. Terraform uses that configuration and its state to plan changes, while Cloud Build runs the provisioning and testing steps in order.
+
+**Real-World Connection**
+
+A pipeline can deploy a candidate image to the test project and run checkout tests against test data and service accounts. The test suite reports failures before the candidate is promoted.
+
+**Memory Hook**
+
+Separate project, declarative setup, automated tests.
+
+**30-Second Exam Takeaway**
+
+Use Cloud Build to apply Terraform for a dedicated test project and Cloud Run service. Run system tests against that service’s endpoint. Use revision traffic splitting for rollouts within an existing service.
+
+**Official References**
+
+  * [Google Cloud guidance on using separate projects or folders for isolated tests.](https://docs.cloud.google.com/docs/terraform/best-practices/testing)
+
+  * [Automatically applying Terraform configurations with Cloud Build. ](https://docs.cloud.google.com/docs/terraform/resource-management/managing-infrastructure-as-code)
+
+  * [Cloud Run revision traffic splitting and rollout behavior. ](https://docs.cloud.google.com/run/docs/rollouts-rollbacks-traffic-migration)
 
 ---

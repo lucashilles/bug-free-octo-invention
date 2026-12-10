@@ -1,517 +1,395 @@
 {
   "lessons": {
     "1": {
-      "summary": "This lesson covers choosing the right Google Cloud platform for a deployment: Cloud Run, GKE, Compute Engine, App Engine, Cloud Functions or Cloud Storage. Exam questions reward the option with the least operational overhead that still meets the workload's needs, and test App Engine custom-domain setup.",
+      "summary": "This lesson covers getting code onto Cloud Run: deploying straight from source with buildpacks, and the Cloud Build, Cloud Deploy and Binary Authorization steps around it. Exam questions test the quickest deploy path and why a pipeline's deploy step fails.",
       "objectives": [
-        "Choose Cloud Run over GKE Autopilot, GKE Standard or Compute Engine for stateless containers that need minimal management.",
-        "Recognize when a static site belongs in Cloud Storage rather than on a compute service.",
-        "Configure an App Engine custom domain with domain verification and a CNAME to ghs.googlehosted.com.",
-        "Reject Cloud Functions for hosting whole websites or long-running microservices."
+        "Deploy source code to Cloud Run with gcloud run deploy --source and explain what it does behind the scenes.",
+        "Diagnose a failing Cloud Build deploy step: unpushed image or missing IAM role on the build service account.",
+        "Configure Cloud Deploy automatic promotion with an Automation resource and promoteReleaseRule.",
+        "Gate production deployments on test results with Binary Authorization attestations signed by Cloud KMS keys."
       ],
       "takeaways": [
-        "Stateless container with no OS dependencies and 'least ops' means Cloud Run.",
-        "Static HTML, CSS, JS and images mean a Cloud Storage website.",
-        "Custom native libraries plus minimal management means Cloud Build building a container for Cloud Run.",
-        "App Engine custom domain: verify ownership, then CNAME to ghs.googlehosted.com; dispatch.yaml is for routing between services."
+        "gcloud run deploy --source . builds with buildpacks or your Dockerfile, pushes to Artifact Registry and deploys in one command.",
+        "docker build -t only tags locally; push the image before gcloud run deploy --image.",
+        "PERMISSION_DENIED on deploy means the build service account lacks the deploy role, e.g. Cloud Functions Developer.",
+        "Cloud Deploy promotes automatically with an Automation + promoteReleaseRule, not custom Pub/Sub plumbing.",
+        "Binary Authorization: attestation signed with a Cloud KMS key, enforced by a rule in the production project's policy."
       ]
     },
     "2": {
-      "summary": "This lesson covers the Kubernetes objects used to deploy and expose applications on GKE: Deployments, StatefulSets, DaemonSets, Services and Ingress. Exam questions test matching the workload's needs to the right object and using Service DNS names for in-cluster discovery.",
+      "summary": "This lesson covers invoking Cloud Run services and functions from events: Eventarc direct, audit-log and Pub/Sub triggers, Firestore and Pub/Sub function triggers, and Pub/Sub push subscriptions. Exam questions test matching the event to the trigger and getting identity and ingress right.",
       "objectives": [
-        "Pick between Deployment, StatefulSet and DaemonSet from the scenario's requirements.",
-        "Expose a microservice internally with a ClusterIP Service and address it by its DNS name.",
-        "Serve an additional domain on the same external IP by adding a host rule to an existing Ingress.",
-        "Reject Ingress, bare Pods or Cloud DNS records for service-to-service traffic inside a cluster."
+        "Choose between Eventarc direct Cloud Storage triggers and Cloud Audit Logs triggers based on how precisely events must be filtered.",
+        "Trigger Cloud Run functions from Pub/Sub topics and Firestore document events.",
+        "Configure an authenticated Pub/Sub push subscription to a Cloud Run event receiver.",
+        "Invoke an internal-ingress Cloud Run service from another project through a Pub/Sub push subscription in the service's project."
       ],
       "takeaways": [
-        "Stable network identity plus its own persistent disk per replica means StatefulSet.",
-        "An agent on every node means DaemonSet.",
-        "Per-microservice replica counts plus uniform addressing means Deployment + Service + Service DNS name.",
-        "Internal-only access means ClusterIP; NodePort exposes the service outside the cluster.",
-        "A new Ingress or LoadBalancer Service gets a new IP; edit the existing Ingress to keep the same one.",
-        "Another team must deploy into your cluster without touching your app: new namespace + Kubernetes RBAC Admin on it, not project-level IAM."
+        "Direct Cloud Storage triggers filter by bucket and event type; the receiver checks the object name.",
+        "Audit-log triggers can match methodName and an exact resourceName, e.g. one file or storage.buckets.create.",
+        "Object finalized = upload complete, including replacement of an existing object.",
+        "Pub/Sub push to Cloud Run uses an OIDC token for a service account with roles/run.invoker; 2xx acknowledges.",
+        "Internal ingress admits Pub/Sub, Eventarc and Scheduler only from the same project or VPC SC perimeter.",
+        "Event receivers use an attached runtime service account and ADC, never distributed keys."
       ]
     },
     "3": {
-      "summary": "This lesson covers how containers and VMs start and stop cleanly: SIGTERM handling, probes, lifecycle hooks and shutdown scripts. Exam questions test which mechanism actually fixes an abrupt shutdown or gates traffic until dependencies are ready.",
+      "summary": "This lesson covers exposing, versioning and securing APIs for Cloud Run services and functions with Apigee, API Gateway, Cloud Endpoints and load balancers, plus CORS and web vulnerability scanning. Exam questions test where hostnames, versions and authorization are configured.",
       "objectives": [
-        "Explain why handling SIGTERM in code is the fix for connections dropped during a Deployment update.",
-        "Distinguish probes, preStop, PostStart and initContainers by when they run.",
-        "Design a graceful shutdown for preemptible Compute Engine VMs using a shutdown script that signals the process.",
-        "Gate a legacy app on NFS-hosted configuration with a PVC and an ENTRYPOINT check."
+        "Serve two incompatible API versions side by side with versioned routes in an API gateway.",
+        "Configure Apigee environment groups so each hostname reaches only its environment.",
+        "Secure a public API with Apigee token validation, per-operation authorization and HTTPS on both legs.",
+        "Route paths on one hostname to separate functions with an external Application Load Balancer URL map.",
+        "Return the correct CORS header and pick Web Security Scanner for XSS scanning."
       ],
       "takeaways": [
-        "Abrupt DB disconnects during rollout: handle SIGTERM; a longer grace period alone does nothing.",
-        "PodDisruptionBudgets and preStop hooks don't replace SIGTERM handling in the app.",
-        "Continuous check plus shutdown script: probe + preStop, not initContainer or PostStart.",
-        "Preemptible VM: shutdown script sends a Linux signal to the app; file polling is too slow.",
-        "Gate LB/Service traffic with a readinessProbe; fix liveness failures caused by slow starts with a startupProbe.",
-        "CrashLoopBackOff: read the container's logs (kubectl logs --previous); registry IAM problems show as ImagePullBackOff."
+        "Breaking change: keep v1, deploy v2 separately, expose both through explicit versioned routes.",
+        "In Apigee, hostnames belong to environment groups; one group per environment isolates test and prod.",
+        "API keys identify apps, not signed-in customers; validate user tokens in Apigee.",
+        "One hostname, many functions, routing in infrastructure: ALB + URL map + one backend service per function.",
+        "Access-Control-Allow-Origin must name the exact calling page origin.",
+        "Web Security Scanner finds XSS and vulnerable libraries; Cloud Armor and Error Reporting don't."
       ]
     },
     "4": {
-      "summary": "This lesson covers passing environment-specific configuration to deployed apps and providing storage they can share. It focuses on Compute Engine metadata for golden images and on GKE volumes: PVCs, Filestore and volume expansion.",
+      "summary": "This lesson covers deploying containerized applications to GKE: Deployments, StatefulSets, Services, Gateway API, Autopilot workload requests and the Compute Engine quota behind nodes. Exam questions test matching the workload to the right object and exposure.",
       "objectives": [
-        "Use instance or instance-template metadata, read from the metadata server, to configure a single golden image per environment.",
-        "Choose Filestore as an NFS PersistentVolume for a shared read/write file system.",
-        "Expand a GKE volume by editing the PersistentVolumeClaim request.",
-        "Reject tags, labels, startup scripts and baked-in config as configuration mechanisms."
+        "Pick Deployment or StatefulSet from the scenario's identity and storage requirements.",
+        "Expose microservices in-cluster with ClusterIP Services and Service DNS names.",
+        "Expose several Services behind one private IP with Gateway gke-l7-rilb and HTTPRoute path rules.",
+        "Request Arm nodes on GKE Autopilot from the Pod manifest.",
+        "Resolve GKE cluster creation failures caused by Compute Engine quota."
       ],
       "takeaways": [
-        "Same image, different environments on Compute Engine: metadata key read from the metadata server, not an env var.",
-        "Different config per MIG: put values in each instance template's metadata.",
-        "Many Pods need read/write access to one file without code changes: Filestore NFS PV.",
-        "Volume grown but Pods don't see it: edit spec.resources.requests.storage on the PVC, not the PV.",
-        "One project per environment: a project-wide metadata key such as 'environment', read from the metadata server."
+        "One Deployment per microservice + ClusterIP Service + Service DNS name.",
+        "Stable network identity and own disk per replica means StatefulSet.",
+        "Package each independently running component in its own container with its own probes.",
+        "Layer 7 path routing behind one private IP: Gateway (gke-l7-rilb) + HTTPRoute; internal LoadBalancer Services are Layer 4.",
+        "Autopilot Arm: Scale-Out ComputeClass + kubernetes.io/arch: arm64 in the Pod spec.",
+        "CPUS quota errors on GKE are Compute Engine quota."
       ]
     },
     "5": {
-      "summary": "This lesson covers keeping secrets out of reach of the Kubernetes API on GKE. The recommended answer is Secret Manager accessed through Workload Identity, with Kubernetes Secrets encrypted by Cloud KMS as a fallback when Secret Manager isn't offered.",
+      "summary": "This lesson covers how GKE workloads get configuration, storage and secrets: NFS-backed PersistentVolumes, PVC expansion, and Secret Manager with Workload Identity Federation for GKE. Exam questions test the Kubernetes-native and most secure option.",
       "objectives": [
-        "Describe the Secret Manager + Google service account + Kubernetes service account + Workload Identity pattern.",
-        "Explain why Kubernetes Secrets in env vars and Application-layer Secrets Encryption don't stop exposure through the API server.",
-        "Reject options that export service account keys as JSON files."
+        "Mount existing NFS configuration into Pods with a PersistentVolume and PersistentVolumeClaim.",
+        "Expand a volume by editing the PVC's storage request.",
+        "Deliver credentials with Secret Manager and Workload Identity Federation for GKE instead of Kubernetes Secrets or keys."
       ],
       "takeaways": [
-        "Secret Manager + Workload Identity is the default answer for secrets on GKE.",
-        "Kubernetes Secrets are base64-encoded and readable through the API server.",
-        "Cloud KMS stores keys, not secrets.",
-        "If Secret Manager isn't an option, a Kubernetes Secret encrypted with the Cloud KMS plugin is the bank's key."
+        "Config on NFS: PV + PVC mounted in the Pod, validated by the ENTRYPOINT script.",
+        "Grow storage by raising spec.resources.requests.storage on the PVC, with an expandable StorageClass.",
+        "Kubernetes Secrets are base64 and served by the API server, even with application-layer encryption.",
+        "Most secure: Secret Manager + IAM service account + Kubernetes ServiceAccount via Workload Identity Federation."
       ]
     },
     "6": {
-      "summary": "This lesson covers release strategies (canary, blue/green, rolling, recreate, traffic mirroring and A/B testing) and how to implement traffic splitting on Cloud Run, App Engine and GKE with Anthos Service Mesh. Exam questions hinge on matching the stem's goal to the strategy.",
+      "summary": "This lesson covers Kubernetes health checks and the Pod lifecycle: readiness, liveness and startup probes, preStop hooks and SIGTERM handling. Exam questions test which mechanism controls traffic, restarts and graceful shutdown.",
       "objectives": [
-        "Match canary, blue/green, rolling, mirroring and A/B testing to the goal stated in a scenario.",
-        "Roll out a Cloud Run revision gradually with no initial traffic and percentage splits.",
-        "Route traffic by HTTP header such as user-agent using Anthos Service Mesh on GKE.",
-        "Design an A/B experiment that measures a business metric with a predetermined split."
+        "Use readiness probes to control whether a Pod receives load-balanced traffic.",
+        "Use liveness probes to restart stuck containers and startup probes for slow or variable startup.",
+        "Run cleanup in a preStop hook and close connections by handling SIGTERM."
       ],
       "takeaways": [
-        "Limit how many users a production-only bug can reach: canary.",
-        "Swift complete rollback: blue/green.",
-        "Test against full production load before launch without user impact: traffic mirroring.",
-        "Cloud Run gradual release: deploy with 'Serve this revision immediately' off, then shift percentages.",
-        "Segment users by OS or user-agent: GKE + Anthos Service Mesh routing rules.",
-        "Keep old Pods until the new one is healthy: RollingUpdate with maxSurge 1, maxUnavailable 0; MIG with no extra cost: maxSurge 0, maxUnavailable 1.",
-        "Hand-picked tester group: feature flag; randomized A/B test: weighted traffic split."
+        "Ready for traffic = readinessProbe; restart when stuck = livenessProbe; slow start = startupProbe.",
+        "preStop runs before termination, including liveness-triggered restarts.",
+        "Graceful shutdown requires the app to handle SIGTERM; more grace time alone doesn't help.",
+        "Don't make liveness depend on an external system that a restart can't fix."
       ]
     },
     "7": {
-      "summary": "This lesson covers autoscaling for GKE workloads and Compute Engine MIGs, plus right-sizing managed capacity. Exam questions test HPA vs VPA vs Cluster Autoscaler, choosing the scaling metric, and tuning a MIG autoscaler for latency.",
+      "summary": "This lesson covers rolling out new versions safely: RollingUpdate surge and unavailability settings on GKE and Compute Engine MIGs, PodDisruptionBudgets, and header-based canary routing with Cloud Service Mesh.",
       "objectives": [
-        "Distinguish HPA, VPA and Cluster Autoscaler by what they scale.",
-        "Choose CPU-based HPA for fast implementation and an external metric for queue backlogs.",
-        "Tune a MIG autoscaler (target utilization, cooldown) to reduce latency during scale-out.",
-        "Right-size Cloud Spanner processing units using CPU utilization in Cloud Monitoring."
+        "Set maxSurge and maxUnavailable to meet availability or cost requirements during a rollout.",
+        "Protect workloads during node drains and upgrades with a PodDisruptionBudget.",
+        "Route a canary by request header with Cloud Service Mesh."
       ],
       "takeaways": [
-        "Urgent autoscaling for a stateless GKE service: HPA on CPU.",
-        "Pub/Sub backlog drives load: HPA on an external metric such as num_undelivered_messages.",
-        "Pods and nodes must both scale: Cluster Autoscaler + HPA.",
-        "MIG latency while scaling: lower the CPU target and shorten the cooldown.",
-        "Spanner cost cuts: watch CPU utilization and reduce processing units gradually.",
-        "Cloud Run errors only at peak load: raise max instances; App Engine standard cap: basic_scaling max_instances."
+        "maxSurge 1 / maxUnavailable 0 keeps old Pods until the new one is Ready.",
+        "MIG at or below target size: maxSurge 0 / maxUnavailable 1.",
+        "PDBs limit voluntary evictions (drains, upgrades), not the pace of a Deployment rollout.",
+        "Recreate has no surge or unavailable settings.",
+        "Selecting users by OS or device: Cloud Service Mesh User-Agent routing on GKE."
       ]
     },
     "8": {
-      "summary": "This lesson covers automating deployments with Cloud Build triggers and Cloud Deploy. Exam questions test choosing the right trigger type, diagnosing permission failures in the deploy step, promoting releases between environments, and creating isolated test environments.",
+      "summary": "This lesson covers autoscaling GKE workloads with the Horizontal Pod Autoscaler, its metric types and attributes, and how it combines with Cluster Autoscaler and multi-zone node pools.",
       "objectives": [
-        "Choose between branch, tag, webhook and Pub/Sub Cloud Build triggers.",
-        "Diagnose a Cloud Build deploy step that fails because the build service account lacks a role.",
-        "Automate Cloud Deploy promotion from Dev to Test based on deploy events.",
-        "Create an isolated test environment by running Terraform from Cloud Build."
+        "Configure an HPA on CPU utilization when resource requests are set.",
+        "Scale Pub/Sub workers on subscription backlog with an external metric.",
+        "Combine HPA with Cluster Autoscaler and topology spread for elastic, zone-resilient capacity.",
+        "Distinguish HPA, VPA and Cluster Autoscaler."
       ],
       "takeaways": [
-        "Release only specific commits: trigger on a Git tag pattern.",
-        "Deploy on every push to a branch: a Cloud Build branch trigger running the existing build file.",
-        "Functions deploy fails right after validation: grant the Cloud Build service account Cloud Functions Developer.",
-        "Cloud Deploy events come from clouddeploy-operations, not cloud-builds.",
-        "Isolated system tests: Cloud Build runs Terraform to create a new project.",
-        "Promote the same container image everywhere by digest; for VMs, bake one Compute Engine image per build and reuse it."
+        "HPA = Pod count, VPA = Pod size, Cluster Autoscaler = node count.",
+        "CPU utilization targets are relative to container requests; requests must be set.",
+        "Queue backlog: HPA on an external metric such as num_undelivered_messages.",
+        "Minimal change before launch: HPA on the built-in CPU metric.",
+        "Never autoscale a GKE node pool's MIG directly; use Cluster Autoscaler."
       ]
     },
     "9": {
-      "summary": "This lesson covers enforcing that only trusted, tested container images reach GKE using Binary Authorization. Exam questions test the service combination, where attestations are created, where signing keys live, and which project's policy enforces the rule.",
+      "summary": "This lesson covers deployment settings on App Engine and Compute Engine that appear in this domain: custom domain mapping, App Engine scaling types, and configuration through instance metadata.",
       "objectives": [
-        "Name Cloud Build, Artifact Registry and Binary Authorization as the trusted-image pipeline.",
-        "Create attestations in a Cloud Build step after the relevant gate (tests, UAT, vulnerability scan).",
-        "Place signing keys in Cloud KMS and enforcement rules in the production project's policy.",
-        "Reject Cloud Armor, Web Security Scanner and Pod Security Standards for image provenance."
+        "Map a custom domain to App Engine with verification and a CNAME record.",
+        "Choose basic, manual or automatic scaling in app.yaml.",
+        "Pass environment-specific configuration through instance template or project metadata."
       ],
       "takeaways": [
-        "Only pipeline-built images on GKE: Cloud Build + Artifact Registry + Binary Authorization.",
-        "Only images that passed tests: attestor + policy + attestation step in Cloud Build.",
-        "Only UAT-passed images in prod: KMS-signed attestation + cluster-specific rule in the production project.",
-        "Block critical CVEs: scan programmatically, attest clean images, enforce with Binary Authorization.",
-        "Prevent exfiltration too: Cloud Build private worker pool + VPC Service Controls; Binary Authorization also guards Cloud Run."
+        "App Engine custom domain: verify in Search Console, map the hostname, publish the generated CNAME.",
+        "B instance class with an upper bound: basic_scaling max_instances.",
+        "Metadata per MIG goes in the instance template; per environment project goes in project metadata."
       ]
     },
     "10": {
-      "summary": "This lesson covers connecting deployed apps to private resources and to each other: serverless VPC access, Cloud SQL private IP, Compute Engine internal DNS, hybrid VPN capacity, and Istio policy debugging. Exam questions test the managed path that keeps traffic private.",
+      "summary": "This lesson covers application state choices that appear in deployment scenarios: signed URLs for large uploads, Firestore subcollections, Spanner key design and session versus cart storage.",
       "objectives": [
-        "Connect Cloud Run privately to Cloud SQL and Memorystore with a Serverless VPC Access connector in the same region.",
-        "Connect Compute Engine to Cloud SQL without IP allowlisting using private IP.",
-        "Address a VM-hosted API from inside the VPC with Compute Engine internal DNS.",
-        "Diagnose URL-specific failures in an Istio mesh as an AuthorizationPolicy issue."
+        "Use Cloud Storage signed URLs for direct client uploads.",
+        "Model unbounded one-to-many data in Firestore with subcollections.",
+        "Recognize Spanner hotspots from monotonically increasing keys.",
+        "Separate short-lived sessions (Memorystore) from durable user data (Firestore)."
       ],
       "takeaways": [
-        "Cloud Run to private Cloud SQL: private IP + private services access + Serverless VPC Access connector, same project.",
-        "502 from Cloud Run to Memorystore: the connector is in a different region.",
-        "No allowlisting for Cloud SQL: enable private IP.",
-        "Only some URLs fail between the same Pods: Istio AuthorizationPolicy (L7), not NetworkPolicy (L3/L4)."
-      ]
-    },
-    "11": {
-      "summary": "This lesson covers day-two operations for Compute Engine deployments: diagnosing boot and SSH failures, copying files to VMs, collecting Cloud Storage performance diagnostics, and getting GKE upgrade notifications. Diagnose before destroying is the recurring theme.",
-      "objectives": [
-        "Use serial port output and the interactive serial console to diagnose and fix VMs that won't boot or accept SSH.",
-        "Identify boot disk and file system problems as causes of launch failures.",
-        "Use gcloud compute scp and gsutil perfdiag for the right jobs.",
-        "Receive GKE upgrade and security bulletins through cluster notifications to Pub/Sub."
-      ],
-      "takeaways": [
-        "VM won't boot or SSH hangs: serial port output first, not restart or replace.",
-        "Broken low-level config file: fix it through the serial console.",
-        "Instance won't launch: check for a full boot disk and a corrupted file system.",
-        "Copy a directory to a VM: gcloud compute scp --recurse.",
-        "GKE release-channel events: cluster notifications to a Pub/Sub topic."
-      ]
-    },
-    "12": {
-      "summary": "This lesson covers observing applications in production with Cloud Logging and Cloud Monitoring: agents, alerting policies, uptime checks, metric-absence conditions and logs-based metrics. Exam questions favor native features over custom functions or exports.",
-      "objectives": [
-        "Ship VM log files and memory metrics with the logging and monitoring agents without code changes.",
-        "Pick the right alert type: metric threshold, uptime check or metric absence.",
-        "Count log entries matching a path pattern with a logs-based counter metric.",
-        "Correlate Prometheus metrics and logs in Cloud Monitoring cost-effectively."
-      ],
-      "takeaways": [
-        "Any 'alert when X' with minimal development: Cloud Monitoring alerting policy, never a scheduled function.",
-        "App unreachable for users: uptime check; process stopped without app changes: process health.",
-        "VM memory needs the monitoring agent; log files need the logging agent with a custom source.",
-        "Count /api/alpha/* requests: logs-based counter metric with a wildcard.",
-        "Logs from every replica in every cluster: Cloud Logging via gcloud logging read, not kubectl logs or journalctl."
+        "Large uploads with least ops: signed URL, client uploads straight to Cloud Storage.",
+        "Unbounded children in Firestore: a subcollection, not an array on the parent.",
+        "Increasing primary keys concentrate Spanner writes; use UUIDv4 or hashed keys.",
+        "Sessions with idle timeout in Memorystore; carts that survive sign-out in Firestore."
       ]
     }
   },
   "glossary": [
     {
-      "term": "A/B testing",
-      "definition": "Exposing users to two or more variants with a predetermined traffic split and comparing a business metric for a statistically significant difference.",
-      "exam_context": "Shows up as 'will the new color scheme increase sales' or 'compare three designs', answered with traffic splitting.",
-      "lesson": 6
+      "term": "API Gateway",
+      "definition": "A lightweight, fully managed gateway for serverless backends, configured with an OpenAPI spec.",
+      "exam_context": "A current alternative to Cloud Endpoints for routing versioned API paths to functions.",
+      "lesson": 3
     },
     {
-      "term": "Alerting policy",
-      "definition": "A Cloud Monitoring configuration of conditions and notification channels that fires when a metric crosses a threshold.",
-      "exam_context": "Beats scheduled Cloud Functions, Composer jobs or scripts for error-rate and memory alerts.",
-      "lesson": 12
+      "term": "Apigee",
+      "definition": "Google Cloud's full API management platform: API proxies, policies for security and traffic, API products, analytics and monetization.",
+      "exam_context": "Answer for per-customer token validation and per-operation authorization in front of Cloud Run functions, and for hostname-isolated environments.",
+      "lesson": 3
     },
     {
-      "term": "Anthos Service Mesh",
-      "definition": "Google's managed Istio-based service mesh for GKE that controls traffic routing, security and observability between services.",
-      "exam_context": "The answer when traffic must be split by HTTP header such as user-agent, or for zero-downtime canary/A/B on GKE.",
-      "lesson": 6
+      "term": "Apigee environment group",
+      "definition": "A set of Apigee environments that share the hostnames assigned to the group; the request hostname selects the group, then the base path selects the proxy.",
+      "exam_context": "Put test and prod in separate groups and assign each hostname only to its group.",
+      "lesson": 3
     },
     {
-      "term": "Application-layer Secrets Encryption",
-      "definition": "A GKE feature that encrypts Kubernetes Secrets in etcd with a Cloud KMS key.",
-      "exam_context": "A distractor when the goal is keeping secrets away from the Kubernetes API server; Secret Manager + Workload Identity wins.",
-      "lesson": 5
+      "term": "Application Default Credentials (ADC)",
+      "definition": "The client-library mechanism that finds credentials automatically, such as the attached service account on Cloud Run.",
+      "exam_context": "Recommended over creating and distributing service account keys for event receivers.",
+      "lesson": 2
     },
     {
-      "term": "Artifact Registry",
-      "definition": "Google Cloud's managed repository for container images and packages.",
-      "exam_context": "Part of the trusted-image trio with Cloud Build and Binary Authorization; Cloud Storage is the wrong store.",
+      "term": "basic_scaling",
+      "definition": "An App Engine standard scaling type for B instance classes that starts instances on demand up to max_instances and stops them after idle_timeout.",
+      "exam_context": "Scale with demand up to five instances on a B1 class.",
       "lesson": 9
-    },
-    {
-      "term": "Attestation",
-      "definition": "A signed statement that a container image passed a specific check, such as tests, UAT or a vulnerability scan.",
-      "exam_context": "Created as a Cloud Build step after the relevant gate and signed with a Cloud KMS key.",
-      "lesson": 9
-    },
-    {
-      "term": "AuthorizationPolicy",
-      "definition": "An Istio resource that allows or denies requests based on attributes such as HTTP method and path.",
-      "exam_context": "The cause when only certain URLs fail between two Pods that otherwise communicate.",
-      "lesson": 10
-    },
-    {
-      "term": "Authorized networks",
-      "definition": "A GKE control-plane allowlist of CIDR ranges allowed to reach a cluster's public endpoint.",
-      "exam_context": "kubectl from Cloud Shell times out with no error: Cloud Shell's external IP isn't on the list.",
-      "lesson": 10
     },
     {
       "term": "Binary Authorization",
-      "definition": "A deploy-time control that only admits container images carrying the attestations required by a policy.",
-      "exam_context": "The enforcement piece whenever only pipeline-built, tested or scanned images may run on GKE; rules belong in the production project.",
-      "lesson": 9
+      "definition": "A deploy-time policy that admits only container images carrying required attestations on GKE and Cloud Run.",
+      "exam_context": "Only UAT-passed images in prod: sign an attestation with a Cloud KMS key and require it in the production project's policy.",
+      "lesson": 1
     },
     {
-      "term": "Blue/green deployment",
-      "definition": "Running two full environments and switching all traffic from the old (blue) to the new (green) one.",
-      "exam_context": "Chosen for swift, complete rollback; rejected when gradual exposure is required.",
-      "lesson": 6
+      "term": "Buildpacks",
+      "definition": "Google Cloud buildpacks detect a language from source files and build a container image without a Dockerfile.",
+      "exam_context": "What gcloud run deploy --source uses to build Python, Node.js, Go or Java code.",
+      "lesson": 1
     },
     {
-      "term": "Canary deployment",
-      "definition": "Sending a small share of real traffic to a new version and increasing it as metrics stay healthy.",
-      "exam_context": "The answer for limiting how many users a production-only bug can reach, often inside a CD pipeline with Cloud Monitoring.",
-      "lesson": 6
+      "term": "Cloud Audit Logs trigger",
+      "definition": "An Eventarc trigger on google.cloud.audit.log.v1.written events, filtered by serviceName, methodName and resourceName.",
+      "exam_context": "Matches writes to one exact object or every storage.buckets.create; object-level events need Data Access logs enabled.",
+      "lesson": 2
     },
     {
-      "term": "Cloud Build trigger",
-      "definition": "A rule that starts a Cloud Build run on events such as a push to a branch, a Git tag, a webhook or a Pub/Sub message.",
-      "exam_context": "Branch triggers deploy every push; tag-pattern triggers release specific commits.",
-      "lesson": 8
+      "term": "Cloud Deploy Automation",
+      "definition": "A Cloud Deploy resource that runs rules such as promoteReleaseRule after a rollout succeeds.",
+      "exam_context": "The recommended way to auto-promote a release from Dev to Test.",
+      "lesson": 1
     },
     {
-      "term": "Cloud Deploy",
-      "definition": "A managed continuous delivery service that promotes releases through a sequence of targets such as Dev, Test and Prod.",
-      "exam_context": "Its events go to the clouddeploy-operations Pub/Sub topic, which the bank uses to drive automatic promotion.",
-      "lesson": 8
+      "term": "Cloud Endpoints",
+      "definition": "An API management service that uses the ESPv2 proxy and an OpenAPI config to authenticate and route API calls.",
+      "exam_context": "Keyed for serving two API versions from separate Cloud Run functions.",
+      "lesson": 3
     },
     {
-      "term": "Cloud Run traffic splitting",
-      "definition": "Cloud Run's built-in ability to divide traffic among revisions by percentage.",
-      "exam_context": "Deploy a revision with no traffic, then shift percentages, for a gradual rollout with minimal configuration.",
-      "lesson": 6
-    },
-    {
-      "term": "Cloud SQL private IP",
-      "definition": "Configuring a Cloud SQL instance with an internal address in a VPC through private services access.",
-      "exam_context": "Removes the need for IP allowlisting and keeps Cloud Run or VM traffic private.",
-      "lesson": 10
+      "term": "Cloud Service Mesh",
+      "definition": "Google's managed service mesh (formerly Anthos Service Mesh and Traffic Director) for traffic routing, security and telemetry.",
+      "exam_context": "Route a canary by HTTP User-Agent header on GKE.",
+      "lesson": 7
     },
     {
       "term": "Cluster Autoscaler",
-      "definition": "A GKE feature that adds or removes nodes based on pending Pods and node utilization.",
-      "exam_context": "Paired with HPA when both Pods and nodes must follow load; editing the node MIG autoscaler directly is a distractor.",
-      "lesson": 7
-    },
-    {
-      "term": "ClusterIP Service",
-      "definition": "The default Kubernetes Service type, reachable only from inside the cluster.",
-      "exam_context": "The answer when a GKE service must be accessible only to other services in the cluster.",
-      "lesson": 2
-    },
-    {
-      "term": "Compute Engine internal DNS",
-      "definition": "Automatic DNS names for VMs in a VPC, such as INSTANCE_NAME.ZONE.c.PROJECT_ID.internal.",
-      "exam_context": "How clients in the same VPC find a VM-hosted API without external IPs or load balancers.",
-      "lesson": 10
-    },
-    {
-      "term": "Container Scanning API",
-      "definition": "The API that scans container images for known vulnerabilities, now part of Artifact Analysis.",
-      "exam_context": "Review results programmatically in the pipeline and attest clean images for Binary Authorization.",
-      "lesson": 9
-    },
-    {
-      "term": "CrashLoopBackOff",
-      "definition": "A Pod status meaning the container keeps starting and exiting, with growing back-off between restarts.",
-      "exam_context": "Troubleshoot with kubectl logs (--previous), not IAM checks; image pull problems show as ImagePullBackOff instead.",
-      "lesson": 3
-    },
-    {
-      "term": "DaemonSet",
-      "definition": "A Kubernetes workload that runs one copy of a Pod on every node.",
-      "exam_context": "The way to install a third-party logging or monitoring agent on each GKE node.",
-      "lesson": 2
-    },
-    {
-      "term": "Deployment",
-      "definition": "A Kubernetes workload that manages a replicated set of stateless Pods and their rolling updates.",
-      "exam_context": "Use one per microservice to control replica counts; bare Pods are the distractor.",
-      "lesson": 2
-    },
-    {
-      "term": "Feature flag",
-      "definition": "A runtime switch in code that enables new behavior for chosen users without a new deployment.",
-      "exam_context": "Wins when only customers who signed up should see a change; percentage traffic splitting can't target named users.",
-      "lesson": 6
-    },
-    {
-      "term": "Filestore",
-      "definition": "Google Cloud's managed NFS file service.",
-      "exam_context": "Mounted as an NFS PersistentVolume when many instances need read/write access to a shared file without code changes.",
-      "lesson": 4
-    },
-    {
-      "term": "GKE cluster notifications",
-      "definition": "GKE events such as available upgrades and security bulletins, published to a Pub/Sub topic.",
-      "exam_context": "The recommended way to stay informed about release-channel clusters, instead of RSS or API polling.",
-      "lesson": 11
-    },
-    {
-      "term": "gsutil perfdiag",
-      "definition": "A gsutil command that runs Cloud Storage performance diagnostics and can write results to a file.",
-      "exam_context": "The command to collect data for support when Cloud Storage reads are slow.",
-      "lesson": 11
-    },
-    {
-      "term": "Horizontal Pod Autoscaler",
-      "definition": "A Kubernetes controller that changes the number of Pod replicas based on CPU, custom or external metrics.",
-      "exam_context": "CPU-based HPA is the fast answer; an external metric is used for Pub/Sub backlog.",
-      "lesson": 7
-    },
-    {
-      "term": "Image digest",
-      "definition": "The immutable sha256 content hash that identifies a container image (image@sha256:...).",
-      "exam_context": "Use it to promote exactly the same image through Dev, Test and Prod; tags like latest or 1.2.3 can move.",
+      "definition": "A GKE feature that adds nodes when Pods can't be scheduled and removes underused nodes.",
+      "exam_context": "Pairs with HPA so both Pods and nodes follow demand; don't autoscale the node pool MIG directly.",
       "lesson": 8
     },
     {
-      "term": "Ingress",
-      "definition": "A Kubernetes resource that routes external HTTP(S) traffic to Services; on GKE it provisions an HTTP(S) load balancer.",
-      "exam_context": "Add a host rule to the existing Ingress to serve a new domain on the same IP; never use it for in-cluster calls.",
+      "term": "ClusterIP Service",
+      "definition": "The default Kubernetes Service type: a stable virtual IP and DNS name reachable only inside the cluster.",
+      "exam_context": "In-cluster callers use the Service DNS name as replicas change.",
+      "lesson": 4
+    },
+    {
+      "term": "ComputeClass",
+      "definition": "A GKE setting that tells Autopilot what kind of nodes a workload needs, such as Scale-Out.",
+      "exam_context": "Request Scale-Out plus arm64 to run Arm Pods on Autopilot.",
+      "lesson": 4
+    },
+    {
+      "term": "CORS",
+      "definition": "Cross-Origin Resource Sharing: the browser checks response headers before letting a page read responses from another origin.",
+      "exam_context": "Return Access-Control-Allow-Origin with the exact calling page origin.",
+      "lesson": 3
+    },
+    {
+      "term": "Deployment",
+      "definition": "A Kubernetes controller that maintains N interchangeable stateless Pod replicas and performs rolling updates.",
+      "exam_context": "One per microservice so each has its own replica count.",
+      "lesson": 4
+    },
+    {
+      "term": "Eventarc",
+      "definition": "Google Cloud's eventing service that routes events from sources such as Cloud Storage, audit logs and Pub/Sub to targets such as Cloud Run.",
+      "exam_context": "Chosen when the team wants to manage triggers separately from code and add event types later.",
       "lesson": 2
+    },
+    {
+      "term": "Firestore trigger",
+      "definition": "A Cloud Run functions trigger on Firestore document created, updated, deleted or written events.",
+      "exam_context": "Send an order email when a document is created in the orders collection.",
+      "lesson": 2
+    },
+    {
+      "term": "Gateway API",
+      "definition": "Kubernetes resources (Gateway, HTTPRoute) that GKE uses to provision Google load balancers.",
+      "exam_context": "gke-l7-rilb gives one private IP with path routing to several Services.",
+      "lesson": 4
+    },
+    {
+      "term": "gcloud run deploy --source",
+      "definition": "Deploys a Cloud Run service straight from source code; Cloud Build builds the image and pushes it to Artifact Registry.",
+      "exam_context": "The fastest way to get a deployed backend for an integration test.",
+      "lesson": 1
+    },
+    {
+      "term": "Horizontal Pod Autoscaler",
+      "definition": "A Kubernetes controller that changes a workload's replica count based on resource, custom or external metrics.",
+      "exam_context": "CPU tracks load and requests are set: HPA on CPU; queue backlog: HPA on an external metric.",
+      "lesson": 8
     },
     {
       "term": "Instance metadata",
-      "definition": "Key-value data attached to a Compute Engine instance or instance template, readable from the metadata server.",
-      "exam_context": "The built-in way to pass per-environment config to a golden image or per-MIG values to one custom image; use project-wide metadata when each environment is its own project.",
-      "lesson": 4
-    },
-    {
-      "term": "Interactive serial console",
-      "definition": "Access to a Compute Engine VM's serial port that works even when the OS or network isn't up.",
-      "exam_context": "Used to read boot logs and fix a VM that won't boot or accept SSH.",
-      "lesson": 11
-    },
-    {
-      "term": "Kubernetes RBAC",
-      "definition": "Kubernetes role-based access control: Roles/ClusterRoles bound to users or groups, optionally scoped to a namespace.",
-      "exam_context": "Grant another team Admin on its own namespace so it can deploy without modifying your app; project IAM roles are cluster-wide.",
-      "lesson": 2
-    },
-    {
-      "term": "Liveness probe",
-      "definition": "A container check whose failure makes the kubelet restart the container.",
-      "exam_context": "Keyed with a preStop hook for a DB-connectivity check, though checking external dependencies this way is questionable.",
-      "lesson": 3
-    },
-    {
-      "term": "Logs-based metric",
-      "definition": "A Cloud Monitoring metric derived from log entries that match a filter, such as a counter.",
-      "exam_context": "Used to count requests to a path pattern like /api/alpha/* and to correlate logs with metrics.",
-      "lesson": 12
-    },
-    {
-      "term": "maxSurge / maxUnavailable",
-      "definition": "Rolling-update limits on how many extra instances may be created and how many may be unavailable during an update (GKE Deployments and MIGs).",
-      "exam_context": "Surge 1 / unavailable 0 keeps old Pods until the new one is healthy; surge 0 / unavailable 1 avoids extra MIG cost.",
-      "lesson": 6
-    },
-    {
-      "term": "Metric absence condition",
-      "definition": "A Cloud Monitoring alert condition that fires when a metric stops reporting for a set duration.",
-      "exam_context": "Fires when a metric stops arriving. A distractor for 'alert if a process hasn't run for 5 minutes', where a process health condition is the answer.",
-      "lesson": 12
-    },
-    {
-      "term": "Ops Agent",
-      "definition": "Google's current unified agent for collecting logs and metrics from Compute Engine VMs, replacing the separate logging (fluentd) and monitoring (collectd) agents.",
-      "exam_context": "The agent you install for VM log files and memory metrics. Older material names the separate Stackdriver logging and monitoring agents instead.",
-      "lesson": 12
-    },
-    {
-      "term": "PersistentVolumeClaim",
-      "definition": "A Pod's request for storage that binds to a PersistentVolume.",
-      "exam_context": "Edit its spec.resources.requests.storage to expand a volume; also used to mount NFS config for a legacy app.",
-      "lesson": 4
-    },
-    {
-      "term": "PodDisruptionBudget",
-      "definition": "A Kubernetes object that limits how many Pods of an app can be down during voluntary disruptions like node drains.",
-      "exam_context": "Keyed with a rolling update for safe rollouts, although it doesn't actually govern Deployment rollouts.",
-      "lesson": 3
-    },
-    {
-      "term": "preStop hook",
-      "definition": "A container lifecycle handler that runs just before the container is terminated.",
-      "exam_context": "Holds a graceful shutdown script, but doesn't replace handling SIGTERM in the application.",
-      "lesson": 3
-    },
-    {
-      "term": "Private worker pool",
-      "definition": "A Cloud Build pool of dedicated workers running in a Google-managed network peered to your VPC.",
-      "exam_context": "Paired with VPC Service Controls when build artifacts must be protected from exfiltration.",
+      "definition": "Key-value pairs set on a project, instance template or VM that the application reads from the Compute Engine metadata server.",
+      "exam_context": "Template metadata for per-MIG config, project metadata when each environment is its own project.",
       "lesson": 9
     },
     {
-      "term": "Process-health condition",
-      "definition": "A Cloud Monitoring alert condition that counts processes matching a name or command line, using the agent's process metrics.",
-      "exam_context": "Alert when a Unix process hasn't run for 5 minutes and the app can't be changed.",
-      "lesson": 12
+      "term": "Liveness probe",
+      "definition": "A container probe whose failure makes the kubelet restart the container.",
+      "exam_context": "Restart unresponsive containers; pair with a preStop hook for cleanup.",
+      "lesson": 6
     },
     {
-      "term": "Readiness probe",
-      "definition": "A container check that decides whether the Pod is added to Service endpoints and so receives traffic.",
-      "exam_context": "Use it on /healthz to control whether the load balancer routes to the Pod; liveness only restarts containers.",
-      "lesson": 3
+      "term": "maxSurge / maxUnavailable",
+      "definition": "RollingUpdate settings: extra Pods or VMs allowed above the target, and how many may be unavailable below it.",
+      "exam_context": "Surge 1 / unavailable 0 keeps old replicas until the new one is healthy; surge 0 / unavailable 1 avoids extra cost.",
+      "lesson": 7
     },
     {
-      "term": "Secret Manager",
-      "definition": "Google Cloud's managed service for storing, versioning and accessing secrets.",
-      "exam_context": "With Workload Identity, the recommended way to give GKE Pods secrets without exposing them through the Kubernetes API.",
+      "term": "Object finalized event",
+      "definition": "The Cloud Storage event fired when an object write completes, including a new version replacing an existing object.",
+      "exam_context": "Process a file when its upload completes.",
+      "lesson": 2
+    },
+    {
+      "term": "PersistentVolumeClaim",
+      "definition": "A Kubernetes request for storage that binds to a PersistentVolume and is mounted into Pods.",
+      "exam_context": "Mount NFS config into a Pod; edit its storage request to expand a volume.",
       "lesson": 5
     },
     {
-      "term": "Serverless VPC Access connector",
-      "definition": "A managed resource that lets Cloud Run, Cloud Functions and App Engine reach private IPs in a VPC.",
-      "exam_context": "Required for Cloud Run to reach Cloud SQL private IP or Memorystore, and it must be in the same region.",
+      "term": "PodDisruptionBudget",
+      "definition": "A policy that limits how many Pods can be down at once during voluntary evictions such as node drains.",
+      "exam_context": "minAvailable keeps replicas serving during upgrades; it doesn't pace Deployment rollouts.",
+      "lesson": 7
+    },
+    {
+      "term": "preStop hook",
+      "definition": "A container lifecycle hook that runs before the container is terminated.",
+      "exam_context": "Runs a cleanup script before a liveness-triggered restart.",
+      "lesson": 6
+    },
+    {
+      "term": "Pub/Sub push subscription",
+      "definition": "A subscription that delivers each message as an HTTPS POST to an endpoint, optionally with an OIDC token.",
+      "exam_context": "Reaches an internal-ingress Cloud Run service from the same project; the identity needs roles/run.invoker.",
+      "lesson": 2
+    },
+    {
+      "term": "Readiness probe",
+      "definition": "A container probe that decides whether the Pod is in its Service's endpoints and receives traffic.",
+      "exam_context": "Use /healthz to decide when the Pod can receive load-balanced requests.",
+      "lesson": 6
+    },
+    {
+      "term": "Secret Manager",
+      "definition": "Google Cloud's managed store for secrets with versioning, IAM and audit logging.",
+      "exam_context": "With Workload Identity Federation for GKE, the most secure way to give Pods credentials.",
+      "lesson": 5
+    },
+    {
+      "term": "Signed URL",
+      "definition": "A time-limited URL that grants permission to read or write one Cloud Storage object without Google credentials.",
+      "exam_context": "Clients upload large images directly to Cloud Storage.",
       "lesson": 10
     },
     {
       "term": "SIGTERM",
-      "definition": "The termination signal Kubernetes sends to a container before killing it.",
-      "exam_context": "Handling it in code is the fix for DB connections dropped during a Deployment update.",
-      "lesson": 3
-    },
-    {
-      "term": "Startup probe",
-      "definition": "A container check that suspends liveness and readiness probes until the app reports it has started.",
-      "exam_context": "The fix for slow-starting containers that fail their liveness probe, instead of a longer initial delay.",
-      "lesson": 3
-    },
-    {
-      "term": "StatefulSet",
-      "definition": "A Kubernetes workload giving each Pod a stable network identity, its own persistent volume and ordered scaling.",
-      "exam_context": "The answer when each replica needs a stable identity and its own persistent disk.",
-      "lesson": 2
-    },
-    {
-      "term": "Traffic mirroring",
-      "definition": "Copying live production traffic to a new version without returning its responses to users.",
-      "exam_context": "The answer for testing against the full production load before launch.",
+      "definition": "The signal Kubernetes sends a container before stopping it, followed by SIGKILL after the grace period.",
+      "exam_context": "Handle it to close database connections during rollouts.",
       "lesson": 6
     },
     {
-      "term": "Uptime check",
-      "definition": "A Cloud Monitoring probe that periodically requests a public endpoint and can trigger alerts.",
-      "exam_context": "The way to be alerted when users can't reach an app behind a load balancer; LB health checks don't notify.",
-      "lesson": 12
+      "term": "Startup probe",
+      "definition": "A container probe that holds off liveness and readiness checks until the application has started.",
+      "exam_context": "The fix when variable startup time makes the liveness probe fail.",
+      "lesson": 6
+    },
+    {
+      "term": "StatefulSet",
+      "definition": "A Kubernetes controller that gives each replica a stable network identity and its own PersistentVolumeClaim.",
+      "exam_context": "Replicas must keep their identity and disk when Pods are replaced.",
+      "lesson": 4
+    },
+    {
+      "term": "Topology spread constraints",
+      "definition": "Pod scheduling rules that spread replicas across zones or nodes.",
+      "exam_context": "With a multi-zone node pool, keeps a service up when one zone fails.",
+      "lesson": 8
     },
     {
       "term": "Vertical Pod Autoscaler",
-      "definition": "A Kubernetes controller that adjusts Pods' CPU and memory requests and limits.",
-      "exam_context": "A distractor for bursty or rapid scaling needs, where HPA is the answer.",
-      "lesson": 7
+      "definition": "A GKE feature that recommends or sets Pod CPU and memory requests.",
+      "exam_context": "Resizes Pods rather than adding them; Off mode only recommends.",
+      "lesson": 8
     },
     {
-      "term": "VPC Service Controls",
-      "definition": "Security perimeters around Google Cloud services that block data from moving to resources outside the perimeter.",
-      "exam_context": "With a Cloud Build private pool and Binary Authorization, meets 'only pipeline images' plus 'no data exfiltration'.",
-      "lesson": 9
+      "term": "Web Security Scanner",
+      "definition": "A Security Command Center service that crawls deployed web apps for XSS, vulnerable libraries and similar issues.",
+      "exam_context": "Scan an App Engine app for XSS and known-vulnerable libraries.",
+      "lesson": 3
     },
     {
-      "term": "Workload Identity",
-      "definition": "A GKE feature that lets a Kubernetes service account act as a Google service account without keys.",
-      "exam_context": "Paired with Secret Manager so Pods fetch secrets without exported JSON keys.",
+      "term": "Workload Identity Federation for GKE",
+      "definition": "Lets a Kubernetes ServiceAccount act as an IAM service account, with short-lived credentials and no keys.",
+      "exam_context": "Pods read Secret Manager secrets without exported JSON keys.",
       "lesson": 5
     }
   ]

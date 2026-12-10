@@ -1,287 +1,374 @@
 # Domain 2 Study Guide — Building and Testing Applications
 
-> Condensed from the 57-question bank in [`02-building-and-testing.md`](02-building-and-testing.md). Citations look like (Exam N · QM). Several questions repeat across exams with different wording, so look for the paired citations. A few items still depend on retired products (Cloud Debugger, Cloud Source Repositories); see the questionable-answers section before trusting those.
+> Condensed from the 65-question bank in [`02-building-and-testing.md`](02-building-and-testing.md). Citations look like (Exam N · QM). Many scenarios repeat across exams with new wording, so look for the paired citations. Logging, tracing and profiling now live in domain 4. A handful of questions filed under this domain test auth, data or event design; lesson 11 collects them.
 
 ---
 
-## 1. Developer environments and source control
+## 1. Developer environments and tools
 
 ### Key facts
 
-- **Cloud Shell** runs in a browser and comes with a built-in code editor, Git and integrated access to your project's resources. Source code never lands on the machine you are sitting at (Exam 1 · Q45). It also has `gcloud` preinstalled and already authenticated, needs no local install, and interactive sessions cost nothing (Exam 5 · Q6).
-- **Cloud Code** is the IDE extension for VS Code and IntelliJ. It adds Kubernetes-aware completion and snippets, debugging against the cluster, deploy workflows and cluster resource management (Exam 3 · Q18).
-- **Cloud Workstations** are managed development environments that can reach resources inside a VPC. They are built from base images that you can extend with custom images (Exam 4 · Q38).
-- A **kubeconfig** file holds clusters, users and contexts. `kubectl config` switches between contexts, so one file can cover several GKE clusters (Exam 3 · Q37).
-- **Trunk-based development** means small, frequent commits to the main branch. This keeps merge conflicts small when releases are frequent (Exam 4 · Q28). Google's DORA research recommends short-lived branches merged into main **at least daily**, and finds that change advisory board approval slows delivery without improving stability (Exam 4 · Q47).
+- **Cloud Shell** is a browser terminal on a Google-managed VM. It has `gcloud`, `kubectl`, Git and other tools preinstalled and already authenticated, and it costs nothing. The **Cloud Shell Editor** adds a code editor. A repo you clone there lives on the remote VM, not on the computer you are sitting at (Exam 2 · Q16), (Exam 5 · Q31).
+- **Cloud Code** is the Google Cloud extension for **VS Code** and the **JetBrains IDEs** (IntelliJ and others). It helps you build, run, debug and deploy apps for GKE and Cloud Run, and it can run a service in a local Cloud Run emulator (Exam 2 · Q56), (Exam 4 · Q17).
+- **Cloud Workstations** are managed development environments that run in your project and VPC. Admins define **workstation configurations** centrally. Images come from Google's **preconfigured base images**, which you can extend with custom tools. Google updates the base images weekly, so rebuild your custom images to pick up patches. Private clusters reach resources behind VPC Service Controls or Private Service Connect (Exam 5 · Q16).
+- **Gemini Cloud Assist** is the AI assistant in the Google Cloud console. It answers product questions, compares options, keeps conversation context for follow-ups, and helps design, operate and troubleshoot resources (Exam 6 · Q49).
+- **Google Cloud CLI (`gcloud`)**: `gcloud compute scp --recurse` copies a local directory tree to a VM. `gsutil` (and its replacement `gcloud storage`) works with Cloud Storage, not VM disks (Exam 1 · Q6).
+- **GKE access from a workstation:** install the gcloud CLI, sign in with your own identity, and run **`gcloud container clusters get-credentials`** for each cluster. It writes a context to your local kubeconfig and makes it current. Switch later with `kubectl config use-context` (Exam 4 · Q55), (Exam 6 · Q42).
 
 ### Which developer environment?
 
 | Requirement in the stem | Pick | Why not the others |
 |---|---|---|
-| Emergency fix from a public or non-corporate computer, no local code allowed | **Cloud Shell + its editor**, then open a pull request (Exam 1 · Q45) | A public PC with Git or a VM stores code locally. A mounted Cloud Storage bucket is not a Git workflow. |
-| Urgent production workaround script from a personal computer, quickly and cheaply | **Cloud Shell**: clone the repo and run the script there (Exam 5 · Q6) | Cloud Workstations means launching and paying for a VM. Installing VS Code + Cloud Code or the gcloud CLI locally takes setup time. |
-| Rich IDE support for GKE in VS Code or IntelliJ | **Cloud Code** (Exam 3 · Q18) | The Cloud Shell editor is for quick edits. Notebooks are for data and ML work. |
-| Consistent security controls, access inside VPC-SC or PSC networks, custom tools allowed | **Cloud Workstations with preconfigured base images + custom images rebuilt weekly** (Exam 4 · Q38) | Letting developers build their own images breaks consistency. Cloud Code + VPN or IAP is more complex and less isolated. |
+| Urgent fix from a non-corporate computer; no source code stored locally | **Cloud Shell Editor**, then the team's pull request flow (Exam 2 · Q16) | Git on the public PC, or a VM running on it, stores code locally. A mounted bucket is not a Git workflow. |
+| Run a workaround script from the repo quickly, with minimal extra cost, from a personal computer | **Cloud Shell**: clone and run (Exam 5 · Q31) | Installing VS Code + Cloud Code or the gcloud CLI takes setup time. Cloud Workstations needs a configuration and a paid VM. |
+| Build, test and debug GKE apps from VS Code and IntelliJ | **Cloud Code** (Exam 2 · Q56) | Cloud Shell Editor and the terminal are browser tools. Workbench is for data science and ML. |
+| Consistent, secure dev environments that reach private VPC resources and allow custom tools | **Private Cloud Workstations + central configurations + custom images on Google base images, rebuilt weekly** (Exam 5 · Q16) | Developer-built images break consistency. Cloud Code + VPN or IAP leaves each laptop different. |
+| Quick comparison of two products, with follow-up questions, inside the console | **Gemini Cloud Assist** (Exam 6 · Q49) | Docs and the Architecture Center are not conversational. Public forums are slow and not authoritative. |
 
 ### Decision rules
 
-- No local source code allowed, or a quick one-off fix from a machine with no tools installed: use **Cloud Shell** (Exam 1 · Q45), (Exam 5 · Q6).
-- IDE named (VS Code, IntelliJ) and GKE or Cloud Run work: use **Cloud Code** (Exam 3 · Q18).
-- Security baseline plus custom tooling: use **centrally managed images that get rebuilt on a schedule**, not images developers create freely (Exam 4 · Q38).
-- Multiple clusters: the bank's key is **one shared config file defining clusters, users and contexts + `kubectl config`** (Exam 3 · Q37). This key is debatable; see the questionable-answers section.
-- Rapid releases with few merge conflicts, or "Google-recommended SCM process": use **trunk-based development**, with each developer merging into main daily (Exam 4 · Q28), (Exam 4 · Q47).
-
-### Coding fundamentals that show up
-
-- Aggregating a value per key (for example, summing transaction amounts per account number) calls for a **hash table**. It gives near-constant-time lookups. A linked list is O(n), and a 2-D array or a delimited string is a poor fit (Exam 2 · Q3).
+- "No code on the local machine" or "laptop unavailable, fix it now": **Cloud Shell** (Exam 2 · Q16), (Exam 5 · Q31).
+- Named desktop IDE (VS Code, IntelliJ) plus GKE or Cloud Run: **Cloud Code** (Exam 2 · Q56).
+- Security baseline, private networks and custom tooling for many developers: **Cloud Workstations with centrally managed images** (Exam 5 · Q16).
+- Several GKE clusters, developers on their own workstations with their own identities: **`gcloud container clusters get-credentials` locally**, one context per cluster (Exam 4 · Q55), (Exam 6 · Q42).
+- Copy files to a VM: **`gcloud compute scp`**, with `--recurse` for directories (Exam 1 · Q6).
 
 ### Traps
 
-- "Open three terminals, one per cluster" is never the best practice (Exam 3 · Q37).
-- Cloud Storage bucket mounted as a drive "linked to Git" is a distractor (Exam 1 · Q45).
-- Cloud Workstations is for long-lived managed dev environments. For a one-off urgent fix it is slower and costlier than Cloud Shell (Exam 5 · Q6).
-- Feature branches merged only after **change advisory board** approval, or code merged only before each release, are distractors. Daily merges to main win (Exam 4 · Q47).
+- A shared or emailed kubeconfig file listing all clusters and users is not the recommended practice. Each developer generates their own entries with `get-credentials` (Exam 4 · Q55), (Exam 6 · Q42).
+- Cloud Shell is wrong when the stem says developers must keep their **local** tools and terminal (Exam 4 · Q55), (Exam 6 · Q42).
+- "Three terminals, one per cluster" is never the answer (Exam 6 · Q42).
+- `gcloud compute mv` doesn't exist, and `gsutil cp` can't write to a VM path (Exam 1 · Q6).
+- Cloud Workstations is overkill for a one-off urgent fix (Exam 5 · Q31).
 
 ---
 
-## 2. Local development and emulators
+## 2. AI coding assistants, MCP servers and AI-written tests
+
+No question in the bank tests this yet, but the exam guide lists it (2.1 and 2.3). Know what each tool is.
 
 ### Key facts
 
-- The **Pub/Sub emulator** is installed and started with gcloud, using a project ID. You point the app at it by exporting **`PUBSUB_EMULATOR_HOST`** (Exam 4 · Q21). **`$(gcloud beta emulators pubsub env-init)`** sets that same variable for you automatically (Exam 5 · Q2).
-- The **Cloud SQL Auth Proxy** can run on a developer workstation. It authenticates with IAM, encrypts the connection to Cloud SQL, and the app connects to **localhost** (Exam 5 · Q7).
-- Emulators avoid cloud costs and give an isolated, predictable environment. Google provides emulators for services such as **Bigtable** and **Pub/Sub** (Exam 4 · Q8), (Exam 2 · Q54).
-- The **Functions Framework** runs a Cloud Function on your local machine so you can call it with curl (Exam 3 · Q38).
-- **Minikube** gives you a lightweight single-node Kubernetes cluster. **Skaffold** builds, pushes and deploys to it, and rebuilds or redeploys automatically when code changes (Exam 3 · Q60).
-- The **Spanner emulator** is good for functional tests but **does not reproduce real performance characteristics** (Exam 4 · Q52).
+- **Gemini Code Assist** is Google's AI coding assistant. It runs as an extension in VS Code, JetBrains IDEs, Cloud Workstations and the Cloud Shell Editor. It offers code completion, code generation from comments, chat about the open files, and **smart actions** such as explaining code and **generating unit tests**. Its **agent mode** can plan and carry out multi-step changes. The Enterprise edition can be customized with your private repositories.
+- **Gemini CLI** is an open-source AI agent for the terminal. It can read your code, run commands and call tools.
+- **Model Context Protocol (MCP)** is an open standard for connecting AI assistants to external tools and data. An **MCP server** exposes tools (for example "list Cloud Run services" or "query BigQuery") that an MCP client calls. Gemini Code Assist agent mode and Gemini CLI are MCP clients: you list servers in their settings file. Google provides MCP servers for Google Cloud services, plus open-source ones such as MCP Toolbox for Databases.
+- **Gemini Cloud Assist** works in the console, not in the IDE. It helps with design, operations, troubleshooting and cost (Exam 6 · Q49).
+
+### Writing unit tests with an AI assistant
+
+- Select a function and ask the assistant to generate tests. Tell it the test framework (pytest, JUnit, Jest) and the cases you need: normal input, edge cases, errors.
+- **Review every generated test.** Check that assertions test real behavior, that external services are mocked or emulated, and that the tests fail when the code is broken.
+- Commit the tests and run them in Cloud Build like any other tests (lesson 9).
 
 ### Decision rules
 
-- Fast and cheap testing of an MVP built on Cloud Run, Bigtable and Pub/Sub: **emulators locally, then deploy** (Exam 4 · Q8).
-- Quick Pub/Sub integration check on every build: **Pub/Sub emulator started with gcloud**, with the app pointed at it through `env-init` or `PUBSUB_EMULATOR_HOST` (Exam 5 · Q2), (Exam 4 · Q21).
-- Local tests of an App Engine app against Cloud SQL with encrypted, IAM-authenticated traffic: **run the Cloud SQL Auth Proxy locally and connect to localhost** (Exam 5 · Q7).
-- Unit tests that assert Pub/Sub message ordering cheaply and reliably: use the **Pub/Sub emulator**, not mocks, not one topic per tester, and not subscription filters (Exam 2 · Q54).
-- Integration test of a subscriber that handles credit card data: run the **emulator + a publishing service that sends a predefined set of test messages**. Don't use random content, and never replay production messages because they contain sensitive data (Exam 2 · Q58).
-- Diagnosing production errors in a Cloud Run service that moves Pub/Sub messages from topic A to topic B with mock messages: run the **Pub/Sub and Cloud Run emulators locally**, set the log level to DEBUG or INFO, and publish mock messages to topic A. Don't point production at local topics (Exam 2 · Q26).
-- Developing a Cloud Function triggered by Cloud Storage: use the **Functions Framework locally**. Don't rewrite it as an HTTP function, and don't edit a copy in production (Exam 3 · Q38).
-- Local container build and run that matches the production GKE deployment, with low resource use: use **Minikube + Skaffold** (Exam 3 · Q60).
+- AI help inside the IDE (completion, chat, unit tests): **Gemini Code Assist**.
+- AI help in the console about your project and products: **Gemini Cloud Assist** (Exam 6 · Q49).
+- Let an AI assistant act on Google Cloud resources or private data: connect it to an **MCP server**, and grant that server only the IAM permissions it needs.
 
 ### Traps
 
-- `gcloud config set api_endpoint_overrides/pubsub https://pubsubemulator...` is a fake endpoint. The emulator is local and is reached through `PUBSUB_EMULATOR_HOST` (Exam 4 · Q21).
-- Cloud Code + calling `pubsub.googleapis.com` still hits the real service, and so does just enabling the Pub/Sub API (Exam 4 · Q21), (Exam 5 · Q2).
-- Cloud SQL from a laptop: a local PostgreSQL install skips IAM and doesn't test Cloud SQL. Connecting to the private IP needs VPN or peering and has no IAM auth. Encrypting rows is not the same as encrypting the connection. A Compute Engine VM running HAProxy + the proxy is needless complexity (Exam 5 · Q7).
-- Docker Compose doesn't emulate Kubernetes. Terraform + kubeadm provisions infrastructure. kaniko + Tekton is in-cluster CI that is too heavy for a laptop (Exam 3 · Q60).
-- An emulator is the wrong answer for **performance** tests (Exam 4 · Q52).
+- Generated tests are a starting point, not proof of correctness. Unreviewed tests can assert the current, buggy behavior.
+- Don't paste secrets or credentials into prompts or MCP configuration files. Use Secret Manager and service account identities.
 
 ---
 
-## 3. Building container images
+## 3. Source control and branching
 
 ### Key facts
 
-- **Cloud Native Buildpacks** detect the language and framework and build an image without a Dockerfile. `pack build` can push straight to Artifact Registry (Exam 1 · Q59).
-- **`gcloud run deploy --source`** runs Cloud Build behind the scenes with Buildpacks and stores the image in a registry (Exam 1 · Q59).
-- **Jib** builds Docker or OCI images for Java from Maven or Gradle, with no Dockerfile and no Docker daemon (Exam 3 · Q51).
-- **Build and push with Cloud Build:** write a `cloudbuild.yaml` with a `docker build -t <registry path>` step and a `docker push` step, then run **`gcloud builds submit`** in the source directory (Exam 5 · Q37).
-- **Custom builder:** if Cloud Build lacks a tool, package the tool in your own builder image and reference it in a build step (Exam 2 · Q20).
+- **Trunk-based development** (DORA): developers work in **small batches** on **short-lived branches** and merge into `main` **at least daily**, after automated checks pass. It surfaces integration problems early and supports frequent releases (Exam 4 · Q53), (Exam 6 · Q24).
+- **Secure Source Manager** is Google Cloud's managed Git service. Access to its repositories is controlled with **Google Cloud IAM** (Exam 5 · Q2).
+- **Cloud Source Repositories** is closed to new customers. Existing repositories still work and still connect to Cloud Build, which is why many stems say "an existing Cloud Source Repositories repository". New work uses Secure Source Manager, GitHub, GitLab or Bitbucket.
+
+### Decision rules
+
+- Frequent, reliable delivery or fewer merge conflicts: **trunk-based development, daily merges to `main`** (Exam 4 · Q53), (Exam 6 · Q24), (Exam 5 · Q2).
+- Security team must control repository read/write with IAM: make **Secure Source Manager the primary repository** (Exam 5 · Q2).
+
+### Traps
+
+- Long-lived feature branches, change advisory board approvals, or merging "just before each release" are all distractors (Exam 4 · Q53), (Exam 6 · Q24).
+- A GitHub primary mirrored to Secure Source Manager fails the IAM requirement: IAM must govern the repo where developers actually write (Exam 5 · Q2).
+
+---
+
+## 4. Emulating Google Cloud services locally
+
+### Key facts
+
+- The gcloud CLI installs and starts local emulators for **Pub/Sub, Bigtable, Spanner, Firestore and Datastore**, for example `gcloud beta emulators pubsub start --project=test-project`. Emulators are free, fast and isolated.
+- Client libraries switch to an emulator when an environment variable is set: **`PUBSUB_EMULATOR_HOST`**, `BIGTABLE_EMULATOR_HOST`, `SPANNER_EMULATOR_HOST`, `FIRESTORE_EMULATOR_HOST`, `DATASTORE_EMULATOR_HOST`. `$(gcloud beta emulators pubsub env-init)` prints and applies the export line. Running `env-init` by itself only prints it (Exam 4 · Q58), (Exam 5 · Q6).
+- The **Pub/Sub emulator supports message ordering**. Enable ordering on the subscription and publish with one ordering key (Exam 3 · Q58), (Exam 6 · Q69).
+- The **Functions Framework** runs a Cloud Run function (formerly Cloud Functions) locally. You can `curl` mock CloudEvents, such as Cloud Storage events, at it (Exam 4 · Q26).
+- **Cloud Code** can run a Cloud Run service in a **local Cloud Run emulator** (Exam 4 · Q17).
+- **Minikube** is a single-node local Kubernetes cluster. **Skaffold** (`skaffold dev`) watches files, then rebuilds, tests and redeploys automatically. Skaffold is also what Cloud Deploy uses to render and deploy (Exam 4 · Q43).
+- Emulators test **functionality**, not performance. The Spanner emulator has no real performance characteristics (Exam 5 · Q5), (Exam 6 · Q59).
+
+### Decision rules
+
+- Test Pub/Sub publishing from a workstation without touching the real service: **start the emulator with a valid test project ID, export `PUBSUB_EMULATOR_HOST`** (Exam 4 · Q58), (Exam 5 · Q6).
+- Verify that a subscriber applies updates in order, cheaply and repeatably: **publisher + subscriber against the emulator, ordering enabled, one ordering key** (Exam 3 · Q58), (Exam 6 · Q69).
+- Integration test of a subscriber that handles card data: **emulator + a publisher that sends a predefined set of synthetic messages** (Exam 2 · Q15).
+- Microservices on Cloud Run with Bigtable and Pub/Sub, fast and cheap iteration: **run the containers locally against the emulators, deploy after local tests pass** (Exam 5 · Q15).
+- Investigate production errors with mock messages: **Pub/Sub emulator + the app in Cloud Code's Cloud Run emulator, log level DEBUG or INFO**, publish to local topic A (Exam 4 · Q17).
+- Shorten the edit-test loop of a function triggered by Cloud Storage: **Functions Framework locally + curl mock events** (Exam 4 · Q26).
+- Local loop that mirrors a GKE deployment with low resource use: **Minikube + Skaffold** (Exam 4 · Q43).
+
+### Traps
+
+- `api_endpoint_overrides/pubsub` pointing at a "pubsubemulator" URL is fake. Enabling the API, or using Cloud Code, and pointing at `pubsub.googleapis.com` hits the real service (Exam 5 · Q6), (Exam 4 · Q58).
+- Mocking the Pub/Sub client never exercises the broker, so it can't prove ordering. Per-tester topics cost money and setup. Subscription filters don't test ordering (Exam 3 · Q58), (Exam 6 · Q69).
+- Never replay captured production messages into tests, especially card data. Random payloads can't be checked against expected results (Exam 2 · Q15).
+- Pointing the **production** app at local topics, or publishing mock messages to production topic A, mixes test traffic into production (Exam 4 · Q17).
+- Rewriting an event function as an HTTP function, or editing a copy in production, changes what you test (Exam 4 · Q26).
+- Docker Compose doesn't run Kubernetes manifests. Terraform + kubeadm provisions clusters. kaniko + Tekton is in-cluster CI, too heavy for a laptop (Exam 4 · Q43).
+- Deploying every iteration and testing in the cloud is slower and costs more than local emulators (Exam 5 · Q15).
+
+---
+
+## 5. Building and storing images with Cloud Build and Artifact Registry
+
+### Key facts
+
+- **Cloud Build** runs each build step in a container. A `cloudbuild.yaml` lists the steps. **`gcloud builds submit`** uploads the source directory and runs the config (Exam 2 · Q27).
+- **Artifact Registry** stores container images and language packages. Docker image paths look like `LOCATION-docker.pkg.dev/PROJECT/REPO/IMAGE:TAG`. It replaces Container Registry (`gcr.io`). The `gcr.io/cloud-builders/...` names are Cloud Build's builder images, which still work.
+- **Buildpacks** build an image from source with no Dockerfile. Use `pack build` with Google Cloud buildpacks, or a Cloud Build job that uses buildpacks, and give the destination image URI. `gcloud run deploy --source` also uses buildpacks, but by default it pushes to the `cloud-run-source-deploy` repository (Exam 4 · Q15).
+- **Custom builder:** if a step needs a tool that no builder image has, build your own builder image with the tool and use it in the step (Exam 1 · Q14).
+- All steps share the **`/workspace`** volume, which holds the checked-out source. Files written there are visible to later steps in the same build (Exam 3 · Q9), (Exam 3 · Q29).
+- **Step order:** steps run in order by default. `waitFor: ['-']` starts a step at the beginning of the build. A step without `waitFor` waits for all earlier steps (Exam 2 · Q32).
+- **Cross-project publishing:** builds and repositories can live in different projects. Grant the **build's service account** write access (Artifact Registry Writer) on the central repository (Exam 1 · Q37).
+- **Image references:** a **digest** (`IMAGE@sha256:...`) always means the same image. Tags are pointers that can move, including `latest` and semantic versions (Exam 2 · Q1). A **unique version tag per release** that is never reused also makes rollbacks reliable. Artifact Registry can enforce **immutable tags** (Exam 6 · Q9).
+- Cloud Build can also build **non-container artifacts**, such as a versioned custom Compute Engine image that you promote unchanged through environments (Exam 3 · Q15).
+
+### Decision rules
+
+- Build from a Dockerfile and push to Artifact Registry: **docker build + docker push steps in `cloudbuild.yaml`, then `gcloud builds submit`** (Exam 2 · Q27).
+- No Dockerfile, image must go to a specific central repository: **`pack build`** or **a Cloud Build buildpacks job**, both with the destination set (Exam 4 · Q15).
+- Missing build tool: **custom builder image** (Exam 1 · Q14).
+- Pass a file between steps, or edit source for later steps only: **write it under `/workspace`** (Exam 3 · Q9), (Exam 3 · Q29).
+- Copy assets between buckets as part of a release: **a `gcloud storage cp --recursive` step before the promotion step** (Exam 2 · Q32).
+- One central registry for many teams' builds: **Artifact Registry repo in an ops project + IAM grant to each team's build service account** (Exam 1 · Q37).
+- Every environment must deploy the exact built image: **the digest** (Exam 2 · Q1). Reliable rollback with least overhead: **unique version tag per release in the existing repo** (Exam 6 · Q9).
+- VM-only policy, same OS and runtime in every environment: **Cloud Build bakes a versioned custom Compute Engine image per release, promoted unchanged** (Exam 3 · Q15).
+
+### Traps
+
+- `gcloud run deploy --image` deploys an image that already exists. `gcloud artifacts docker tags add` only retags. A config that runs `app deploy` targets App Engine (Exam 2 · Q27).
+- Uploading source to Artifact Registry builds nothing. `--platform=kubernetes` doesn't build. `--source` with the destination unset goes to the default repo, not the central one (Exam 4 · Q15).
+- Downloading a tool from the internet during the build hurts reproducibility and security. Committing binaries bloats the repo (Exam 1 · Q14).
+- Cloud Storage, instance metadata or an HTTP server for passing files between steps is extra moving parts (Exam 3 · Q9).
+- If the corrected files are needed only by later steps, don't commit them back to the repo (Exam 3 · Q29).
+- `gcloud cp -A` is not a valid command. Startup scripts in `app.yaml` mix data movement into the app (Exam 2 · Q32).
+- Service account keys or registry passwords committed to the repo are always wrong. Per-team registries break "single registry" (Exam 1 · Q37).
+- `latest` and semantic-version tags can be reassigned. A repository per version is overhead. Rebuilding per environment produces different images (Exam 2 · Q1), (Exam 6 · Q9).
+- Web Deploy onto the latest patched base image lets environments drift. GKE or Cloud Run break the "run directly on VMs" policy (Exam 3 · Q15).
+
+---
+
+## 6. Making builds faster
+
+### Key facts
+
+- **More vCPUs:** run Cloud Build on a larger machine type. This helps CPU-bound steps that can use multiple cores (Exam 3 · Q10), (Exam 6 · Q83).
+- **Layer cache:** pull a previously built image and pass it to **`docker build --cache-from`**. Docker reuses layers whose inputs haven't changed (Exam 4 · Q44), (Exam 6 · Q30).
+- Docker checks the cache in instruction order. Copy `requirements.txt` and install dependencies **before** `COPY . /app`, or every source change invalidates the dependency layer (Exam 6 · Q83).
+- Remove redundant steps: a separate `pip install` step is wasted work when the Dockerfile already installs the packages (Exam 6 · Q68).
+- Keep the **push** step: Cloud Run deploys from a registry, so the image must be in Artifact Registry before `gcloud run deploy` (Exam 4 · Q44), (Exam 6 · Q68).
 
 ### Build speed
 
-| Option | Faster build? |
+| Option | Faster? |
 |---|---|
-| Higher-CPU machine type for Cloud Build | **Yes** (Exam 1 · Q7), (Exam 3 · Q50) |
-| `--cache-from` a previous image in the build config | **Yes**, layers are reused (Exam 1 · Q7), (Exam 3 · Q50), (Exam 5 · Q56) |
-| Remove the `docker push` step before `gcloud run deploy` | No, it breaks the deploy because Cloud Run pulls from a registry (Exam 5 · Q56) |
-| Store images in a Cloud Storage bucket, or run your own registry in a VPC with private worker pools | No, Cloud Storage isn't a registry and a private registry adds work (Exam 5 · Q56) |
-| Switch `python:3.7-alpine` to `ubuntu:latest` + apt-installed Python | No, the image becomes much larger |
-| Self-hosted registry on a Compute Engine VM | No, and it adds maintenance |
-| Put source on Cloud Storage and fetch it with gsutil | No, it doesn't reduce build time |
+| Higher-vCPU machine type | **Yes**, for CPU-bound steps (Exam 3 · Q10), (Exam 6 · Q83) |
+| `--cache-from` a previous image | **Yes** (Exam 3 · Q10), (Exam 4 · Q44), (Exam 6 · Q30), (Exam 6 · Q83) |
+| Drop a redundant `pip install` step | **Yes** (Exam 6 · Q68) |
+| Remove the `docker push` step | No, the deploy step then can't pull the image (Exam 4 · Q44), (Exam 6 · Q68) |
+| Store images in Cloud Storage, or cache with Cloud CDN | No, Cloud Run deploys from a registry and the build gains no layer reuse (Exam 4 · Q44), (Exam 6 · Q30) |
+| Private pool + self-run registry in a VPC | No, more infrastructure and no cache (Exam 4 · Q44), (Exam 6 · Q30) |
+| `ubuntu:latest` + apt-installed Python instead of `python:3.7-alpine` | No, a larger image and an extra install (Exam 3 · Q10) |
+| Fetch source from Cloud Storage during the build | No (Exam 3 · Q10), (Exam 6 · Q83) |
+| `docker build --squash` | No, it merges layers and doesn't reuse them (Exam 6 · Q30) |
 
 ### Decision rules
 
-- Cloud Run, no Dockerfile, central registry required: use **`pack build`** or **`gcloud run deploy --source`** (Exam 1 · Q59).
-- Containerize a standalone Java app instead of lifting and shifting the VM: use **Jib → Artifact Registry → GKE** (Exam 3 · Q51).
-- Missing build tool: use a **custom cloud builder image** (Exam 2 · Q20).
-- Build an image for a Compute Engine → GKE migration with Cloud Build: **`cloudbuild.yaml` with docker build + push steps, run with `gcloud builds submit`** (Exam 5 · Q37).
-- Shorten a Cloud Build → Cloud Run pipeline: add **`--cache-from`** to the docker build step. Keep the push step (Exam 5 · Q56).
+- "Builds take too long", choose two: **more vCPUs + `--cache-from`** (Exam 3 · Q10), (Exam 6 · Q83).
+- Layers rebuilt although inputs didn't change: **`--cache-from` the previous image** (Exam 6 · Q30).
+- "Eliminate unnecessary work" in a Cloud Run pipeline: **drop redundant steps, add `--cache-from`, keep the push** (Exam 4 · Q44), (Exam 6 · Q68).
 
 ### Traps
 
-- "Upload source code to Artifact Registry" doesn't build anything. "A Cloud Build job to push" assumes an image already exists. `--platform=kubernetes` has nothing to do with building (Exam 1 · Q59).
-- Downloading the binary during the build hurts security and reproducibility. Committing it to the repo bloats the repo. A feature request gives you no control (Exam 2 · Q20).
-- `gcloud run deploy --image` deploys an existing image, `gcloud container images add-tag` only retags, and a `cloudbuild.yaml` that runs `app deploy` targets App Engine. None of them builds and pushes an image (Exam 5 · Q37).
-- Migrate to Containers (formerly Migrate for Anthos) and Migrate to Virtual Machines (formerly Migrate for Compute Engine) are VM migration tools. A raw disk import is lift-and-shift (Exam 3 · Q51).
+- A private pool is about network access and isolation, not speed (Exam 4 · Q44), (Exam 6 · Q30).
+- `--cache-from` needs the cache image to be available locally: pull it first (Exam 6 · Q68).
 
 ---
 
-## 4. Cloud Build CI pipelines
+## 7. Cloud Build triggers and CI pipelines
 
 ### Key facts
 
-- Cloud Build is a **managed** CI service with **triggers** on source commits. It needs far less operational work than Jenkins or a CI server on a VM (Exam 3 · Q48).
-- Every step shares the **`/workspace`** directory, which holds the checked-out source (Exam 1 · Q1). Writing a file there is the recommended way to pass data from one step to the next (Exam 5 · Q23).
-- Each step in the build config shows up **separately in the build history**, so you can see exactly which stage failed (Exam 3 · Q8).
-- The Cloud Build **service account** can be given permissions in other projects (Exam 1 · Q40), (Exam 1 · Q3).
+- A **trigger** starts a build from a source event. Trigger types: **push to a branch**, **push of a tag**, **pull request**, **Pub/Sub message**, **webhook** and **manual**.
+- Cloud Build is **managed**: no CI servers to run, unlike Jenkins or a CI tool on a VM (Exam 2 · Q4), (Exam 4 · Q40).
+- Branch-push triggers fit "deploy every push to dev" (Exam 4 · Q34). Tag-push triggers fit "release only selected commits": push a tag such as `v1.2.0` on the commit you choose (Exam 1 · Q48).
+- Cloud Run's built-in "continuous deployment" setup connects GitHub, GitLab or Bitbucket, not Cloud Source Repositories. For CSR, create the Cloud Build trigger yourself (Exam 4 · Q40).
+- CI (build and test) belongs in Cloud Build. Spinnaker and Cloud Deploy are CD tools (Exam 2 · Q53).
 
 ### Decision rules
 
-- Build and test on every commit with the least overhead: use a **Cloud Build trigger per commit** (Exam 3 · Q48).
-- Unit tests that gate a Cloud Function deploy: run **tests in Cloud Build and deploy automatically from the same build when they pass**, using a dedicated service account. Don't add manual approval, test after deploy, or deploy by hand (Exam 1 · Q3).
-- Unit and integration tests whose failures must be easy to identify: use **distinct build steps**. Don't put RUN commands in the Dockerfile, a single combined step, or a separate pipeline (Exam 3 · Q8).
-- A file produced in one build step must be read by later steps: **write it to `/workspace`**. Don't use Cloud Storage, Compute Engine metadata or an external web server (Exam 5 · Q23).
-- A custom step that adds copyright headers on every commit: a **container that edits files in `/workspace` and commits the changes back** to the repo (Exam 1 · Q1).
-- Ops wants one central, secure image registry: use a **registry in a dedicated ops project + IAM for each team's Cloud Build service account**. Never store keys or passwords in the repo (Exam 1 · Q40).
-- A test resource must be cleaned up even if the test fails: the **test step writes results to a file and exits 0, the cleanup step runs, and a final step checks the file and fails the build** (Exam 4 · Q6).
-- Per-commit performance tests against Spanner that can run concurrently: **create a new Spanner instance per build, load data, run the tests, delete the instance** (Exam 4 · Q52).
-- Catch bugs before production with automated feedback: the key is **Cloud Build triggered by Git tags**, not Spinnaker. Spinnaker is for CD (Exam 2 · Q51). In practice, building on every commit or push gives faster feedback; see the questionable-answers section.
+- Build and test on every push with minimal ops: **Cloud Build trigger + `cloudbuild.yaml`** (Exam 2 · Q4).
+- Build + deploy config already exists, deploy new code efficiently: **trigger on push to the development branch** (Exam 4 · Q34).
+- Fully managed build and deploy to Cloud Run on each push to the release branch: **Cloud Build repository trigger that builds and deploys** (Exam 4 · Q40).
+- Keep building every commit but release only selected ones: **add a tag-pattern trigger** (Exam 1 · Q48).
+- Pre-production validation with automated feedback for GKE services: **Cloud Build triggered by Git events**. The bank keys a tag trigger (Exam 2 · Q53); see ⚠️.
 
 ### Traps
 
-- Environment variables don't carry over between Cloud Build steps, so "set `result` in an env var and check it later" fails (Exam 4 · Q6).
-- Deleting the function before the test, or adding `waitFor`, doesn't fix cleanup after a failure (Exam 4 · Q6).
-- Copying files to or from Cloud Storage for a source-editing step adds overhead and sync problems (Exam 1 · Q1), (Exam 5 · Q23).
-- Instance metadata is for small configuration values, and a curl POST/GET to a separate web server is pointless complexity (Exam 5 · Q23).
-- A new project per build is slow and hits quota and org-permission problems. One shared Spanner instance causes race conditions. The emulator doesn't measure performance (Exam 4 · Q52).
-- Pub/Sub → App Engine "build service" chains are extra moving parts (Exam 3 · Q48).
+- Webhook and Pub/Sub triggers add plumbing when a native repository trigger exists. A daily cron job is not "on push" (Exam 4 · Q34).
+- A second repository for releases splits history. Branch-name conventions don't select one commit on `master`. Manual builds aren't automated (Exam 1 · Q48).
+- Pub/Sub → App Engine "build service" chains are home-made CI (Exam 2 · Q4).
+- Forks are not trigger events (Exam 2 · Q53).
 
 ---
 
-## 5. Vulnerability and security scanning
+## 8. Supply-chain security: scanning, provenance and Binary Authorization
 
 ### Key facts
 
-- **Artifact Registry + the Container Scanning API (Artifact Analysis, formerly Container Analysis)** scans images automatically when they are pushed for OS-package CVEs. It is managed and doesn't slow developers down (Exam 1 · Q6), (Exam 1 · Q49), (Exam 2 · Q11).
-- Managed CVE scanning of images built from many open-source base OSes: **turn on vulnerability scanning in Artifact Registry** (Exam 2 · Q6).
-- **Web Security Scanner** (older name: Cloud Security Scanner) scans running web apps on App Engine, GKE or Compute Engine for XSS and outdated or vulnerable libraries (Exam 1 · Q20), (Exam 1 · Q58).
+- **Artifact Analysis** (formerly Container Analysis) scans images **automatically when they are pushed** to Artifact Registry for known vulnerabilities in OS and language packages, whatever base image was used (Exam 3 · Q3).
+- **Artifact Registry Pub/Sub notifications:** Artifact Registry publishes a message to the `gcr` topic for every push, whether it came from a pipeline or a developer's laptop. A **Cloud Build Pub/Sub trigger** can start a pipeline from it (Exam 5 · Q60).
+- **Build provenance:** Cloud Build generates **SLSA Build Level 3** provenance for images it pushes through the config's `images` field. It records the builder, the source and the image digest. Set `requestedVerifyOption: VERIFIED` to fail the build if provenance can't be generated (Exam 6 · Q16).
+- **Binary Authorization** enforces a deploy-time policy on **GKE and Cloud Run**: only images with the required **attestations** may run. An **attestor** verifies attestations. Cloud Build can create one automatically (the `built-by-cloud-build` attestor), or a pipeline step can sign one with a Cloud KMS key (Exam 5 · Q44), (Exam 6 · Q16).
+- **Private worker pools** run builds in your network, and can have **no public egress**. **VPC Service Controls** perimeters stop data leaving through Google APIs (Exam 5 · Q29).
 
-### Which security tool?
+### Which control does what?
 
-| Tool | What it does | Is it a scanner? |
-|---|---|---|
-| Container Scanning / Artifact Analysis | CVEs in container image packages | Yes, for images |
-| Web Security Scanner | XSS, injection and vulnerable libraries in a deployed web app | Yes, for apps |
-| Cloud Armor | WAF and DDoS protection, IP allow/deny | No (Exam 1 · Q20), (Exam 1 · Q58) |
-| Binary Authorization | Enforces attestations at deploy time | No, it consumes scan results (Exam 2 · Q11) |
-| Error Reporting / Debugger | Error aggregation and debugging | No |
-
-### Decision rules
-
-- Scan images inside the pipeline without disrupting other teams: **enable Container Scanning in Artifact Registry**. Don't use Docker Hub, an external Aqua instance, or Binary Authorization alone (Exam 2 · Q11).
-- Know about OS vulnerabilities before each daily deploy: **enable Artifact Analysis, store images in Artifact Registry, review all the results before deploying**. Calling the scanner by hand per image is extra work, and reviewing only critical results misses the rest (Exam 1 · Q6).
-- Check a web app for XSS or known-vulnerable libraries: use **Web Security Scanner** (Exam 1 · Q58).
-
-### Traps
-
-- A Cloud Run service or Cloud Function that scans *code* on check-in misses vulnerabilities in the image's dependencies (Exam 1 · Q49), (Exam 2 · Q6).
-- Banning non-commercial base images is policy, not scanning. Cloud Monitoring on Cloud Build output is not CVE scanning (Exam 1 · Q49), (Exam 2 · Q6).
-- Calling the scanner through gcloud or REST for each image is less integrated than automatic scanning on push (Exam 1 · Q6).
-
----
-
-## 6. Load and performance testing
-
-### Key facts
-
-- Google's reference pattern is **distributed load testing on GKE**: Locust or JMeter in pods, scaled out by adding pods (Exam 1 · Q9), (Exam 2 · Q2).
-- During a load test, **Cloud Trace** shows where time goes across services and databases (Exam 1 · Q9), (Exam 6 · Q10).
-- For JMeter results analysis, the bank keys **log sink → BigQuery → Data Studio** (Exam 4 · Q48).
-
-### Decision rules
-
-- Load test that must autoscale to thousands of reads and writes per second and find bottlenecks: **GKE + Locust or JMeter, analyzed in Cloud Trace** (Exam 1 · Q9).
-- REST APIs on Cloud Run, Google best practice: a **distributed load-testing framework on a private GKE cluster, scaled with more pods** (Exam 2 · Q2).
-- Bottlenecks across several microservices on Cloud Run under load: **enable Cloud Trace and review request timings** (Exam 6 · Q10).
-- JMeter orchestration with a Compute Engine instance as the only load generator: **sink to BigQuery, visualize in Data Studio**. Cloud Storage and Looker are distractors (Exam 4 · Q48).
-- Performance tests against Spanner: use a **real, ephemeral instance per build** (Exam 4 · Q52).
-
-### Traps
-
-- cURL on managed or unmanaged instance groups scales poorly. Load generators launched one after another in Cloud Shell are resource-limited (Exam 2 · Q2).
-- Cloud Tasks with Cloud Scheduler is not a load-testing tool. VPC Flow Logs are too coarse. Apache Bench on a LAMP VM is limited (Exam 1 · Q9).
-- Building custom timing into responses or logs, or Prometheus latency metrics, is weaker than tracing for end-to-end bottlenecks (Exam 6 · Q10).
-
----
-
-## 7. Logging, Error Reporting and live debugging
-
-### Key facts
-
-- On **Cloud Run, anything written to stdout or stderr goes to Cloud Logging automatically**. Use your language's normal logger. No client library or log files are needed (Exam 4 · Q3).
-- On **GKE**, writing **single-line JSON to stdout** makes the logging agent ingest each line as a **structured log** (`jsonPayload`), with no Logging API code needed (Exam 5 · Q24).
-- A **log sink to BigQuery** exports logs for SQL analytics (Exam 5 · Q24).
-- **Error Reporting** reads from Cloud Logging. For Cloud Run, make sure errors are written to **stderr** (Exam 4 · Q55). Error Reporting groups an entry as an error only if it carries a **stack trace** (or uses the Error Reporting structured format), so log exceptions with a logging framework, not `System.out.println`.
-- Raising the **log level to DEBUG or INFO** during local reproduction gives the most diagnostic detail (Exam 2 · Q26).
-- **Logpoints** (the legacy Stackdriver or Cloud Debugger feature) inject log statements into running code without redeploying. **Snapshots** capture state and variables at a single moment (Exam 4 · Q9).
-
-### Decision rules
-
-- App writes logs to local files on Cloud Run: **switch to stdout and stderr**. Don't use the logging library, cron jobs that copy to Cloud Storage, or public URLs (Exam 4 · Q3).
-- Java errors missing from Error Reporting on Cloud Run: **check that they go to stderr** (Exam 4 · Q55).
-- Standardize GKE log data and make it more useful for analysis: **single-line JSON on stdout as structured logs**, plus **a log export to BigQuery** for analytics (Exam 5 · Q24).
-- Ongoing code-level diagnosis with no redeploy: the bank's key is **Debugger logpoints** (Exam 4 · Q9). The product has been retired; see the questionable-answers section.
-
-### Traps
-
-- The Cloud Logging client library works, but it is "more code to maintain" than stdout (Exam 4 · Q3), (Exam 5 · Q24).
-- Pub/Sub + Dataflow pipelines to standardize logs are overbuilt. Exporting to Cloud Storage is for archiving, not analytics (Exam 5 · Q24).
-- Cloud Monitoring client libraries and storage buckets have nothing to do with Error Reporting (Exam 4 · Q55).
-- Trace and Monitoring show latency and health, not why the code misbehaves (Exam 4 · Q9).
-
----
-
-## 8. Distributed tracing with Cloud Trace
-
-### Key facts
-
-- Instrument microservices with **OpenTelemetry**, export spans to **Cloud Trace**, and use Trace analysis reports to find slow HTTP requests (Exam 3 · Q11).
-- OpenTelemetry instruments the **application code** itself, producing traces, metrics and logs, including timing for calls to **third-party APIs** (Exam 5 · Q51).
-- Trace samples requests. Sending the **`X-Cloud-Trace-Context` header with the right parameters** forces a specific request to be traced (Exam 2 · Q28).
-- For backends spread across clouds, a **Zipkin collector** gathers spans and **Cloud Trace** (the old Stackdriver Trace) produces latency reports (Exam 2 · Q48). Zipkin is a legacy path; OpenTelemetry (which replaced OpenCensus) is the current way to instrument (Exam 3 · Q16).
-- Trace measures **request latency**. It doesn't show CPU or memory per function (Exam 3 · Q16), (Exam 2 · Q17).
-
-### Decision rules
-
-- Slow URLs in a GKE microservices app: use **OpenTelemetry → Cloud Trace → analysis report**. Don't use workload metrics dashboards, STDOUT log filters, or tcpdump with Wireshark (Exam 3 · Q11).
-- A specific request must always be traced: **add the `X-Cloud-Trace-Context` header**. Don't wait, run a script, or add custom attributes (Exam 2 · Q28).
-- Intermittent slowness in an app with **no metrics** that calls third-party APIs: **add the OpenTelemetry library** to the code. Don't pick the Ops Agent, Managed Service for Prometheus, or header propagation alone (Exam 5 · Q51).
-- Network latency across clouds: use **Zipkin collector + Trace**, not Fluentd, Debugger or Profiler (Exam 2 · Q48).
-
-### Traps
-
-- Custom attributes add context but **don't guarantee** that a request is sampled (Exam 2 · Q28).
-- Fluentd is for logs, not traces (Exam 2 · Q48).
-- Propagating `X-Cloud-Trace-Context` only links spans. It doesn't instrument an app that has no telemetry. The Ops Agent and Prometheus collect metrics but don't explain per-call latency in the code (Exam 5 · Q51).
-
----
-
-## 9. Profiling with Cloud Profiler
-
-### Key facts
-
-- **Cloud Profiler** continuously samples CPU and memory (heap) in production with low overhead. It shows **flame graphs** at function or method level (Exam 1 · Q28), (Exam 2 · Q17), (Exam 4 · Q53).
-- Enabling it means adding the Profiler package or agent and starting it. The code changes are minimal (Exam 4 · Q46), (Exam 1 · Q33).
-
-### Profiler vs Trace vs Debugger vs Logging
-
-| Question in the stem | Tool |
+| Need | Control |
 |---|---|
-| "Which **functions** use the most CPU or memory?" | **Profiler** (Exam 1 · Q28), (Exam 2 · Q17), (Exam 4 · Q53) |
-| "Slower in production than locally; find the time-consuming functions" | **Profiler** (Exam 1 · Q33), (Exam 4 · Q46) |
-| "**Performance and resource utilization** of a Java microservice" | **Profiler** (Exam 3 · Q16) |
-| "Which **request or service hop** is slow?" | **Trace** (Exam 3 · Q11), (Exam 6 · Q10) |
-| "Inspect variables or state at a point in the code" | Debugger snapshot (legacy) (Exam 4 · Q9) |
+| Find CVEs in pushed images | **Artifact Analysis scanning** (Exam 3 · Q3) |
+| React to every image push | **AR Pub/Sub notification → Cloud Build Pub/Sub trigger** (Exam 5 · Q60) |
+| Prove how an image was built | **Cloud Build SLSA provenance** (Exam 6 · Q16) |
+| Block images that lack an attestation | **Binary Authorization** (Exam 5 · Q44), (Exam 6 · Q16) |
+| Keep source and artifacts from leaving | **Private pool without public egress + VPC Service Controls** (Exam 5 · Q29) |
 
 ### Decision rules
 
-- The word "function", "method", "CPU", "memory" or "flame graph" in the stem points to **Profiler** (Exam 2 · Q17), (Exam 4 · Q53).
-- Performance gap between local and Compute Engine: **Profiler first**, before Debugger, extra logging or a support ticket (Exam 1 · Q33), (Exam 4 · Q46).
+- Scan finished images from many base OSes without changing team workflows: **turn on automatic scanning for the Artifact Registry repos** (Exam 3 · Q3).
+- Every push, including manual ones, must start a scan pipeline: **AR notifications to Pub/Sub + Cloud Build Pub/Sub trigger** (Exam 5 · Q60).
+- Only images that passed regression tests may run, Binary Authorization already on: **create an attestor and a policy; add a Cloud Build step that attests the image after tests pass** (Exam 5 · Q44).
+- SLSA Level 3 provenance + Cloud Run blocks unattested images: **Cloud Build with verified provenance + Binary Authorization on the Cloud Run services** (Exam 6 · Q16).
+- Only pipeline-built images and no exfiltration: **private pool without public egress + VPC Service Controls + Binary Authorization** (Exam 5 · Q29).
+- Match the attestation to the gate in the stem: tests passed → attest after tests; a vulnerability-scan attestation proves something else (Exam 5 · Q44).
 
 ### Traps
 
-- SSH + `top` shows processes, not functions. Monitoring dashboards are too high-level. A Fluent Bit daemonset plus log analysis is indirect (Exam 1 · Q28).
-- Print statements or log-timestamp scripts are manual and imprecise (Exam 4 · Q53), (Exam 2 · Q17).
-- OpenTelemetry tracing or latency metrics measure latency, not resource use per method (Exam 3 · Q16), (Exam 4 · Q53).
+- Scanning **source code** on check-in misses the packages inherited from the base image. Banning community base images is policy, not scanning (Exam 3 · Q3).
+- A step in the publishing pipeline misses images pushed from laptops. A Cloud Run function in the middle, or a scheduled poll, is more work (Exam 5 · Q60).
+- Immutable tags and workstation builds give no provenance. Cloud Deploy promotes releases; it doesn't produce build provenance (Exam 6 · Q16).
+- Voucher adds components. Pod Security Standards don't verify image origin (Exam 5 · Q44).
+- The default worker pool runs outside your network. CMEK protects data at rest only. Firewall rules don't stop exfiltration through Google APIs (Exam 5 · Q29).
+
+---
+
+## 9. Automated testing in Cloud Build
+
+### Key facts
+
+- Put **unit tests, integration tests and the deploy in one build**, as separate steps. A failed step stops the build, so the deploy runs only if the tests pass. Cloud Build records each step's status, so the failed stage is visible in the build history (Exam 1 · Q43), (Exam 4 · Q10), (Exam 6 · Q67).
+- Run the trigger as a **user-specified service account** with only the permissions it needs, such as the one account allowed to deploy (Exam 4 · Q10), (Exam 6 · Q67).
+- Steps run in order and the build stops at the first failure. To **clean up after a failed test**, have the test step save its result to a file in `/workspace` and exit 0. The cleanup step runs, then a final step reads the file and fails the build if needed (Exam 6 · Q95).
+- **Environment variables don't carry between steps**: each step is a new container. Files in `/workspace` do carry (Exam 6 · Q95).
+- **Integration tests in Cloud Build:** steps share the `cloudbuild` Docker network, so you can start dependencies (an emulator, a database container, Docker Compose services) in one step and test against them in the next. For a full environment, provision it with IaC.
+- **Isolated system-test environments:** Cloud Build applies **Terraform** that creates a separate project and deploys the service there (Exam 4 · Q60).
+- **Performance tests against Spanner** for each commit, with concurrent builds: create a **dedicated Spanner instance per build in an existing test project**, load data, test, delete it (Exam 5 · Q5), (Exam 6 · Q59).
+
+### Decision rules
+
+- Deploy only after unit tests pass, with one authorized account: **Cloud Build runs as that service account, tests first, deploys from the same build** (Exam 4 · Q10), (Exam 6 · Q67).
+- Engineers must see which stage failed: **separate build steps for compile, unit and integration tests** (Exam 1 · Q43).
+- Cleanup must run even when the test fails, and the build must still fail: **result file in `/workspace`, exit 0, clean up, final check step** (Exam 6 · Q95).
+- Repeatable, isolated environment for system tests: **Cloud Build + Terraform + separate project** (Exam 4 · Q60).
+- Concurrent per-commit performance tests: **ephemeral Spanner instance per build** (Exam 5 · Q5), (Exam 6 · Q59).
+
+### Traps
+
+- Testing after deploying, manual deploys after tests, or approval requests don't enforce "only after tests pass" (Exam 4 · Q10), (Exam 6 · Q67).
+- Tests as `RUN` lines in the Dockerfile, one combined step, or a separate build hide which stage failed (Exam 1 · Q43).
+- Moving the delete before the test, or adding `waitFor`, doesn't solve cleanup after failure (Exam 6 · Q95).
+- A new revision of the production service with a traffic split is not isolated. Plain `gcloud` scripts are less repeatable than Terraform (Exam 4 · Q60).
+- The Spanner emulator can't measure performance. One shared instance lets runs interfere. A new project per build adds slow setup and quota issues (Exam 5 · Q5), (Exam 6 · Q59).
+
+---
+
+## 10. Load, resilience and release testing
+
+### Key facts
+
+- Google's pattern for load testing at scale: **distributed Locust or JMeter workers on an autoscaling GKE cluster**, with **Cloud Trace** to find which component is slow (Exam 3 · Q2).
+- For JMeter that must run inside a test VPC: a **Compute Engine VM** as the load generator, a **log sink to BigQuery** for request-level queries, and **Data Studio** (called Looker Studio from 2022 to 2026) for charts (Exam 5 · Q17).
+- **Chaos engineering** injects a controlled failure (for example, a dependency outage) and measures whether critical requests still succeed and how fast the service recovers (Exam 6 · Q26).
+- **Testing in production with real traffic:**
+  - **A/B test**: a randomized split of real users between versions at a set ratio. Use **weighted traffic splitting** between backend services on the load balancer (Exam 6 · Q8), or **weighted routing in Cloud Service Mesh** on GKE (Exam 6 · Q60).
+  - **Canary with automated analysis**: send a little traffic to the candidate, compare its metrics with the stable version, and promote only if it passes. Spinnaker (and Cloud Deploy) can do this (Exam 3 · Q6).
+  - **Feature flag**: deploy code with the feature off, then enable it for a small cohort and widen it. Turn it off without a redeploy (Exam 6 · Q17).
+
+### Which test?
+
+| Question in the stem | Test |
+|---|---|
+| "Can it handle N requests per second, and what is the bottleneck?" | **Load test: Locust/JMeter on GKE + Cloud Trace** (Exam 3 · Q2) |
+| "Load generator inside the test VPC, query request logs" | **JMeter on a VM + log sink to BigQuery + Data Studio** (Exam 5 · Q17) |
+| "Still works when a dependency fails? How fast does it recover?" | **Chaos experiment** (Exam 6 · Q26) |
+| "Randomized comparison of two versions at a ratio" | **Weighted split (LB or mesh)** (Exam 6 · Q8), (Exam 6 · Q60) |
+| "Validate the candidate automatically before it serves users, roll back fast" | **Automated canary analysis** (Exam 3 · Q6) |
+| "Ship now, enable later for a small group, kill switch" | **Feature flag** (Exam 6 · Q17) |
+
+### Decision rules
+
+- Thousands of transactions per second, autoscaling load generator, find the slow component: **GKE + Locust/JMeter + Cloud Trace** (Exam 3 · Q2).
+- Resilience and recovery time: **controlled chaos experiment**, not load tests or more unit tests (Exam 6 · Q26).
+- Randomized A/B with attribution behind a global external Application Load Balancer: **weighted split between two backend services** (Exam 6 · Q8).
+- A/B on GKE with a controlled share of production traffic: **Cloud Service Mesh, a Deployment and Service per version, weighted routing** (Exam 6 · Q60).
+
+### Traps
+
+- Cloud Tasks with Cloud Scheduler is not a load tester. One ApacheBench VM doesn't scale. VPC Flow Logs don't show app latency (Exam 3 · Q2).
+- Logs in Cloud Storage need conversion before Data Studio can chart them. A load generator on a workstation is outside the VPC (Exam 5 · Q17).
+- Header-based routing isn't random. Mirroring doesn't serve responses from the new version. A flag on one instance isn't a controlled ratio (Exam 6 · Q8).
+- `Recreate` causes downtime. A plain `RollingUpdate` has no controlled traffic share. Switching Ingress to a new namespace is a cutover (Exam 6 · Q60).
+- Engineer-run canary checks are not automated. An A/B test with live users isn't validation before users see it. Shadow traffic doesn't support promotion decisions by itself (Exam 3 · Q6).
+- Blue/green and rolling updates deploy the feature to everyone; only a flag separates deploy from release (Exam 6 · Q17).
+
+---
+
+## 11. Other scenarios in this domain: auth, data and events
+
+These questions are filed under domain 2 in the bank but test design topics. Learn the rule for each.
+
+### Key facts
+
+- **IAP for an internal web app:** put an **external Application Load Balancer** with HTTPS in front of the VM and enable **Identity-Aware Proxy** on the backend service. Grant access to the Workspace domain. Users sign in from anywhere, no VPN (Exam 2 · Q28).
+- **Acting on behalf of a user:** use the **OAuth 2.0 authorization code flow**. Redirect to Google, receive the code at the backend callback, exchange it for an access token on the server, and call the API with the token (Exam 4 · Q12).
+- **Service-to-service calls with their own identities:** give each calling Cloud Run service **its own service account**. API Gateway validates the **short-lived signed JWTs** they get from that identity. No keys to manage (Exam 6 · Q10).
+- **Spanner keys:** a composite primary key with a **random UUID first** spreads writes. Sequential IDs create hotspots. Spanner, not Cloud SQL, scales globally (Exam 4 · Q16).
+- **Event-driven processing that scales to zero:** a **Cloud Run function with a Pub/Sub trigger** on the topic (Exam 4 · Q45).
+- **Move reporting off a production Cloud SQL database:** replicate tables into **BigQuery with Datastream** (Exam 5 · Q30).
+
+### Decision rules
+
+- Workspace users, any location, single VM web app: **HTTPS LB + IAP** (Exam 2 · Q28).
+- User-delegated API access: **authorization code flow, token exchange on the backend** (Exam 4 · Q12).
+- Per-caller identity with least credential work: **attached service accounts + signed JWTs** (Exam 6 · Q10).
+- Global relational writes with a uniqueness constraint: **Spanner, UUID-first composite key** (Exam 4 · Q16).
+- Process messages as they arrive, pay nothing while idle: **Pub/Sub trigger on a function** (Exam 4 · Q45).
+- Up-to-date analytics copy of OLTP data: **Datastream to BigQuery** (Exam 5 · Q30).
+
+### Traps
+
+- Never collect a user's Google password, and never store the authorization code in a cookie (Exam 4 · Q12).
+- Shared API keys don't give per-caller identity. Exported service account keys add rotation work (Exam 6 · Q10).
+- A firewall rule for the corporate proxy fails "from any location". A site-to-site VPN doesn't serve remote users (Exam 2 · Q28).
+- A function with a trigger doesn't also need its own pull subscription. VMs and GKE pay while idle (Exam 4 · Q45).
+- Hourly CSV exports and clones go stale. Dual writes to Bigtable add app complexity (Exam 5 · Q30).
 
 ---
 
@@ -289,40 +376,31 @@
 
 | Item | Issue |
 |---|---|
-| **(Exam 4 · Q9)** | Keys **Cloud Debugger logpoints**. Cloud Debugger was shut down in 2023, and its successor Snapshot Debugger is archived and unsupported. On today's exam, prefer structured logging or Trace/Profiler options. Treat Debugger answers (also Exam 2 · Q17 option I) as legacy. |
-| **(Exam 3 · Q37)** | Keys "define clusters, users and contexts in a config file and distribute it". GKE docs recommend each developer run `gcloud container clusters get-credentials` (which writes contexts to their own kubeconfig) and switch with `kubectl config use-context`. The bank's explanation now drops the false claim that gcloud is an "extra dependency" (GKE authentication uses the gcloud auth plugin anyway), but the key itself is a judgement call. |
-| **(Exam 2 · Q51)** | "Swiftly pinpoint bugs" with fast developer feedback usually means building and testing on **every commit or push**. Git tags usually mark releases. The real lesson is Cloud Build (CI) over Spinnaker (CD). |
-| **(Exam 4 · Q48)** vs **(Exam 2 · Q2)**, **(Exam 1 · Q9)** | Exam 4 keys JMeter on a single Compute Engine VM, but that is only the best of its four options. The Google pattern for load testing at scale is distributed load generation on GKE, as the other two items key. |
-| **(Exam 5 · Q2)** | Keys `$(gcloud beta emulators pubsub env-init)`, but option IV (export `PUBSUB_EMULATOR_HOST`) does the same thing: `env-init` only prints that export line, and (Exam 4 · Q21) keys IV. Either works on the exam; pick whichever is offered. |
-| **(Exam 2 · Q48)** | Keys a **Zipkin collector** + Cloud Trace. Cloud Trace still accepts Zipkin data, but **OpenTelemetry** is the current instrumentation path; prefer it if offered. |
-| **(Exam 4 · Q28)** | Justifies **Cloud Source Repositories** as the IAM-auditable choice. CSR is closed to new customers. Current guidance is GitHub, GitLab or Bitbucket connected to Cloud Build (or Secure Source Manager), still with trunk-based development. |
+| **(Exam 2 · Q53)** | "Fast feedback on code defects" usually means building and testing on **every push** (a branch trigger). Git tags normally mark release candidates. The key (Cloud Build on tag pushes) is still the best option offered, and a note now says so. The real lesson: Cloud Build for CI, Spinnaker for CD. |
+| **(Exam 5 · Q17)** | A single JMeter VM is right here because the stem requires the generator inside the test VPC. For load at scale, Google's pattern is distributed workers on GKE (Exam 3 · Q2). |
+| **(Exam 5 · Q5)**, **(Exam 6 · Q59)** | A new Spanner instance per commit is the bank's answer. Creating an instance takes minutes and costs money, so in practice teams also use small instances or a pool. On the exam, pick the per-build instance in an existing project. |
 
 ---
 
 ## Last-minute cheat sheet
 
-- No local code on a public PC: **Cloud Shell + editor + PR** (Exam 1 · Q45).
-- VS Code or IntelliJ with GKE: **Cloud Code**. Secure VPC dev environments with custom tools: **Cloud Workstations + centrally managed images rebuilt weekly** (Exam 3 · Q18), (Exam 4 · Q38).
-- Trunk-based development means fewer merge conflicts (Exam 4 · Q28).
-- Pub/Sub local testing: gcloud emulator + **`PUBSUB_EMULATOR_HOST`** (or `env-init`, which sets it) (Exam 4 · Q21), (Exam 5 · Q2).
-- Local app to Cloud SQL, encrypted + IAM: **Cloud SQL Auth Proxy locally, connect to localhost** (Exam 5 · Q7).
-- Pub/Sub ordering unit tests: **emulator**, not mocks (Exam 2 · Q54). Sensitive data: **predefined test messages**, never production replay (Exam 2 · Q58).
-- Cheap and fast MVP testing: **emulators locally, then deploy** (Exam 4 · Q8).
-- Cloud Function with a Storage trigger: **Functions Framework locally** (Exam 3 · Q38).
-- Local K8s that mirrors prod with auto-rebuild: **Minikube + Skaffold** (Exam 3 · Q60).
-- No Dockerfile: **`pack build`** or **`gcloud run deploy --source`**. Java: **Jib** (Exam 1 · Q59), (Exam 3 · Q51).
-- Faster Cloud Build: **higher-CPU machine type + `--cache-from`** (Exam 1 · Q7), (Exam 3 · Q50), (Exam 5 · Q56).
-- Missing tool in Cloud Build: **custom builder image** (Exam 2 · Q20).
-- CI on every commit with minimal ops: **Cloud Build trigger** (Exam 3 · Q48).
-- Tests then auto-deploy in the same Cloud Build run (Exam 1 · Q3). **Separate steps** per test type (Exam 3 · Q8).
-- Steps share **`/workspace`**: pass files between steps there. Commit generated changes back to the repo (Exam 1 · Q1), (Exam 5 · Q23).
-- Cleanup even on failure: write results to a **file**, exit 0, clean up, then a final step checks the file (Exam 4 · Q6).
-- Concurrent Spanner perf tests: an **ephemeral Spanner instance per build**. The emulator ≠ performance (Exam 4 · Q52).
-- Central registry: **ops project + IAM grant to the Cloud Build SA**, no keys in the repo (Exam 1 · Q40).
-- Image CVEs: **Artifact Registry + Container Scanning API** (Exam 2 · Q11), (Exam 1 · Q49).
-- XSS or vulnerable libraries in a running app: **Web Security Scanner**. Cloud Armor is a WAF, not a scanner (Exam 1 · Q58), (Exam 1 · Q20).
-- Load test: **Locust or JMeter on GKE, scaled with pods**, analyzed in **Cloud Trace** (Exam 1 · Q9), (Exam 2 · Q2), (Exam 6 · Q10).
-- Cloud Run logs: **stdout/stderr**. Errors in Error Reporting: **stderr**. GKE structured logs: **single-line JSON on stdout** (Exam 4 · Q3), (Exam 4 · Q55), (Exam 5 · Q24).
-- Force a trace: **`X-Cloud-Trace-Context` header** (Exam 2 · Q28). Slow URLs across microservices, or an uninstrumented app: **OpenTelemetry → Trace** (Exam 3 · Q11), (Exam 5 · Q51).
-- Which function burns CPU or memory: **Cloud Profiler flame graph** (Exam 2 · Q17), (Exam 4 · Q53), (Exam 1 · Q28).
-- Slower in the cloud than locally: **Profiler** first (Exam 1 · Q33), (Exam 4 · Q46).
+- No local code, or laptop unavailable: **Cloud Shell (+ Editor)** (Exam 2 · Q16), (Exam 5 · Q31).
+- VS Code or IntelliJ with GKE: **Cloud Code** (Exam 2 · Q56). Secure, consistent dev environments in a VPC: **private Cloud Workstations + central images rebuilt weekly** (Exam 5 · Q16).
+- Ask about products in the console: **Gemini Cloud Assist** (Exam 6 · Q49). AI in the IDE and unit test generation: **Gemini Code Assist**. Tools for AI agents: **MCP servers**.
+- Multiple GKE clusters: **`gcloud container clusters get-credentials` on each workstation** (Exam 4 · Q55), (Exam 6 · Q42). Copy to a VM: **`gcloud compute scp --recurse`** (Exam 1 · Q6).
+- **Trunk-based development**, daily merges (Exam 4 · Q53), (Exam 6 · Q24). IAM on the repo: **Secure Source Manager** (Exam 5 · Q2).
+- Pub/Sub locally: **emulator + `PUBSUB_EMULATOR_HOST`** (Exam 4 · Q58), (Exam 5 · Q6). Ordering tests: **emulator with ordering** (Exam 3 · Q58), (Exam 6 · Q69). Synthetic test data only (Exam 2 · Q15).
+- Cloud Run + Bigtable + Pub/Sub iteration: **local containers + emulators** (Exam 5 · Q15). Debug with mock messages: **Pub/Sub emulator + Cloud Code Cloud Run emulator** (Exam 4 · Q17).
+- Storage-triggered function: **Functions Framework + curl** (Exam 4 · Q26). Local K8s loop: **Minikube + Skaffold** (Exam 4 · Q43).
+- Build + push: **`cloudbuild.yaml` docker build/push + `gcloud builds submit`** (Exam 2 · Q27). No Dockerfile, central repo: **buildpacks with a destination** (Exam 4 · Q15). Missing tool: **custom builder** (Exam 1 · Q14).
+- Share files between steps: **`/workspace`** (Exam 3 · Q9), (Exam 3 · Q29). Bucket copy before promotion: **`gcloud storage cp --recursive`** (Exam 2 · Q32).
+- Central registry: **ops-project repo + IAM for build SAs** (Exam 1 · Q37). Exact image: **digest** (Exam 2 · Q1). Rollback: **unique version tags** (Exam 6 · Q9). VMs: **custom image per release** (Exam 3 · Q15).
+- Faster builds: **more vCPUs + `--cache-from`**, keep the push (Exam 3 · Q10), (Exam 6 · Q83), (Exam 4 · Q44), (Exam 6 · Q68), (Exam 6 · Q30).
+- Push triggers with minimal ops (Exam 2 · Q4), (Exam 4 · Q34), (Exam 4 · Q40). Selected releases: **tag trigger** (Exam 1 · Q48), (Exam 2 · Q53).
+- CVEs: **Artifact Analysis on push** (Exam 3 · Q3). Every push starts a pipeline: **AR → Pub/Sub → Cloud Build trigger** (Exam 5 · Q60).
+- Tested images only: **attestor + policy + attest step after tests** (Exam 5 · Q44). SLSA L3: **Cloud Build provenance + Binary Authorization** (Exam 6 · Q16). No exfiltration: **private pool + VPC-SC** (Exam 5 · Q29).
+- Test then deploy in one build as the deploy SA (Exam 4 · Q10), (Exam 6 · Q67). Separate steps per stage (Exam 1 · Q43). Cleanup on failure: **result file, exit 0, final check** (Exam 6 · Q95).
+- Isolated system tests: **Terraform → new project** (Exam 4 · Q60). Spanner perf tests: **instance per build** (Exam 5 · Q5), (Exam 6 · Q59).
+- Load test: **Locust/JMeter on GKE + Trace** (Exam 3 · Q2); in a VPC: **JMeter VM → BigQuery → Data Studio** (Exam 5 · Q17). Resilience: **chaos experiment** (Exam 6 · Q26).
+- A/B: **weighted split** (Exam 6 · Q8), (Exam 6 · Q60). Automated canary: **Spinnaker canary analysis** (Exam 3 · Q6). Ship dark: **feature flag** (Exam 6 · Q17).
+- Odd ones: **LB + IAP** (Exam 2 · Q28), **OAuth code flow** (Exam 4 · Q12), **SA JWTs to API Gateway** (Exam 6 · Q10), **Spanner UUID key** (Exam 4 · Q16), **Pub/Sub-triggered function** (Exam 4 · Q45), **Datastream → BigQuery** (Exam 5 · Q30).
