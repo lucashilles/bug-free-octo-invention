@@ -8,15 +8,21 @@
 
   // ---------- persistence ----------
   const KEY = 'gcp-study-v2', LEGACY_KEY = 'gcpdevops-study-v1';
-  const allStores = (() => {
+  const allStores = {};
+  // Re-read from localStorage, so that a tab sees answers saved by other tabs (and doesn't overwrite them
+  // with its own stale copy on its next save). Called on startup, on every navigation and on 'storage' events.
+  function loadStores() {
     let s = {};
     try { s = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
     try {
       const legacy = JSON.parse(localStorage.getItem(LEGACY_KEY));
       if (legacy && !s.gpcdoe) s.gpcdoe = legacy;
     } catch (e) {}
-    return s;
-  })();
+    Object.keys(allStores).forEach(k => delete allStores[k]);
+    Object.assign(allStores, s);
+    if (CERT) store = certStore(CERT.id);
+  }
+  loadStores();
   function certStore(cid) {
     const s = allStores[cid] = allStores[cid] || {};
     s.done = s.done || {};
@@ -25,11 +31,15 @@
     return s;
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(allStores)); } catch (e) {} }
-  function recordAttempt(qid, ok) { store.attempts[qid] = { ok, ts: Date.now() }; save(); }
-  // A question counts as a mistake while your latest answer to it (in a lesson, drill or mock exam) is wrong.
+  function recordAttempt(qid, ok, guess) {
+    store.attempts[qid] = guess ? { ok, guess: true, ts: Date.now() } : { ok, ts: Date.now() };
+    save();
+  }
+  // A question counts as a mistake while your latest answer to it (in a lesson, drill or mock exam) is wrong,
+  // or was marked as a guess. A later answer that is right and not a guess clears it.
   function isMistake(qid) {
     const a = store.attempts[qid];
-    return !!a && !a.ok;
+    return !!a && (!a.ok || !!a.guess);
   }
 
   // ---------- helpers ----------
@@ -140,6 +150,7 @@
       </div>
       <div class="quiz-q prose">${q.html}</div>
       <div class="opts">${q.options.map((o, i) => `<button type="button" class="opt ${multi ? 'multi' : ''}" data-i="${i}"><span class="mark"></span><span>${o.html}</span></button>`).join('')}</div>
+      <label class="guess no-print"><input type="checkbox" data-act="guess" ${opts.guessed ? 'checked' : ''}> I guessed this one <span class="muted">(keep it in my mistakes)</span></label>
       <div class="row no-print qactions">${opts.mode === 'exam' ? '' : `<button class="btn primary" data-act="check" disabled>Check answer</button>`}</div>
       <div class="feedback"></div>`;
     const selected = new Set(opts.selected || []);
@@ -165,7 +176,7 @@
         if (want.includes(i)) b.classList.add('correct');
         else if (selected.has(i)) b.classList.add('wrong');
       });
-      if (record) recordAttempt(qid, ok);
+      if (record) recordAttempt(qid, ok, guessBox.checked);
       $('.qactions', el).innerHTML = '';
       $('.feedback', el).innerHTML = `
         <p class="result ${ok ? 'ok' : 'bad'}">${selected.size === 0 ? 'Not answered' : ok ? '✓ Correct' : '✗ Incorrect'}</p>
@@ -175,6 +186,17 @@
       if (opts.onReveal) opts.onReveal(ok);
       return ok;
     }
+    // Before the answer is revealed the box only sets what will be recorded. After it (or in a mock exam's
+    // review), it updates the latest recorded attempt, so you can still mark a lucky right answer as a guess.
+    const guessBox = $('[data-act="guess"]', el);
+    guessBox.addEventListener('change', () => {
+      if (opts.onGuess) opts.onGuess(guessBox.checked);
+      const a = store.attempts[qid];
+      if (el.dataset.locked && a) {
+        if (guessBox.checked) a.guess = true; else delete a.guess;
+        save();
+      }
+    });
     if (checkBtn) checkBtn.addEventListener('click', () => reveal(true));
     el.reveal = reveal;
     return el;
@@ -211,7 +233,7 @@
       <div class="cards">
         <a class="card" href="${P}drill"><h3>Drill mode</h3><p>Questions one at a time with instant feedback. Filter by domain, unseen questions or mistakes.</p></a>
         <a class="card" href="${P}mock"><h3>Mock exam</h3><p>${MOCK_SIZE} questions weighted by domain in ${MOCK_MINUTES} minutes, scored at the end.</p></a>
-        <a class="card" href="${P}review"><h3>Review mistakes</h3><p>Every question you got wrong in lessons, drills or mock exams.</p></a>
+        <a class="card" href="${P}review"><h3>Review mistakes</h3><p>Every question you got wrong or guessed in lessons, drills or mock exams.</p></a>
       </div>
       <h2>Look Up</h2>
       <div class="cards">
@@ -369,7 +391,7 @@
       <h1>Drill complete</h1>
       <div class="stats"><div class="stat"><b>${right}/${ids.length}</b><span>Correct</span></div><div class="stat"><b>${pct(right, ids.length)}%</b><span>Score</span></div></div>
       ${domainBreakdown(ids, id => res[id])}
-      ${ids.some(id => !res[id]) ? `<h2>Missed in this drill</h2><ul>${ids.filter(id => !res[id]).map(id => `<li><a href="${P}q/${id}">Exam ${Q[id].exam} · Q${Q[id].n}</a> <span class="muted">${esc(strip(Q[id].html).slice(0, 110))}…</span></li>`).join('')}</ul>` : ''}
+      ${ids.some(id => !res[id] || isMistake(id)) ? `<h2>Missed or guessed in this drill</h2><ul>${ids.filter(id => !res[id] || isMistake(id)).map(id => `<li><a href="${P}q/${id}">Exam ${Q[id].exam} · Q${Q[id].n}</a>${res[id] ? ' <span class="muted">(guessed)</span>' : ''} <span class="muted">${esc(strip(Q[id].html).slice(0, 110))}…</span></li>`).join('')}</ul>` : ''}
       <div class="row" style="margin-top:20px"><a class="btn primary" href="${P}drill" id="again">New drill</a><a class="btn" href="${P}review">Review all mistakes</a></div>`;
     $('#again').onclick = e => { e.preventDefault(); drill = null; location.hash === P + 'drill' ? route() : (location.hash = P + 'drill'); };
   }
@@ -404,7 +426,7 @@
         ids = ids.concat(pool.slice(0, Math.round((MOCK_SIZE * weights[i]) / wsum)));
       });
       ids = shuffle(ids).slice(0, MOCK_SIZE);
-      mock = { ids, i: 0, answers: {}, flags: {}, start: Date.now(), done: false };
+      mock = { ids, i: 0, answers: {}, flags: {}, guesses: {}, start: Date.now(), done: false };
       mockStep(main);
     };
   }
@@ -427,7 +449,8 @@
         <button class="btn primary" id="nextQ">${i + 1 < ids.length ? 'Next →' : 'Review & submit'}</button>
         <button class="btn" id="submitMock" style="margin-left:auto">Submit exam</button>
       </div>`;
-    $('#qbox').appendChild(quizCard(ids[i], { mode: 'exam', selected: mock.answers[ids[i]], onSelect: s => { mock.answers[ids[i]] = s; } }));
+    $('#qbox').appendChild(quizCard(ids[i], { mode: 'exam', selected: mock.answers[ids[i]], onSelect: s => { mock.answers[ids[i]] = s; },
+      guessed: mock.guesses[ids[i]], onGuess: g => { mock.guesses[ids[i]] = g; } }));
     const go = k => { mock.i = k; mockStep(main); window.scrollTo(0, 0); };
     main.querySelectorAll('[data-k]').forEach(b => b.onclick = () => go(Number(b.dataset.k)));
     $('#prevQ').onclick = () => go(i - 1);
@@ -453,7 +476,7 @@
     clearInterval(timerHandle);
     mock.done = true;
     mock.secs = Math.floor((Date.now() - mock.start) / 1000);
-    mock.ids.forEach(id => { if (mock.answers[id] && mock.answers[id].length) recordAttempt(id, mockCorrect(id)); });
+    mock.ids.forEach(id => { if (mock.answers[id] && mock.answers[id].length) recordAttempt(id, mockCorrect(id), !!mock.guesses[id]); });
     const right = mock.ids.filter(mockCorrect).length;
     store.mocks.push({ ts: Date.now(), right, total: mock.ids.length, secs: mock.secs }); save();
     mockResults(main);
@@ -473,7 +496,7 @@
       <h2>Review</h2><div id="review"></div>`;
     const box = $('#review');
     ids.forEach((id, k) => {
-      const card = quizCard(id, { mode: 'exam', selected: mock.answers[id], label: `Question ${k + 1}`, openExplanation: false });
+      const card = quizCard(id, { mode: 'exam', selected: mock.answers[id], guessed: mock.guesses[id], label: `Question ${k + 1}`, openExplanation: false });
       box.appendChild(card); card.reveal(false);
     });
     $('#newMock').onclick = () => { mock = null; viewMock(main); };
@@ -484,8 +507,8 @@
     main.innerHTML = `
       <div class="crumbs">Practice / Review mistakes</div>
       <h1>Review mistakes</h1>
-      <p class="lead">${ids.length} question${ids.length === 1 ? '' : 's'} to review: every question whose latest answer, in a lesson, drill or mock exam, was wrong. A question leaves this list once you answer it correctly.</p>
-      ${ids.length ? `<div class="row"><a class="btn primary" href="${P}drill" id="drillMistakes">Drill these as a session</a></div><div id="list"></div>` : '<div class="empty">No mistakes yet. Questions you get wrong in lessons, drills or mock exams will show up here.</div>'}`;
+      <p class="lead">${ids.length} question${ids.length === 1 ? '' : 's'} to review: every question whose latest answer, in a lesson, drill or mock exam, was wrong or marked as a guess. A question leaves this list once you answer it correctly without marking it as a guess.</p>
+      ${ids.length ? `<div class="row"><a class="btn primary" href="${P}drill" id="drillMistakes">Drill these as a session</a></div><div id="list"></div>` : '<div class="empty">No mistakes yet. Questions you get wrong or mark as guessed in lessons, drills or mock exams will show up here.</div>'}`;
     const box = $('#list');
     if (box) ids.forEach(id => box.appendChild(quizCard(id)));
     const b = $('#drillMistakes');
@@ -605,6 +628,7 @@
     const main = $('#main');
     document.body.classList.remove('nav-open');
     clearInterval(timerHandle);
+    loadStores();
     // Links from before multi-certification support (#/d/3/1 …) belonged to the DevOps curriculum.
     if (LEGACY_ROUTES.includes(all[0])) { location.replace('#/gpcdoe/' + all.join('/')); return; }
     if (!all[0]) {
@@ -643,6 +667,13 @@
   }
 
   window.addEventListener('hashchange', route);
+  // Another tab saved progress: pick it up, and refresh the pages that only list progress.
+  window.addEventListener('storage', e => {
+    if (e.key !== KEY) return;
+    loadStores();
+    const a = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean)[1];
+    if (!a || a === 'review') route();
+  });
   $('#searchForm').addEventListener('submit', e => {
     e.preventDefault();
     const v = $('#searchInput').value.trim();
